@@ -88,15 +88,6 @@ export async function getNotesBySection(section: string): Promise<NoteItem[]> {
   return all.filter((n) => n.section === section);
 }
 
-export function sortByWeightAsc(notes: NoteItem[]): NoteItem[] {
-  return [...notes].sort((a, b) => {
-    const wa = a.weight ?? Number.MAX_SAFE_INTEGER;
-    const wb = b.weight ?? Number.MAX_SAFE_INTEGER;
-    if (wa !== wb) return wa - wb;
-    return a.date.getTime() - b.date.getTime();
-  });
-}
-
 export interface TagStat {
   name: string;
   count: number;
