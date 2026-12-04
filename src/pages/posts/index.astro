@@ -1,0 +1,79 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NoteCard from '../../components/NoteCard.astro';
+import { getNotesBySection } from '../../lib/notes';
+
+const posts = await getNotesBySection('posts');
+const tagCounts = new Map<string, number>();
+for (const p of posts) {
+  for (const t of p.tags) {
+    tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+  }
+}
+const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]);
+---
+
+<BaseLayout title="随记" description="日常学习笔记、源码阅读与技术思考记录">
+  <div class="space-y-6">
+    <header class="pb-5 border-b border-[var(--border)] space-y-2">
+      <div class="flex items-baseline justify-between gap-3">
+        <h1 class="m-0 text-2xl font-semibold tracking-tight text-[var(--heading)]">随记</h1>
+        <span class="font-mono text-xs text-[var(--muted)] tabular-nums">共 {posts.length} 篇 · 按最新排列</span>
+      </div>
+      <p class="m-0 text-sm text-[var(--muted)]">
+        数据库内核、网络编程、源码阅读与日常零散的技术拆解。
+      </p>
+    </header>
+
+    {tags.length > 0 && (
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 whitespace-nowrap">
+        <button
+          type="button"
+          data-posts-tag=""
+          class="posts-tag-btn px-3 py-1 rounded-full text-xs font-medium border border-[var(--accent)] bg-[var(--accent)] text-white cursor-pointer transition-colors"
+        >
+          全部
+        </button>
+        {tags.map(([name, count]) => (
+          <button
+            type="button"
+            data-posts-tag={name}
+            class="posts-tag-btn px-3 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--heading)] cursor-pointer transition-colors"
+          >
+            #{name} <span class="opacity-65 font-mono text-[11px]">{count}</span>
+          </button>
+        ))}
+      </div>
+    )}
+
+    <div id="posts-list" class="space-y-3">
+      {posts.map((note) => (
+        <NoteCard note={note} showSectionBadge={false} />
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('.posts-tag-btn');
+  const cards = document.querySelectorAll<HTMLElement>('#posts-list .note-card');
+
+  btns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.postsTag || '';
+      btns.forEach((b) => {
+        const on = (b.dataset.postsTag || '') === target;
+        b.classList.toggle('bg-[var(--accent)]', on);
+        b.classList.toggle('border-[var(--accent)]', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('bg-[var(--card)]', !on);
+        b.classList.toggle('border-[var(--border)]', !on);
+        b.classList.toggle('text-[var(--muted)]', !on);
+      });
+      cards.forEach((card) => {
+        const tags = (card.dataset.tags || '').split('|').filter(Boolean);
+        card.classList.toggle('hidden', Boolean(target) && !tags.includes(target));
+      });
+    });
+  });
+</script>

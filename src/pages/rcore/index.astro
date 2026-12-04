@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NoteCard from '../../components/NoteCard.astro';
+import { SERIES_MAP } from '../../config/site';
+import { getNotesBySection, sortByWeightAsc } from '../../lib/notes';
+
+const series = SERIES_MAP.rcore;
+const latestNotes = await getNotesBySection('rcore');
+const chapterNotes = sortByWeightAsc(latestNotes);
+---
+
+<BaseLayout title={series.title} description={series.description}>
+  <div class="space-y-6">
+    <header class="note-surface rounded-2xl p-6 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="font-mono text-xs font-medium px-2.5 py-0.5 rounded-md bg-[var(--sage-soft)] text-[var(--sage)]">
+          {series.badge}
+        </span>
+
+        <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-xs">
+          <button
+            type="button"
+            data-rcore-view="latest"
+            class="rcore-sort-btn px-3 py-1 rounded-md font-medium cursor-pointer transition-colors bg-[var(--accent)] text-white"
+          >
+            按最新
+          </button>
+          <button
+            type="button"
+            data-rcore-view="chapter"
+            class="rcore-sort-btn px-3 py-1 rounded-md font-medium cursor-pointer transition-colors text-[var(--muted)]"
+          >
+            按章节
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <h1 class="m-0 text-2xl font-semibold tracking-tight text-[var(--heading)]">{series.title}</h1>
+        <p class="m-0 text-sm leading-relaxed text-[var(--muted)]">
+          {series.description} 共 {latestNotes.length} 篇。
+        </p>
+      </div>
+    </header>
+
+    <div data-rcore-list="latest" class="space-y-3">
+      {latestNotes.map((note) => (
+        <NoteCard note={note} showSectionBadge={false} />
+      ))}
+    </div>
+
+    <div data-rcore-list="chapter" class="hidden space-y-3">
+      {chapterNotes.map((note) => (
+        <NoteCard note={note} showSectionBadge={false} />
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('.rcore-sort-btn');
+  const lists = document.querySelectorAll<HTMLElement>('[data-rcore-list]');
+
+  function setRcoreSort(mode: string) {
+    lists.forEach((el) => {
+      el.classList.toggle('hidden', el.dataset.rcoreList !== mode);
+    });
+    btns.forEach((btn) => {
+      const on = btn.dataset.rcoreView === mode;
+      btn.classList.toggle('bg-[var(--accent)]', on);
+      btn.classList.toggle('text-white', on);
+      btn.classList.toggle('text-[var(--muted)]', !on);
+    });
+  }
+
+  btns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setRcoreSort(btn.dataset.rcoreView || 'latest');
+    });
+  });
+</script>

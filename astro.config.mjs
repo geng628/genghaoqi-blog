@@ -48,6 +48,11 @@ export default defineConfig({
         light: 'github-light',
         dark: 'github-dark-dimmed',
       },
+      langAlias: {
+        assembly: 'riscv',
+        ld: 'c',
+        pipet: 'ini',
+      },
       defaultColor: false,
       wrap: false,
     },

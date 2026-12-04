@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NoteCard from '../../components/NoteCard.astro';
+import { getAllNotes, getAllTags, type NoteItem } from '../../lib/notes';
+
+export async function getStaticPaths() {
+  const allNotes = await getAllNotes();
+  const tags = await getAllTags();
+
+  return tags.map((tag) => ({
+    params: { tag: tag.name },
+    props: {
+      tagName: tag.name,
+      notes: allNotes.filter((n) => n.tags.includes(tag.name)),
+    },
+  }));
+}
+
+interface Props {
+  tagName: string;
+  notes: NoteItem[];
+}
+
+const { tagName, notes } = Astro.props;
+---
+
+<BaseLayout title={`#${tagName}`} description={`标签 #${tagName} 下的全部笔记（共 ${notes.length} 篇）`}>
+  <div class="space-y-6">
+    <header class="pb-5 border-b border-[var(--border)] space-y-2">
+      <div class="flex items-center justify-between gap-3">
+        <a href="/tags/" class="text-xs font-mono text-[var(--muted)] hover:text-[var(--accent)] transition-colors">
+          ← 返回全部标签
+        </a>
+        <span class="font-mono text-xs text-[var(--muted)] tabular-nums">共 {notes.length} 篇</span>
+      </div>
+      <h1 class="m-0 text-2xl font-semibold tracking-tight text-[var(--heading)]">#{tagName}</h1>
+    </header>
+
+    <div class="space-y-3">
+      {notes.map((note) => (
+        <NoteCard note={note} />
+      ))}
+    </div>
+  </div>
+</BaseLayout>

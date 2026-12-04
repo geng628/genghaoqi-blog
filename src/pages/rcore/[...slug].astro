@@ -1,0 +1,67 @@
+---
+import NotePage from '../../layouts/NotePage.astro';
+import RedirectPage from '../../layouts/RedirectPage.astro';
+import { getAllAliases, getNotesBySection, type NoteItem } from '../../lib/notes';
+
+export async function getStaticPaths() {
+  const notes = await getNotesBySection('rcore');
+  const aliases = (await getAllAliases()).filter((a) => a.fromPath.startsWith('rcore/'));
+
+  const noteRoutes = notes.map((note, idx) => ({
+    params: { slug: note.slug },
+    props: {
+      kind: 'note' as const,
+      note,
+      sectionNotes: notes,
+      newerNote: notes[idx - 1],
+      olderNote: notes[idx + 1],
+    },
+  }));
+
+  const existingSlugs = new Set(notes.map((n) => n.slug));
+  const aliasRoutes = aliases
+    .map((a) => ({
+      slug: a.fromPath.replace(/^rcore\//, ''),
+      toUrl: a.toUrl,
+      title: a.title,
+    }))
+    .filter((a) => a.slug && !existingSlugs.has(a.slug))
+    .map((a) => ({
+      params: { slug: a.slug },
+      props: {
+        kind: 'redirect' as const,
+        toUrl: a.toUrl,
+        title: a.title,
+      },
+    }));
+
+  return [...noteRoutes, ...aliasRoutes];
+}
+
+type Props =
+  | {
+      kind: 'note';
+      note: NoteItem;
+      sectionNotes: NoteItem[];
+      newerNote?: NoteItem;
+      olderNote?: NoteItem;
+    }
+  | {
+      kind: 'redirect';
+      toUrl: string;
+      title: string;
+    };
+
+const props = Astro.props;
+---
+
+{props.kind === 'note' ? (
+  <NotePage
+    note={props.note}
+    sectionNotes={props.sectionNotes}
+    newerNote={props.newerNote}
+    olderNote={props.olderNote}
+  />
+) : (
+  <RedirectPage toUrl={props.toUrl} title={props.title} />
+)}

@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { computeReadingStats, extractExcerpt, stripMarkdownToPlainText, stripTitleMarkdown } from './markdown';
 
@@ -44,9 +43,7 @@ function deriveSectionAndSlug(entry: CollectionEntry<'notes'>): { section: strin
   const section = segments.length > 1 ? segments[0] : 'posts';
   const rest = segments.slice(1);
 
-  let fallbackName = rest[rest.length - 1] || entry.id;
-  const ext = path.extname(fallbackName);
-  fallbackName = fallbackName.slice(0, fallbackName.length - ext.length);
+  let fallbackName = (rest[rest.length - 1] || entry.id).replace(/\.[^.]+$/, '');
 
   if (fallbackName.toLowerCase() === 'index' && rest.length >= 2) {
     fallbackName = rest[rest.length - 2];

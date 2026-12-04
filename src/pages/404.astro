@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404">
+  <section class="note-surface rounded-2xl p-8 sm:p-12 text-center max-w-lg mx-auto my-8 space-y-4">
+    <p class="m-0 font-mono text-sm text-[var(--accent)]">404 · NOT FOUND</p>
+    <h1 class="m-0 text-2xl font-semibold text-[var(--heading)]">这页笔记找不到啦</h1>
+    <p class="m-0 text-sm text-[var(--muted)] leading-relaxed">
+      链接可能已经移动或删除，你可以回到书桌，或者按 <kbd class="font-mono text-xs px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--bg)]">⌘K</kbd> 搜索全文。
+    </p>
+    <div class="flex flex-wrap items-center justify-center gap-3 pt-2 text-sm">
+      <a href="/" class="px-4 py-2 rounded-xl bg-[var(--accent)] text-white font-medium hover:bg-[var(--accent-hover)] transition-colors">
+        返回书桌
+      </a>
+      <button
+        type="button"
+        data-open-search
+        class="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--heading)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+      >
+        搜索笔记
+      </button>
+    </div>
+  </section>
+</BaseLayout>
