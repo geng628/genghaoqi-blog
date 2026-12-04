@@ -1,0 +1,42 @@
+---
+import type { SeriesMeta } from '../config/site';
+import { formatDate } from '../lib/markdown';
+
+interface Props {
+  series: SeriesMeta;
+  count: number;
+  latestDate?: Date;
+}
+
+const { series, count, latestDate } = Astro.props;
+---
+
+<a
+  href={`/${series.id}/`}
+  class="note-surface note-surface-hover rounded-xl p-5 flex flex-col justify-between gap-3 group"
+>
+  <div class="space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[11.5px] font-mono font-medium px-2.5 py-0.5 rounded-md bg-[var(--sage-soft)] text-[var(--sage)]">
+        {series.badge}
+      </span>
+      <span class="text-xs font-mono text-[var(--muted)] tabular-nums">
+        {count} 篇{latestDate ? ` · ${formatDate(latestDate).slice(5)} 更新` : ''}
+      </span>
+    </div>
+
+    <div>
+      <h3 class="m-0 text-[16px] font-semibold text-[var(--heading)] group-hover:text-[var(--accent)] transition-colors">
+        {series.title}
+      </h3>
+      <p class="m-0 mt-1.5 text-[13px] leading-relaxed text-[var(--muted)]">
+        {series.description}
+      </p>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] text-xs">
+    <span class="font-medium text-[var(--accent)]">翻开专栏 →</span>
+    <span class="font-mono text-[11px] text-[var(--muted)]">支持 最新 / 章节 视图</span>
+  </div>
+</a>

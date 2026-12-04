@@ -1,0 +1,120 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import SeriesSidebar from '../components/SeriesSidebar.astro';
+import ProseEnhancer from '../components/ProseEnhancer.astro';
+import type { NoteItem } from '../lib/notes';
+import { getSeriesMeta } from '../config/site';
+import { formatDate, renderInlineTitle } from '../lib/markdown';
+
+interface Props {
+  note: NoteItem;
+  sectionNotes: NoteItem[];
+  newerNote?: NoteItem;
+  olderNote?: NoteItem;
+}
+
+const { note, sectionNotes, newerNote, olderNote } = Astro.props;
+const { Content, headings } = await render(note.entry);
+const series = getSeriesMeta(note.section);
+const titleHtml = renderInlineTitle(note.title);
+const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 3);
+---
+
+<BaseLayout title={note.plainTitle} description={note.excerpt} showReadingProgress={true} wide={true}>
+  <div
+    class:list={[
+      'grid grid-cols-1 gap-8 items-start',
+      series
+        ? 'lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_220px]'
+        : hasToc
+          ? 'xl:grid-cols-[minmax(0,720px)_220px] xl:justify-center'
+          : 'max-w-3xl mx-auto',
+    ]}
+  >
+    {series && (
+      <SeriesSidebar series={series} notes={sectionNotes} currentSlug={note.slug} />
+    )}
+
+    <article class="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-5 py-6 sm:px-9 sm:py-9 shadow-[0_2px_16px_-10px_rgba(34,29,26,0.12)]">
+      <header class="pb-6 mb-7 border-b border-[var(--border)] space-y-3.5">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--muted)] tabular-nums">
+          <a
+            href={`/${note.section}/`}
+            class:list={[
+              'px-2 py-0.5 rounded-md font-medium transition-opacity hover:opacity-85',
+              series
+                ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
+                : 'bg-[var(--subtle)] text-[var(--muted)]',
+            ]}
+          >
+            {series ? series.title : '随记'}
+          </a>
+          <span class="opacity-45">·</span>
+          <time datetime={formatDate(note.date)}>{formatDate(note.date)}</time>
+          <span class="opacity-45">·</span>
+          <span>约 {note.readingMinutes} 分钟</span>
+          <span class="opacity-45">·</span>
+          <span>{note.wordCount.toLocaleString('zh-CN')} 字</span>
+        </div>
+
+        <h1
+          class="m-0 text-2xl sm:text-[1.75rem] font-semibold tracking-tight leading-snug text-[var(--heading)]"
+          set:html={titleHtml}
+        />
+
+        {note.tags.length > 0 && (
+          <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {note.tags.map((tag) => (
+              <a
+                href={`/tags/${encodeURIComponent(tag)}/`}
+                class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors"
+              >
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      {(newerNote || olderNote || series) && (
+        <nav
+          aria-label="上下篇导航"
+          class="mt-10 pt-6 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-3"
+        >
+          <div>
+            {newerNote && (
+              <a
+                href={encodeURI(newerNote.url)}
+                class="block rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 hover:border-[var(--accent)] transition-colors h-full"
+              >
+                <span class="block text-[11px] font-mono text-[var(--muted)] mb-1">← 更新一篇</span>
+                <span class="block text-sm font-medium text-[var(--heading)] leading-snug" set:html={renderInlineTitle(newerNote.title)} />
+              </a>
+            )}
+          </div>
+          <div>
+            {olderNote && (
+              <a
+                href={encodeURI(olderNote.url)}
+                class="block rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 hover:border-[var(--accent)] transition-colors text-left sm:text-right h-full"
+              >
+                <span class="block text-[11px] font-mono text-[var(--muted)] mb-1">更早一篇 →</span>
+                <span class="block text-sm font-medium text-[var(--heading)] leading-snug" set:html={renderInlineTitle(olderNote.title)} />
+              </a>
+            )}
+          </div>
+        </nav>
+      )}
+    </article>
+
+    <TableOfContents headings={headings} />
+  </div>
+
+  <ProseEnhancer />
+</BaseLayout>

@@ -1,0 +1,247 @@
+<div
+  id="search-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-label="搜索笔记"
+  class="fixed inset-0 z-70 hidden items-start justify-center pt-[10vh] px-4 bg-black/45 backdrop-blur-[2px]"
+>
+  <div class="w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-2xl overflow-hidden">
+    <div class="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--border)]">
+      <svg class="w-4 h-4 text-[var(--muted)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input
+        id="search-input"
+        type="search"
+        autocomplete="off"
+        placeholder="搜索标题、标签或正文关键词（如 TOAST、from_elf、poll、MCP）…"
+        class="flex-1 bg-transparent border-0 outline-none text-sm text-[var(--heading)] placeholder:text-[var(--muted)]"
+      />
+      <button
+        type="button"
+        id="search-close"
+        class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted)] hover:text-[var(--heading)] cursor-pointer bg-transparent"
+      >
+        ESC
+      </button>
+    </div>
+
+    <div id="search-results" class="max-h-[60vh] overflow-y-auto p-2 space-y-1"></div>
+
+    <div class="px-4 py-2 border-t border-[var(--border)] bg-[var(--subtle)] flex items-center justify-between text-[11px] text-[var(--muted)] font-mono">
+      <span id="search-status">输入关键词即时检索全文</span>
+      <span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  interface SearchDoc {
+    title: string;
+    url: string;
+    date: string;
+    section: string;
+    sectionLabel: string;
+    tags: string[];
+    excerpt: string;
+    body: string;
+  }
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  const resultsEl = document.getElementById('search-results');
+  const statusEl = document.getElementById('search-status');
+  const closeBtn = document.getElementById('search-close');
+
+  let docs: SearchDoc[] | null = null;
+  let activeIdx = 0;
+  let renderedHits: SearchDoc[] = [];
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function highlightTerms(text: string, terms: string[]): string {
+    let out = escapeHtml(text);
+    for (const term of terms) {
+      if (!term) continue;
+      const escapedTerm = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      out = out.replace(new RegExp(`(${escapedTerm})`, 'gi'), '<mark class="search-mark">$1</mark>');
+    }
+    return out;
+  }
+
+  function makeSnippet(doc: SearchDoc, terms: string[]): string {
+    if (terms.length === 0) return doc.excerpt;
+    const lowerBody = doc.body.toLowerCase();
+    let hitPos = -1;
+    for (const t of terms) {
+      const idx = lowerBody.indexOf(t);
+      if (idx !== -1 && (hitPos === -1 || idx < hitPos)) hitPos = idx;
+    }
+    if (hitPos === -1) return doc.excerpt;
+    const start = Math.max(0, hitPos - 36);
+    const end = Math.min(doc.body.length, hitPos + 110);
+    const prefix = start > 0 ? '…' : '';
+    const suffix = end < doc.body.length ? '…' : '';
+    return `${prefix}${doc.body.slice(start, end)}${suffix}`;
+  }
+
+  async function ensureIndex() {
+    if (docs) return docs;
+    if (statusEl) statusEl.textContent = '正在加载全文索引…';
+    const res = await fetch('/search-index.json');
+    docs = (await res.json()) as SearchDoc[];
+    return docs;
+  }
+
+  function renderResults(query: string) {
+    if (!docs || !resultsEl || !statusEl) return;
+    const terms = query
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    if (terms.length === 0) {
+      renderedHits = docs.slice(0, 8);
+      statusEl.textContent = `共收录 ${docs.length} 篇笔记（最近更新）`;
+    } else {
+      const scored = docs
+        .map((doc) => {
+          const titleL = doc.title.toLowerCase();
+          const tagsL = doc.tags.join(' ').toLowerCase();
+          const bodyL = doc.body.toLowerCase();
+          let score = 0;
+          for (const t of terms) {
+            const inTitle = titleL.includes(t);
+            const inTag = tagsL.includes(t);
+            const inBody = bodyL.includes(t);
+            if (!inTitle && !inTag && !inBody) return { doc, score: 0 };
+            if (inTitle) score += 6;
+            if (inTag) score += 4;
+            if (inBody) score += 1;
+          }
+          return { doc, score };
+        })
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score || b.doc.date.localeCompare(a.doc.date));
+
+      renderedHits = scored.map((x) => x.doc);
+      statusEl.textContent = `找到 ${renderedHits.length} 篇匹配笔记`;
+    }
+
+    activeIdx = 0;
+
+    if (renderedHits.length === 0) {
+      resultsEl.innerHTML = `<div class="py-10 text-center text-xs text-[var(--muted)]">没有找到与「${escapeHtml(query)}」相关的笔记</div>`;
+      return;
+    }
+
+    resultsEl.innerHTML = renderedHits
+      .map((doc, idx) => {
+        const snippet = makeSnippet(doc, terms);
+        const tagLine = doc.tags.length > 0 ? ` · ${doc.tags.map((t) => `#${t}`).join(' ')}` : '';
+        return `
+          <a
+            href="${encodeURI(doc.url)}"
+            data-hit-idx="${idx}"
+            class="search-hit block rounded-xl px-3.5 py-2.5 transition-colors border border-transparent ${
+              idx === 0 ? 'bg-[var(--subtle)] border-[var(--border)]' : 'hover:bg-[var(--subtle)]'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
+              <span class="truncate">${escapeHtml(doc.sectionLabel)}${escapeHtml(tagLine)}</span>
+              <span class="shrink-0 tabular-nums">${escapeHtml(doc.date)}</span>
+            </div>
+            <div class="text-sm font-semibold text-[var(--heading)] mt-0.5 leading-snug">${highlightTerms(doc.title, terms)}</div>
+            <div class="text-xs text-[var(--muted)] mt-0.5 line-clamp-2 leading-relaxed">${highlightTerms(snippet, terms)}</div>
+          </a>`;
+      })
+      .join('');
+  }
+
+  function updateActiveHighlight() {
+    if (!resultsEl) return;
+    const items = resultsEl.querySelectorAll<HTMLAnchorElement>('.search-hit');
+    items.forEach((el, idx) => {
+      const active = idx === activeIdx;
+      el.classList.toggle('bg-[var(--subtle)]', active);
+      el.classList.toggle('border-[var(--border)]', active);
+      if (active) el.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  async function openModal() {
+    if (!modal || !input) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+    input.value = '';
+    setTimeout(() => input.focus(), 15);
+    await ensureIndex();
+    renderResults('');
+  }
+
+  function closeModal() {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('[data-open-search]').forEach((btn) => {
+    btn.addEventListener('click', openModal);
+  });
+
+  closeBtn?.addEventListener('click', closeModal);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  input?.addEventListener('input', () => {
+    renderResults(input.value);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const isOpen = modal && !modal.classList.contains('hidden');
+    const target = e.target as HTMLElement | null;
+    const isTyping = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (isOpen) closeModal();
+      else openModal();
+      return;
+    }
+
+    if (!isOpen && e.key === '/' && !isTyping) {
+      e.preventDefault();
+      openModal();
+      return;
+    }
+
+    if (!isOpen) return;
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeModal();
+    } else if (e.key === 'ArrowDown' && renderedHits.length > 0) {
+      e.preventDefault();
+      activeIdx = (activeIdx + 1) % renderedHits.length;
+      updateActiveHighlight();
+    } else if (e.key === 'ArrowUp' && renderedHits.length > 0) {
+      e.preventDefault();
+      activeIdx = (activeIdx - 1 + renderedHits.length) % renderedHits.length;
+      updateActiveHighlight();
+    } else if (e.key === 'Enter' && renderedHits[activeIdx]) {
+      e.preventDefault();
+      window.location.href = encodeURI(renderedHits[activeIdx].url);
+    }
+  });
+</script>

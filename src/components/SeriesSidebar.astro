@@ -1,0 +1,121 @@
+---
+import type { NoteItem } from '../lib/notes';
+import type { SeriesMeta } from '../config/site';
+import { formatMonthDay } from '../lib/markdown';
+import { sortByWeightAsc } from '../lib/notes';
+
+interface Props {
+  series: SeriesMeta;
+  notes: NoteItem[];
+  currentSlug: string;
+}
+
+const { series, notes, currentSlug } = Astro.props;
+const latestOrder = [...notes].sort((a, b) => b.date.getTime() - a.date.getTime());
+const chapterOrder = sortByWeightAsc(notes);
+---
+
+<aside class="hidden lg:block">
+  <div class="sticky top-20 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3 max-h-[calc(100vh-6.5rem)] overflow-y-auto">
+    <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+      <a href={`/${series.id}/`} class="text-xs font-semibold text-[var(--heading)] hover:text-[var(--accent)] transition-colors">
+        {series.title}
+      </a>
+      <div class="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">
+        <button
+          type="button"
+          data-sidebar-sort="latest"
+          class="sidebar-sort-btn px-2 py-0.5 rounded cursor-pointer font-medium transition-colors bg-[var(--accent)] text-white"
+        >
+          最新
+        </button>
+        <button
+          type="button"
+          data-sidebar-sort="chapter"
+          class="sidebar-sort-btn px-2 py-0.5 rounded cursor-pointer font-medium transition-colors text-[var(--muted)]"
+        >
+          章节
+        </button>
+      </div>
+    </div>
+
+    <ul data-sidebar-list="latest" class="list-none p-0 m-0 space-y-1 text-xs">
+      {latestOrder.map((item) => {
+        const active = item.slug === currentSlug;
+        return (
+          <li>
+            <a
+              href={encodeURI(item.url)}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg transition-colors',
+                active
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                  : 'text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--heading)]',
+              ]}
+            >
+              <span class="truncate">{item.plainTitle}</span>
+              <span class="font-mono text-[11px] shrink-0 opacity-75 tabular-nums">{formatMonthDay(item.date)}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+
+    <ul data-sidebar-list="chapter" class="hidden list-none p-0 m-0 space-y-1 text-xs">
+      {chapterOrder.map((item, idx) => {
+        const active = item.slug === currentSlug;
+        return (
+          <li>
+            <a
+              href={encodeURI(item.url)}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors',
+                active
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                  : 'text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--heading)]',
+              ]}
+            >
+              <span class="font-mono text-[11px] opacity-65 tabular-nums shrink-0">{String(idx + 1).padStart(2, '0')}</span>
+              <span class="truncate">{item.plainTitle}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</aside>
+
+<script>
+  const sortBtns = document.querySelectorAll<HTMLButtonElement>('.sidebar-sort-btn');
+  const lists = document.querySelectorAll<HTMLUListElement>('[data-sidebar-list]');
+
+  function applySidebarSort(mode: string) {
+    lists.forEach((ul) => {
+      ul.classList.toggle('hidden', ul.dataset.sidebarList !== mode);
+    });
+    sortBtns.forEach((btn) => {
+      const active = btn.dataset.sidebarSort === mode;
+      btn.classList.toggle('bg-[var(--accent)]', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('text-[var(--muted)]', !active);
+    });
+  }
+
+  let savedSort = 'latest';
+  try {
+    savedSort = localStorage.getItem('series-sidebar-sort') || 'latest';
+  } catch {}
+  applySidebarSort(savedSort);
+
+  sortBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.sidebarSort || 'latest';
+      applySidebarSort(mode);
+      try {
+        localStorage.setItem('series-sidebar-sort', mode);
+      } catch {}
+    });
+  });
+</script>

@@ -1,0 +1,87 @@
+---
+import { NAV_ITEMS, SITE } from '../config/site';
+
+const pathname = Astro.url.pathname;
+
+function isActive(href: string): boolean {
+  if (href === '/') return pathname === '/';
+  return pathname.startsWith(href);
+}
+---
+
+<header class="sticky top-0 z-40 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--card)_88%,transparent)] backdrop-blur-md">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-6 min-w-0">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2.5 text-[var(--heading)] font-semibold tracking-tight text-[15px] hover:text-[var(--accent)] transition-colors shrink-0"
+      >
+        <span class="w-2.5 h-2.5 rounded-full bg-[var(--accent)] shrink-0"></span>
+        <span>{SITE.title}</span>
+      </a>
+
+      <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto" aria-label="主导航">
+        {NAV_ITEMS.map((item) => {
+          const active = isActive(item.href);
+          return (
+            <a
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'px-2.5 py-1.5 rounded-lg text-[13.5px] transition-colors whitespace-nowrap',
+                active
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                  : 'text-[var(--muted)] hover:text-[var(--heading)] hover:bg-[var(--subtle)]',
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })}
+      </nav>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        data-open-search
+        aria-label="搜索笔记"
+        class="inline-flex items-center gap-2 h-8.5 px-2.5 sm:px-3 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--heading)] transition-colors text-xs cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <span class="hidden sm:inline">搜索笔记…</span>
+        <kbd class="hidden md:inline-block font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted)]">⌘K</kbd>
+      </button>
+
+      <button
+        type="button"
+        id="theme-toggle"
+        aria-label="切换浅色/深色模式"
+        title="切换浅色/深色模式"
+        class="w-8.5 h-8.5 inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] hover:border-[var(--border-strong)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+      >
+        <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+        <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const toggleBtn = document.getElementById('theme-toggle');
+  toggleBtn?.addEventListener('click', () => {
+    const nextDark = !document.documentElement.classList.contains('dark');
+    document.documentElement.classList.toggle('dark', nextDark);
+    try {
+      localStorage.setItem('theme', nextDark ? 'dark' : 'light');
+    } catch {}
+  });
+</script>

@@ -1,0 +1,74 @@
+---
+import type { NoteItem } from '../lib/notes';
+import { formatDate, renderInlineTitle } from '../lib/markdown';
+import { getSeriesMeta } from '../config/site';
+
+interface Props {
+  note: NoteItem;
+  showSectionBadge?: boolean;
+}
+
+const { note, showSectionBadge = true } = Astro.props;
+const series = getSeriesMeta(note.section);
+const isSeries = Boolean(series);
+const sectionLabel = series ? series.shortTitle : '随记';
+const titleHtml = renderInlineTitle(note.title);
+---
+
+<article
+  class="note-card note-surface note-surface-hover rounded-xl p-4 sm:p-5 space-y-2"
+  data-tags={note.tags.join('|')}
+  data-section={note.section}
+  data-search={`${note.plainTitle} ${note.tags.join(' ')} ${note.excerpt}`.toLowerCase()}
+>
+  <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--muted)]">
+    <div class="flex items-center gap-2 tabular-nums">
+      <time datetime={formatDate(note.date)}>{formatDate(note.date)}</time>
+      <span class="opacity-45">·</span>
+      <span>约 {note.readingMinutes} 分钟</span>
+      <span class="hidden sm:inline opacity-45">·</span>
+      <span class="hidden sm:inline">{note.wordCount.toLocaleString('zh-CN')} 字</span>
+    </div>
+
+    {showSectionBadge && (
+      <a
+        href={`/${note.section}/`}
+        class:list={[
+          'px-2 py-0.5 rounded-md text-[11px] font-medium transition-opacity hover:opacity-85',
+          isSeries
+            ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
+            : 'bg-[var(--subtle)] text-[var(--muted)]',
+        ]}
+      >
+        {sectionLabel}
+      </a>
+    )}
+  </div>
+
+  <h3 class="m-0 text-base sm:text-[17px] font-semibold leading-snug tracking-tight text-[var(--heading)]">
+    <a
+      href={encodeURI(note.url)}
+      class="hover:text-[var(--accent)] transition-colors block"
+      set:html={titleHtml}
+    />
+  </h3>
+
+  {note.excerpt && (
+    <p class="m-0 text-[13.5px] leading-relaxed text-[var(--muted)] line-clamp-2">
+      {note.excerpt}
+    </p>
+  )}
+
+  {note.tags.length > 0 && (
+    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+      {note.tags.map((tag) => (
+        <a
+          href={`/tags/${encodeURIComponent(tag)}/`}
+          class="text-[11.5px] px-2 py-0.5 rounded-md bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors"
+        >
+          #{tag}
+        </a>
+      ))}
+    </div>
+  )}
+</article>
