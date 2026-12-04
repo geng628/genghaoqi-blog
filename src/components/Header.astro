@@ -1,10 +1,17 @@
 ---
-import { NAV_ITEMS, SITE } from '../config/site';
+import { NAV_ITEMS, SERIES_MAP, SITE } from '../config/site';
 
 const pathname = Astro.url.pathname;
+const seriesIds = Object.keys(SERIES_MAP);
 
 function isActive(href: string): boolean {
   if (href === '/') return pathname === '/';
+  if (href === '/series/') {
+    return (
+      pathname.startsWith('/series/') ||
+      seriesIds.some((id) => pathname.startsWith(`/${id}/`))
+    );
+  }
   return pathname.startsWith(href);
 }
 ---

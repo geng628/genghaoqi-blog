@@ -10,6 +10,12 @@ const latestNotes = await getNotesBySection('rcore');
 
 <BaseLayout title={series.title} description={series.description}>
   <div class="space-y-6">
+    <div>
+      <a href="/series/" class="text-xs font-mono text-[var(--muted)] hover:text-[var(--accent)] transition-colors">
+        ← 返回全部专栏
+      </a>
+    </div>
+
     <header class="note-surface rounded-2xl p-6 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <span class="font-mono text-xs font-medium px-2.5 py-0.5 rounded-md bg-[var(--sage-soft)] text-[var(--sage)]">

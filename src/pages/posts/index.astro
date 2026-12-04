@@ -1,68 +1,148 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NoteCard from '../../components/NoteCard.astro';
-import { getNotesBySection } from '../../lib/notes';
+import { SERIES_MAP } from '../../config/site';
+import { getAllNotes, getAllTags } from '../../lib/notes';
 
-const posts = await getNotesBySection('posts');
-const tagCounts = new Map<string, number>();
-for (const p of posts) {
-  for (const t of p.tags) {
-    tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
-  }
-}
-const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]);
+const allNotes = await getAllNotes();
+const tags = await getAllTags();
+
+const standaloneCount = allNotes.filter((n) => n.section === 'posts').length;
+const sectionTabs = [
+  { id: '', label: '全部', count: allNotes.length },
+  { id: 'posts', label: '随记', count: standaloneCount },
+  ...Object.values(SERIES_MAP).map((s) => ({
+    id: s.id,
+    label: s.shortTitle,
+    count: allNotes.filter((n) => n.section === s.id).length,
+  })),
+];
 ---
 
-<BaseLayout title="随记" description="日常学习笔记、源码阅读与技术思考记录">
+<BaseLayout title="笔记" description="全部学习笔记、专栏记录与源码拆解，按最新时间倒序排列">
   <div class="space-y-6">
     <header class="pb-5 border-b border-[var(--border)] space-y-2">
-      <div class="flex items-baseline justify-between gap-3">
-        <h1 class="m-0 text-2xl font-semibold tracking-tight text-[var(--heading)]">随记</h1>
-        <span class="font-mono text-xs text-[var(--muted)] tabular-nums">共 {posts.length} 篇 · 按最新排列</span>
+      <div class="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 class="m-0 text-2xl font-semibold tracking-tight text-[var(--heading)]">全部笔记</h1>
+        <span id="notes-count-badge" class="font-mono text-xs text-[var(--muted)] tabular-nums">
+          共 {allNotes.length} 篇 · 按最新排列
+        </span>
       </div>
       <p class="m-0 text-sm text-[var(--muted)]">
-        数据库内核、网络编程、源码阅读与日常零散的技术拆解。
+        汇聚所有随记与专栏笔记，支持按来源、标签和关键词快速筛选。
       </p>
     </header>
 
+    <!-- Section Tabs + Quick Search -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-x-auto whitespace-nowrap">
+        {sectionTabs.map((tab, idx) => (
+          <button
+            type="button"
+            data-section-tab={tab.id}
+            class:list={[
+              'section-tab-btn px-3 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors',
+              idx === 0
+                ? 'bg-[var(--accent)] text-white'
+                : 'text-[var(--muted)] hover:text-[var(--heading)]',
+            ]}
+          >
+            {tab.label} <span class="font-mono text-[11px] opacity-75">{tab.count}</span>
+          </button>
+        ))}
+      </div>
+
+      <input
+        id="notes-quick-filter"
+        type="search"
+        placeholder="当前页快速筛选…"
+        class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--heading)] placeholder:text-[var(--muted)] outline-none focus:border-[var(--accent)] w-full sm:w-52 transition-colors"
+      />
+    </div>
+
+    <!-- Tag Filter Bar -->
     {tags.length > 0 && (
       <div class="flex items-center gap-1.5 overflow-x-auto pb-1 whitespace-nowrap">
         <button
           type="button"
-          data-posts-tag=""
-          class="posts-tag-btn px-3 py-1 rounded-full text-xs font-medium border border-[var(--accent)] bg-[var(--accent)] text-white cursor-pointer transition-colors"
+          data-notes-tag=""
+          class="notes-tag-btn px-3 py-1 rounded-full text-xs font-medium border border-[var(--accent)] bg-[var(--accent)] text-white cursor-pointer transition-colors"
         >
-          全部
+          全部标签
         </button>
-        {tags.map(([name, count]) => (
+        {tags.map((tag) => (
           <button
             type="button"
-            data-posts-tag={name}
-            class="posts-tag-btn px-3 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--heading)] cursor-pointer transition-colors"
+            data-notes-tag={tag.name}
+            class="notes-tag-btn px-3 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--heading)] cursor-pointer transition-colors"
           >
-            #{name} <span class="opacity-65 font-mono text-[11px]">{count}</span>
+            #{tag.name} <span class="opacity-65 font-mono text-[11px]">{tag.count}</span>
           </button>
         ))}
       </div>
     )}
 
-    <div id="posts-list" class="space-y-3">
-      {posts.map((note) => (
-        <NoteCard note={note} showSectionBadge={false} />
+    <div id="all-notes-list" class="space-y-3">
+      {allNotes.map((note) => (
+        <NoteCard note={note} showSectionBadge={true} />
       ))}
+    </div>
+
+    <div id="notes-empty-state" class="hidden note-surface rounded-xl p-8 text-center text-sm text-[var(--muted)]">
+      当前筛选条件下没有匹配笔记，试试切换分类或按 <kbd class="font-mono text-xs px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--bg)]">⌘K</kbd> 搜索全文。
     </div>
   </div>
 </BaseLayout>
 
 <script>
-  const btns = document.querySelectorAll<HTMLButtonElement>('.posts-tag-btn');
-  const cards = document.querySelectorAll<HTMLElement>('#posts-list .note-card');
+  const sectionBtns = document.querySelectorAll<HTMLButtonElement>('.section-tab-btn');
+  const tagBtns = document.querySelectorAll<HTMLButtonElement>('.notes-tag-btn');
+  const filterInput = document.getElementById('notes-quick-filter') as HTMLInputElement | null;
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('#all-notes-list .note-card'));
+  const countBadge = document.getElementById('notes-count-badge');
+  const emptyEl = document.getElementById('notes-empty-state');
 
-  btns.forEach((btn) => {
+  let activeSection = '';
+  let activeTag = '';
+
+  function applyFilters() {
+    const q = (filterInput?.value || '').trim().toLowerCase();
+    let visible = 0;
+
+    cards.forEach((card) => {
+      const sec = card.dataset.section || '';
+      const tags = (card.dataset.tags || '').split('|').filter(Boolean);
+      const haystack = card.dataset.search || '';
+      const okSec = !activeSection || sec === activeSection;
+      const okTag = !activeTag || tags.includes(activeTag);
+      const okQuery = !q || haystack.includes(q);
+      const show = okSec && okTag && okQuery;
+      card.classList.toggle('hidden', !show);
+      if (show) visible += 1;
+    });
+
+    if (countBadge) countBadge.textContent = `共 ${visible} 篇 · 按最新排列`;
+    emptyEl?.classList.toggle('hidden', visible > 0);
+  }
+
+  sectionBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const target = btn.dataset.postsTag || '';
-      btns.forEach((b) => {
-        const on = (b.dataset.postsTag || '') === target;
+      activeSection = btn.dataset.sectionTab || '';
+      sectionBtns.forEach((b) => {
+        const on = (b.dataset.sectionTab || '') === activeSection;
+        b.classList.toggle('bg-[var(--accent)]', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('text-[var(--muted)]', !on);
+      });
+      applyFilters();
+    });
+  });
+
+  tagBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTag = btn.dataset.notesTag || '';
+      tagBtns.forEach((b) => {
+        const on = (b.dataset.notesTag || '') === activeTag;
         b.classList.toggle('bg-[var(--accent)]', on);
         b.classList.toggle('border-[var(--accent)]', on);
         b.classList.toggle('text-white', on);
@@ -70,10 +150,9 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]);
         b.classList.toggle('border-[var(--border)]', !on);
         b.classList.toggle('text-[var(--muted)]', !on);
       });
-      cards.forEach((card) => {
-        const tags = (card.dataset.tags || '').split('|').filter(Boolean);
-        card.classList.toggle('hidden', Boolean(target) && !tags.includes(target));
-      });
+      applyFilters();
     });
   });
+
+  filterInput?.addEventListener('input', applyFilters);
 </script>

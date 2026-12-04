@@ -19,9 +19,9 @@ export const SITE = {
 };
 
 export const NAV_ITEMS = [
-  { label: '书桌', href: '/' },
-  { label: '随记', href: '/posts/' },
-  { label: 'rCore', href: '/rcore/' },
+  { label: '首页', href: '/' },
+  { label: '笔记', href: '/posts/' },
+  { label: '专栏', href: '/series/' },
   { label: '标签', href: '/tags/' },
 ];
 

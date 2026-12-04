@@ -3,10 +3,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import NoteCard from '../components/NoteCard.astro';
 import SeriesCard from '../components/SeriesCard.astro';
 import { SITE, SERIES_MAP } from '../config/site';
-import { getAllNotes, getAllTags, getSiteStats } from '../lib/notes';
+import { getAllNotes, getSiteStats } from '../lib/notes';
 
 const allNotes = await getAllNotes();
-const tags = await getAllTags();
 const stats = await getSiteStats();
 
 const seriesCards = Object.values(SERIES_MAP).map((series) => {
@@ -18,7 +17,7 @@ const seriesCards = Object.values(SERIES_MAP).map((series) => {
   };
 });
 
-const topTags = tags.slice(0, 10);
+const recentNotes = allNotes.slice(0, 6);
 const wordsDisplay =
   stats.totalWords >= 10000
     ? `${(stats.totalWords / 10000).toFixed(1)}w`
@@ -43,14 +42,14 @@ const wordsDisplay =
         </div>
 
         <div class="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
-          <div class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]">
+          <a href="/posts/" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)] transition-colors">
             <span class="font-semibold text-[var(--heading)]">{stats.totalNotes}</span>
             <span class="text-[var(--muted)] ml-1">篇笔记</span>
-          </div>
-          <div class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]">
-            <span class="font-semibold text-[var(--heading)]">{stats.totalTags}</span>
-            <span class="text-[var(--muted)] ml-1">个标签</span>
-          </div>
+          </a>
+          <a href="/series/" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)] transition-colors">
+            <span class="font-semibold text-[var(--heading)]">{seriesCards.length}</span>
+            <span class="text-[var(--muted)] ml-1">个专栏</span>
+          </a>
           <div class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]">
             <span class="font-semibold text-[var(--heading)]">{wordsDisplay}</span>
             <span class="text-[var(--muted)] ml-1">字沉淀</span>
@@ -76,7 +75,7 @@ const wordsDisplay =
           href="/tags/"
           class="text-xs text-[var(--muted)] hover:text-[var(--accent)] transition-colors px-2 py-1"
         >
-          按标签浏览全部 →
+          按标签索引 ({stats.totalTags}) →
         </a>
       </div>
     </section>
@@ -85,7 +84,9 @@ const wordsDisplay =
     <section class="space-y-3.5">
       <div class="flex items-center justify-between">
         <h2 class="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">专栏书架</h2>
-        <span class="text-xs text-[var(--muted)] opacity-80">系统化学习笔记归档</span>
+        <a href="/series/" class="text-xs text-[var(--muted)] hover:text-[var(--accent)] transition-colors">
+          全部专栏 →
+        </a>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -103,104 +104,38 @@ const wordsDisplay =
       </div>
     </section>
 
-    <!-- Notes Stream with Interactive Filter -->
+    <!-- Recent Notes -->
     <section class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2">
-          <h2 class="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">全部笔记</h2>
-          <span id="home-count-badge" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[var(--subtle)] text-[var(--muted)] tabular-nums">
-            {allNotes.length} 篇
+          <h2 class="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">最近更新</h2>
+          <span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[var(--subtle)] text-[var(--muted)] tabular-nums">
+            最新 {recentNotes.length} 篇
           </span>
         </div>
 
-        <input
-          id="home-quick-filter"
-          type="search"
-          placeholder="当前页快速筛选…"
-          class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--heading)] placeholder:text-[var(--muted)] outline-none focus:border-[var(--accent)] w-full sm:w-52 transition-colors"
-        />
-      </div>
-
-      <div id="home-tag-bar" class="flex items-center gap-1.5 overflow-x-auto pb-1 whitespace-nowrap">
-        <button
-          type="button"
-          data-filter-tag=""
-          class="home-tag-btn px-3 py-1 rounded-full text-xs font-medium border border-[var(--accent)] bg-[var(--accent)] text-white cursor-pointer transition-colors"
-        >
-          全部
-        </button>
-        {topTags.map((tag) => (
-          <button
-            type="button"
-            data-filter-tag={tag.name}
-            class="home-tag-btn px-3 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--heading)] cursor-pointer transition-colors"
-          >
-            #{tag.name} <span class="opacity-65 font-mono text-[11px]">{tag.count}</span>
-          </button>
-        ))}
-        <a
-          href="/tags/"
-          class="px-2.5 py-1 text-xs text-[var(--muted)] hover:text-[var(--accent)] transition-colors"
-        >
-          更多标签 →
+        <a href="/posts/" class="text-xs text-[var(--muted)] hover:text-[var(--accent)] transition-colors">
+          查看全部 {allNotes.length} 篇笔记 →
         </a>
       </div>
 
-      <div id="home-notes-list" class="space-y-3">
-        {allNotes.map((note) => (
+      <div class="space-y-3">
+        {recentNotes.map((note) => (
           <NoteCard note={note} />
         ))}
       </div>
 
-      <div id="home-empty-state" class="hidden note-surface rounded-xl p-8 text-center text-sm text-[var(--muted)]">
-        当前筛选条件下没有匹配笔记，试试清空筛选或按 <kbd class="font-mono text-xs px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--bg)]">⌘K</kbd> 搜索全文。
-      </div>
+      {allNotes.length > recentNotes.length && (
+        <div class="pt-1 text-center">
+          <a
+            href="/posts/"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--heading)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+          >
+            <span>浏览全部 {allNotes.length} 篇笔记</span>
+            <span>→</span>
+          </a>
+        </div>
+      )}
     </section>
   </div>
 </BaseLayout>
-
-<script>
-  const tagBtns = document.querySelectorAll<HTMLButtonElement>('.home-tag-btn');
-  const filterInput = document.getElementById('home-quick-filter') as HTMLInputElement | null;
-  const cards = Array.from(document.querySelectorAll<HTMLElement>('#home-notes-list .note-card'));
-  const countBadge = document.getElementById('home-count-badge');
-  const emptyEl = document.getElementById('home-empty-state');
-
-  let activeTag = '';
-
-  function applyHomeFilter() {
-    const q = (filterInput?.value || '').trim().toLowerCase();
-    let visibleCount = 0;
-
-    cards.forEach((card) => {
-      const tags = (card.dataset.tags || '').split('|').filter(Boolean);
-      const haystack = card.dataset.search || '';
-      const matchTag = !activeTag || tags.includes(activeTag);
-      const matchQuery = !q || haystack.includes(q);
-      const show = matchTag && matchQuery;
-      card.classList.toggle('hidden', !show);
-      if (show) visibleCount += 1;
-    });
-
-    if (countBadge) countBadge.textContent = `${visibleCount} 篇`;
-    emptyEl?.classList.toggle('hidden', visibleCount > 0);
-  }
-
-  tagBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeTag = btn.dataset.filterTag || '';
-      tagBtns.forEach((b) => {
-        const isOn = (b.dataset.filterTag || '') === activeTag;
-        b.classList.toggle('bg-[var(--accent)]', isOn);
-        b.classList.toggle('border-[var(--accent)]', isOn);
-        b.classList.toggle('text-white', isOn);
-        b.classList.toggle('bg-[var(--card)]', !isOn);
-        b.classList.toggle('border-[var(--border)]', !isOn);
-        b.classList.toggle('text-[var(--muted)]', !isOn);
-      });
-      applyHomeFilter();
-    });
-  });
-
-  filterInput?.addEventListener('input', applyHomeFilter);
-</script>
