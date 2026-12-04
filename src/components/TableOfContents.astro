@@ -11,18 +11,18 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 
 {tocItems.length > 0 && (
   <aside class="hidden xl:block">
-    <div class="sticky top-20 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 max-h-[calc(100vh-6.5rem)] overflow-y-auto">
-      <p class="m-0 mb-2.5 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--muted)]">
-        本文大纲
+    <div class="sticky top-10 pl-4 border-l border-[var(--rule)] max-h-[calc(100vh-5rem)] overflow-y-auto opacity-75 hover:opacity-100 transition-opacity duration-200">
+      <p class="m-0 mb-3 font-mono text-[11px] tracking-[0.1em] uppercase text-[var(--muted)]">
+        § 大纲
       </p>
-      <nav id="toc-nav" aria-label="文章大纲" class="space-y-1 text-xs">
+      <nav id="toc-nav" aria-label="文章大纲" class="space-y-1.5 text-xs">
         {tocItems.map((h) => (
           <a
             href={`#${h.slug}`}
             data-toc-slug={h.slug}
             class:list={[
-              'toc-item block py-1 border-l-2 border-[var(--border)] text-[var(--muted)] hover:text-[var(--heading)] transition-colors leading-snug',
-              h.depth === 2 ? 'pl-3 font-medium' : 'pl-6 text-[11.5px]',
+              'toc-item block py-0.5 text-[var(--muted)] hover:text-[var(--ink)] transition-colors leading-snug',
+              h.depth === 3 ? 'pl-3 text-[11.5px]' : '',
             ]}
           >
             {h.text}
@@ -43,9 +43,8 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     function setActive(slug: string) {
       tocLinks.forEach((a) => {
         const active = a.dataset.tocSlug === slug;
-        a.classList.toggle('border-[var(--accent)]', active);
         a.classList.toggle('text-[var(--accent)]', active);
-        a.classList.toggle('border-[var(--border)]', !active);
+        a.classList.toggle('font-medium', active);
         a.classList.toggle('text-[var(--muted)]', !active);
       });
     }

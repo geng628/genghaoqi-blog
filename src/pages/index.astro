@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NoteCard from '../components/NoteCard.astro';
 import SeriesCard from '../components/SeriesCard.astro';
-import { SITE, SERIES_MAP } from '../config/site';
+import { SERIES_MAP } from '../config/site';
 import { getAllNotes, getSiteStats } from '../lib/notes';
 
 const allNotes = await getAllNotes();
@@ -17,122 +17,79 @@ const seriesCards = Object.values(SERIES_MAP).map((series) => {
   };
 });
 
-const recentNotes = allNotes.slice(0, 6);
+const recentNotes = allNotes.slice(0, 8);
 const wordsDisplay =
   stats.totalWords >= 10000
-    ? `${(stats.totalWords / 10000).toFixed(1)}w`
-    : stats.totalWords.toLocaleString('zh-CN');
+    ? `${(stats.totalWords / 10000).toFixed(1)} 万字`
+    : `${stats.totalWords.toLocaleString('zh-CN')} 字`;
 ---
 
 <BaseLayout>
-  <div class="space-y-10">
-    <!-- Personal Studio Hero -->
-    <section class="note-surface rounded-2xl p-6 sm:p-8 space-y-5">
-      <div class="flex flex-wrap items-start justify-between gap-5">
-        <div class="space-y-2 max-w-xl">
-          <p class="m-0 font-mono text-xs uppercase tracking-wider text-[var(--accent)]">
-            PERSONAL NOTEBOOK · {SITE.title}
-          </p>
-          <h1 class="m-0 text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[var(--heading)] leading-snug">
-            {SITE.notebookTitle}
-          </h1>
-          <p class="m-0 text-sm leading-relaxed text-[var(--muted)]">
-            {SITE.description}
-          </p>
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-11 items-start">
+    <!-- Left Monograph Column -->
+    <aside class="md:col-span-4 space-y-8 md:border-r md:border-[var(--rule)] md:pr-8">
+      <section class="space-y-3.5">
+        <div class="font-mono text-xs tracking-[0.12em] uppercase text-[var(--accent)]">
+          § 序言
         </div>
+        <h1 class="m-0 font-serif text-[22px] sm:text-[24px] font-semibold leading-[1.45] text-[var(--ink)]">
+          写给自己翻阅的<br />系统工程手记
+        </h1>
+        <p class="m-0 font-serif text-[14.5px] leading-[1.9] text-[var(--muted)]">
+          不追逐热词，把读过的内核源码、操作系统实验与架构思考沉静地排成纸页，方便日后常翻常新。
+        </p>
 
-        <div class="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
-          <a href="/posts/" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)] transition-colors">
-            <span class="font-semibold text-[var(--heading)]">{stats.totalNotes}</span>
-            <span class="text-[var(--muted)] ml-1">篇笔记</span>
-          </a>
-          <a href="/series/" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)] transition-colors">
-            <span class="font-semibold text-[var(--heading)]">{seriesCards.length}</span>
-            <span class="text-[var(--muted)] ml-1">个专栏</span>
-          </a>
-          <div class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]">
-            <span class="font-semibold text-[var(--heading)]">{wordsDisplay}</span>
-            <span class="text-[var(--muted)] ml-1">字沉淀</span>
+        <div class="pt-3 border-t border-[var(--rule)] space-y-2 font-mono text-[11.5px] text-[var(--muted)] tabular-nums">
+          <div>收录 {stats.totalNotes} 篇 · 约 {wordsDisplay} · {stats.totalTags} 主题</div>
+          <div class="flex items-center gap-4 pt-1">
+            <button
+              type="button"
+              data-open-search
+              class="text-[var(--ink)] underline underline-offset-4 decoration-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer bg-transparent border-0 p-0 font-mono text-[11.5px]"
+            >
+              检索全文 ⌘K
+            </button>
+            <a href="/tags/" class="hover:text-[var(--ink)] transition-colors">主题索引 →</a>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-[var(--border)]">
-        <button
-          type="button"
-          data-open-search
-          class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--heading)] transition-colors cursor-pointer"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="m21 21-4.3-4.3"></path>
-          </svg>
-          <span>全局搜索标题、标签与正文代码…</span>
-          <kbd class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">⌘K</kbd>
-        </button>
-
-        <a
-          href="/tags/"
-          class="text-xs text-[var(--muted)] hover:text-[var(--accent)] transition-colors px-2 py-1"
-        >
-          按标签索引 ({stats.totalTags}) →
-        </a>
-      </div>
-    </section>
-
-    <!-- Series Bookshelf -->
-    <section class="space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h2 class="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">专栏书架</h2>
-        <a href="/series/" class="text-xs text-[var(--muted)] hover:text-[var(--accent)] transition-colors">
-          全部专栏 →
-        </a>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {seriesCards.map(({ series, count, latestDate }) => (
-          <SeriesCard series={series} count={count} latestDate={latestDate} />
-        ))}
-
-        <div class="rounded-xl border border-dashed border-[var(--border-strong)] bg-[color-mix(in_srgb,var(--card)_55%,transparent)] p-5 flex flex-col justify-center gap-1.5">
-          <span class="font-mono text-[11px] text-[var(--muted)]">+ 下一个专栏</span>
-          <p class="m-0 text-sm font-semibold text-[var(--heading)]">PostgreSQL 内核 / 手写 Redis / Agent</p>
-          <p class="m-0 text-xs leading-relaxed text-[var(--muted)]">
-            在 <code class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--subtle)] border border-[var(--border)]">src/config/site.ts</code> 登记新专栏并在 <code class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--subtle)] border border-[var(--border)]">~/blog-content/</code> 建目录即可扩展。
-          </p>
+      <section class="pt-6 border-t border-[var(--rule)] space-y-2">
+        <div class="flex items-baseline justify-between font-mono text-[11px] tracking-[0.1em] uppercase text-[var(--muted)]">
+          <span>专题书目</span>
+          <a href="/series/" class="hover:text-[var(--ink)] transition-colors normal-case">全部专栏 →</a>
         </div>
-      </div>
-    </section>
-
-    <!-- Recent Notes -->
-    <section class="space-y-4">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <h2 class="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">最近更新</h2>
-          <span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[var(--subtle)] text-[var(--muted)] tabular-nums">
-            最新 {recentNotes.length} 篇
-          </span>
+        <div>
+          {seriesCards.map(({ series, count, latestDate }) => (
+            <SeriesCard series={series} count={count} latestDate={latestDate} />
+          ))}
         </div>
+      </section>
+    </aside>
 
-        <a href="/posts/" class="text-xs text-[var(--muted)] hover:text-[var(--accent)] transition-colors">
-          查看全部 {allNotes.length} 篇笔记 →
+    <!-- Right Editorial Index of Notes -->
+    <section class="md:col-span-8">
+      <div class="flex items-baseline justify-between gap-3 pb-2.5 border-b border-[var(--rule-strong)] font-mono text-[11px] tracking-[0.08em] uppercase text-[var(--muted)]">
+        <span>INDEX OF NOTES · RECENT</span>
+        <a href="/posts/" class="hover:text-[var(--ink)] transition-colors normal-case tracking-normal">
+          全部 {allNotes.length} 篇 →
         </a>
       </div>
 
-      <div class="space-y-3">
-        {recentNotes.map((note) => (
-          <NoteCard note={note} />
+      <div>
+        {recentNotes.map((note, idx) => (
+          <NoteCard note={note} indexNo={allNotes.length - idx} />
         ))}
       </div>
 
       {allNotes.length > recentNotes.length && (
-        <div class="pt-1 text-center">
+        <div class="pt-6 border-t border-[var(--rule)] flex items-center justify-between text-xs font-mono text-[var(--muted)]">
+          <span>仅展示最近 {recentNotes.length} 篇</span>
           <a
             href="/posts/"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--heading)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+            class="text-[var(--ink)] underline underline-offset-4 decoration-[var(--accent)] hover:text-[var(--accent)] transition-colors"
           >
-            <span>浏览全部 {allNotes.length} 篇笔记</span>
-            <span>→</span>
+            翻阅全部 {allNotes.length} 篇目录 →
           </a>
         </div>
       )}

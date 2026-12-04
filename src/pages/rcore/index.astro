@@ -9,34 +9,27 @@ const latestNotes = await getNotesBySection('rcore');
 ---
 
 <BaseLayout title={series.title} description={series.description}>
-  <div class="space-y-6">
-    <div>
-      <a href="/series/" class="text-xs font-mono text-[var(--muted)] hover:text-[var(--accent)] transition-colors">
-        ← 返回全部专栏
-      </a>
+  <div class="space-y-7">
+    <div class="font-mono text-xs text-[var(--muted)]">
+      <a href="/series/" class="hover:text-[var(--ink)] transition-colors">← 返回专栏书目</a>
     </div>
 
-    <header class="note-surface rounded-2xl p-6 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <span class="font-mono text-xs font-medium px-2.5 py-0.5 rounded-md bg-[var(--sage-soft)] text-[var(--sage)]">
-          {series.badge}
-        </span>
-        <span class="font-mono text-xs text-[var(--muted)] tabular-nums">
-          共 {latestNotes.length} 篇 · 按最新排列
-        </span>
+    <header class="pb-6 border-b border-[var(--rule-strong)] space-y-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-3 font-mono text-xs tabular-nums">
+        <span class="uppercase tracking-[0.1em] text-[var(--accent)]">§ {series.badge}</span>
+        <span class="text-[var(--muted)]">共 {latestNotes.length} 篇 · 按最新倒序</span>
       </div>
-
-      <div class="space-y-1.5">
-        <h1 class="m-0 text-2xl font-semibold tracking-tight text-[var(--heading)]">{series.title}</h1>
-        <p class="m-0 text-sm leading-relaxed text-[var(--muted)]">
-          {series.description}
-        </p>
-      </div>
+      <h1 class="m-0 font-serif text-[28px] sm:text-[32px] font-semibold text-[var(--ink)] leading-snug">
+        {series.title}
+      </h1>
+      <p class="m-0 font-serif text-[15px] leading-[1.85] text-[var(--muted)] max-w-2xl">
+        {series.description}
+      </p>
     </header>
 
-    <div class="space-y-3">
-      {latestNotes.map((note) => (
-        <NoteCard note={note} showSectionBadge={false} />
+    <div>
+      {latestNotes.map((note, idx) => (
+        <NoteCard note={note} indexNo={latestNotes.length - idx} showSectionBadge={false} />
       ))}
     </div>
   </div>

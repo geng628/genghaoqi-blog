@@ -2,6 +2,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/source-serif-4-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/source-serif-4-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/source-serif-4-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
   font-family: "Inter";
   src: url("/fonts/inter-400-normal.woff2") format("woff2");
   font-weight: 400;
@@ -24,46 +45,39 @@
 }
 
 :root {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* 晴朗暖纸 (Warm Paper Studio - Light) */
-  --bg: #f7f4ee;
-  --card: #fdfcf9;
-  --subtle: #f0ebe2;
-  --code-bg: #f1ece4;
-  --heading: #221d1a;
-  --text: #3c3530;
-  --muted: #7d7268;
-  --border: #e5dfd4;
-  --border-strong: #cfc6b8;
-  --accent: #c25e36;
-  --accent-hover: #a64b27;
-  --accent-soft: rgba(194, 94, 54, 0.11);
-  --sage: #3b6959;
-  --sage-soft: rgba(59, 105, 89, 0.12);
-  --hero-glow: radial-gradient(700px circle at 15% -10%, rgba(194, 94, 54, 0.08), transparent 60%),
-               radial-gradient(600px circle at 88% 0%, rgba(59, 105, 89, 0.07), transparent 55%);
+  /* Archival Cotton Paper (Light) */
+  --bg: #f8f5ef;
+  --paper-raised: #fdfbf7;
+  --code-bg: #efeae0;
+  --ink: #1a1816;
+  --body: #322e29;
+  --muted: #756e65;
+  --rule: #dcd5c9;
+  --rule-strong: #1a1816;
+  --accent: #a83c24;
+  --accent-hover: #872d19;
+  --accent-soft: rgba(168, 60, 36, 0.09);
+  --grain-opacity: 0.038;
 }
 
 :root.dark {
-  /* 深夜台灯 (Cozy Lamp - Dark) */
-  --bg: #1d1a17;
-  --card: #25211d;
-  --subtle: #2d2823;
-  --code-bg: #2b2622;
-  --heading: #f5efe6;
-  --text: #dfd7cd;
-  --muted: #a4988c;
-  --border: #36302a;
-  --border-strong: #4d453d;
-  --accent: #e08a62;
-  --accent-hover: #ec9f7b;
-  --accent-soft: rgba(224, 138, 98, 0.15);
-  --sage: #7eb69f;
-  --sage-soft: rgba(126, 182, 159, 0.15);
-  --hero-glow: radial-gradient(700px circle at 15% -10%, rgba(224, 138, 98, 0.09), transparent 60%),
-               radial-gradient(600px circle at 88% 0%, rgba(126, 182, 159, 0.08), transparent 55%);
+  /* Bookcloth Ink (Dark) */
+  --bg: #161513;
+  --paper-raised: #1e1c19;
+  --code-bg: #1f1d1a;
+  --ink: #ede8de;
+  --body: #cfc8bc;
+  --muted: #8f877b;
+  --rule: #2f2c27;
+  --rule-strong: #d8d0c3;
+  --accent: #d47750;
+  --accent-hover: #e5906c;
+  --accent-soft: rgba(212, 119, 80, 0.14);
+  --grain-opacity: 0.032;
 }
 
 html {
@@ -72,17 +86,35 @@ html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   background-color: var(--bg);
-  color: var(--text);
+  color: var(--body);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg);
-  background-image: var(--hero-glow);
-  background-repeat: no-repeat;
-  color: var(--text);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  color: var(--body);
+  position: relative;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+/* Real subtle archival paper grain texture */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+.font-sans {
+  font-family: var(--font-sans);
 }
 
 code, pre, kbd, .font-mono {
@@ -96,30 +128,22 @@ code, pre, kbd, .font-mono {
 /* Inline code inside titles */
 .title-code {
   font-family: var(--font-mono);
-  font-size: 0.86em;
-  font-weight: 500;
-  padding: 0.1em 0.38em;
-  border-radius: 0.35rem;
+  font-size: 0.84em;
+  font-weight: 400;
+  padding: 0.06em 0.34em;
+  border-radius: 2px;
   background-color: var(--code-bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--rule);
   color: var(--accent);
 }
 
-/* Warm interactive card */
-.note-surface {
-  background-color: var(--card);
-  border: 1px solid var(--border);
-  transition: border-color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease, background-color 0.2s ease;
+/* Editorial index row micro-interaction */
+.editorial-row {
+  transition: padding-left 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease;
 }
 
-.note-surface-hover:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px -12px rgba(34, 29, 26, 0.18);
-}
-
-:root.dark .note-surface-hover:hover {
-  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.48);
+.editorial-row:hover {
+  padding-left: 8px;
 }
 
 /* Shiki dual theme support driven by html.dark */
@@ -135,24 +159,27 @@ code, pre, kbd, .font-mono {
   background-color: transparent !important;
 }
 
-/* Reading Progress Bar */
+/* Thin Vermilion Reading Progress Line */
 #reading-progress {
   position: fixed;
   top: 0;
   left: 0;
-  height: 2.5px;
+  height: 2px;
   width: 0%;
-  background: linear-gradient(90deg, var(--accent), var(--sage));
-  z-index: 60;
+  background-color: var(--accent);
+  z-index: 70;
   transition: width 0.08s linear;
   pointer-events: none;
 }
 
-/* Article Prose Typography */
+/* =====================================================
+   Editorial Book Prose Typography
+   ===================================================== */
 .prose {
-  color: var(--text);
-  font-size: 1.02rem;
-  line-height: 1.85;
+  font-family: var(--font-serif);
+  color: var(--body);
+  font-size: 1.06rem;
+  line-height: 1.98;
   word-wrap: break-word;
   overflow-wrap: break-word;
 }
@@ -165,35 +192,37 @@ code, pre, kbd, .font-mono {
 .prose h2,
 .prose h3,
 .prose h4 {
-  color: var(--heading);
+  font-family: var(--font-serif);
+  color: var(--ink);
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   line-height: 1.4;
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: 3.5rem;
   position: relative;
 }
 
 .prose h2 {
-  font-size: 1.32rem;
-  margin: 2.4rem 0 0.9rem;
+  font-size: 1.38rem;
+  margin: 2.7rem 0 1rem;
   padding-bottom: 0.45rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--rule);
 }
 
 .prose h3 {
-  font-size: 1.12rem;
-  margin: 1.85rem 0 0.7rem;
+  font-size: 1.15rem;
+  margin: 2rem 0 0.75rem;
 }
 
 .prose h4 {
-  font-size: 1.02rem;
-  margin: 1.45rem 0 0.5rem;
+  font-size: 1.04rem;
+  margin: 1.55rem 0 0.5rem;
 }
 
 .prose .heading-anchor {
   margin-left: 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.85em;
+  font-size: 0.78em;
+  font-weight: 400;
   color: var(--muted);
   text-decoration: none;
   opacity: 0;
@@ -211,32 +240,31 @@ code, pre, kbd, .font-mono {
 }
 
 .prose p {
-  margin: 0 0 1.2rem;
+  margin: 0 0 1.35rem;
 }
 
 .prose a {
-  color: var(--accent);
+  color: var(--ink);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
   text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+  text-decoration-color: var(--accent);
+  transition: color 0.15s ease;
 }
 
 .prose a:hover {
-  color: var(--accent-hover);
-  text-decoration-color: var(--accent-hover);
+  color: var(--accent);
 }
 
 .prose strong {
-  color: var(--heading);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .prose ul,
 .prose ol {
-  margin: 0 0 1.25rem;
-  padding-left: 1.5rem;
+  margin: 0 0 1.4rem;
+  padding-left: 1.55rem;
 }
 
 .prose ul {
@@ -248,7 +276,7 @@ code, pre, kbd, .font-mono {
 }
 
 .prose li {
-  margin: 0.4rem 0;
+  margin: 0.45rem 0;
 }
 
 .prose li::marker {
@@ -256,12 +284,13 @@ code, pre, kbd, .font-mono {
 }
 
 .prose blockquote {
-  margin: 1.5rem 0;
-  padding: 0.85rem 1.1rem;
-  border-left: 3px solid var(--accent);
-  background-color: var(--subtle);
-  border-radius: 0 0.65rem 0.65rem 0;
-  color: var(--text);
+  margin: 1.85rem 0;
+  padding: 0.9rem 1.25rem;
+  border-left: 2px solid var(--accent);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background-color: color-mix(in srgb, var(--code-bg) 55%, transparent);
+  color: var(--ink);
   font-style: normal;
 }
 
@@ -271,95 +300,98 @@ code, pre, kbd, .font-mono {
 
 .prose hr {
   border: 0;
-  border-top: 1px solid var(--border);
-  margin: 2.4rem 0;
+  border-top: 1px solid var(--rule);
+  margin: 2.6rem 0;
 }
 
 .prose img {
   display: block;
   max-width: 100%;
   height: auto;
-  margin: 1.65rem auto;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border);
-  background-color: var(--card);
+  margin: 1.9rem auto;
+  border: 1px solid var(--rule);
+  background-color: var(--paper-raised);
   cursor: zoom-in;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition: opacity 0.18s ease;
 }
 
 .prose img:hover {
-  box-shadow: 0 10px 30px -14px rgba(34, 29, 26, 0.25);
+  opacity: 0.94;
 }
 
 /* Inline code in prose */
 .prose :not(pre) > code {
   font-family: var(--font-mono);
-  font-size: 0.86em;
-  padding: 0.14em 0.4em;
-  border-radius: 0.35rem;
+  font-size: 0.84em;
+  padding: 0.1em 0.36em;
+  border-radius: 2px;
   background-color: var(--code-bg);
-  border: 1px solid var(--border);
-  color: var(--heading);
+  border: 1px solid var(--rule);
+  color: var(--ink);
 }
 
-/* Code blocks + enhanced wrapper */
+/* Sharp Archival Parchment Code Blocks */
 .prose .code-frame {
-  margin: 1.4rem 0;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border);
+  margin: 1.65rem 0;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   background-color: var(--code-bg);
   overflow: hidden;
+  font-family: var(--font-sans);
 }
 
 .prose blockquote .code-frame {
-  background-color: var(--card);
+  background-color: var(--paper-raised);
 }
 
 .prose .code-frame-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.45rem 0.85rem;
-  background-color: var(--card);
-  border-bottom: 1px solid var(--border);
+  padding: 0.42rem 0.9rem;
+  background-color: var(--paper-raised);
+  border-bottom: 1px solid var(--rule);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--muted);
 }
 
 .prose .code-copy-btn {
-  padding: 0.18rem 0.55rem;
-  border-radius: 0.4rem;
-  border: 1px solid var(--border);
-  background-color: var(--bg);
-  color: var(--text);
+  padding: 0.12rem 0.55rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background-color: transparent;
+  color: var(--muted);
   font-family: var(--font-sans);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
+  text-transform: none;
+  letter-spacing: 0;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .prose .code-copy-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.prose .code-copy-btn[data-copied="true"] {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.prose .code-copy-btn[data-copied="true"] {
-  border-color: var(--sage);
-  color: var(--sage);
-  background-color: var(--sage-soft);
-}
-
 .prose pre {
-  margin: 1.4rem 0;
-  padding: 1rem 1.15rem;
+  margin: 1.65rem 0;
+  padding: 1.05rem 1.2rem;
   overflow-x: auto;
-  border-radius: 0.75rem;
+  border-radius: 2px;
   background-color: var(--code-bg) !important;
-  color: var(--text);
-  border: 1px solid var(--border);
-  font-size: 0.86rem;
-  line-height: 1.65;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  font-size: 0.84rem;
+  line-height: 1.68;
 }
 
 .prose .code-frame pre {
@@ -379,52 +411,48 @@ code, pre, kbd, .font-mono {
   color: inherit;
 }
 
-/* Responsive Tables */
+/* Booktabs Print Tables (top/bottom strong rules, crisp horizontal hairlines, no noisy vertical grid) */
 .prose .table-wrap {
   width: 100%;
   overflow-x: auto;
-  margin: 1.5rem 0;
-  border-radius: 0.65rem;
-  border: 1px solid var(--border);
-  background-color: var(--card);
+  margin: 1.85rem 0;
 }
 
 .prose table {
   width: 100%;
   border-collapse: collapse;
   margin: 0;
-  font-size: 0.92rem;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  border-top: 2px solid var(--rule-strong);
+  border-bottom: 1.5px solid var(--rule-strong);
 }
 
 .prose th,
 .prose td {
-  padding: 0.65rem 0.85rem;
-  border-bottom: 1px solid var(--border);
-  border-right: 1px solid var(--border);
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--rule);
   text-align: left;
+  vertical-align: top;
 }
 
-.prose th:last-child,
-.prose td:last-child {
-  border-right: 0;
+.prose thead th {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom: 1.5px solid var(--rule-strong);
+  background-color: transparent;
 }
 
 .prose tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.prose th {
-  background-color: var(--subtle);
-  color: var(--heading);
-  font-weight: 600;
-}
-
 /* Search Highlight */
 .search-mark {
   background-color: var(--accent-soft);
   color: var(--accent);
-  padding: 0 0.15em;
-  border-radius: 0.2rem;
+  padding: 0 0.14em;
   font-weight: 600;
 }
 
@@ -432,13 +460,13 @@ code, pre, kbd, .font-mono {
 #image-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 95;
   display: none;
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: rgba(20, 17, 15, 0.84);
-  backdrop-filter: blur(4px);
+  background: rgba(20, 18, 16, 0.88);
+  backdrop-filter: blur(3px);
   cursor: zoom-out;
 }
 
@@ -449,7 +477,6 @@ code, pre, kbd, .font-mono {
 #image-lightbox img {
   max-width: min(94vw, 1180px);
   max-height: 90vh;
-  border-radius: 0.75rem;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  background: var(--card);
+  border: 1px solid var(--rule);
+  background: var(--paper-raised);
 }

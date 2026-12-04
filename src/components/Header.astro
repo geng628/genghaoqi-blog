@@ -1,8 +1,14 @@
 ---
-import { NAV_ITEMS, SERIES_MAP, SITE } from '../config/site';
+import { NAV_ITEMS, SERIES_MAP } from '../config/site';
 
+interface Props {
+  wide?: boolean;
+}
+
+const { wide = false } = Astro.props;
 const pathname = Astro.url.pathname;
 const seriesIds = Object.keys(SERIES_MAP);
+const year = new Date().getFullYear();
 
 function isActive(href: string): boolean {
   if (href === '/') return pathname === '/';
@@ -16,18 +22,18 @@ function isActive(href: string): boolean {
 }
 ---
 
-<header class="sticky top-0 z-40 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--card)_88%,transparent)] backdrop-blur-md">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-6 min-w-0">
-      <a
-        href="/"
-        class="inline-flex items-center gap-2.5 text-[var(--heading)] font-semibold tracking-tight text-[15px] hover:text-[var(--accent)] transition-colors shrink-0"
-      >
-        <span class="w-2.5 h-2.5 rounded-full bg-[var(--accent)] shrink-0"></span>
-        <span>{SITE.title}</span>
-      </a>
+<header class:list={['w-full mx-auto px-5 sm:px-8 pt-7 sm:pt-9', wide ? 'max-w-[1140px]' : 'max-w-[900px]']}>
+  <!-- Primary Masthead Row (2px Bookbinding Rule) -->
+  <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 pb-3.5 border-b-2 border-[var(--rule-strong)]">
+    <a
+      href="/"
+      class="font-serif text-[22px] sm:text-[26px] font-semibold tracking-[-0.015em] text-[var(--ink)] hover:text-[var(--accent)] transition-colors leading-none"
+    >
+      Geng Haoqi
+    </a>
 
-      <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto" aria-label="主导航">
+    <div class="flex items-center gap-5 sm:gap-6">
+      <nav class="flex items-center gap-4 sm:gap-5 text-[13px] tracking-[0.06em]" aria-label="主导航">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.href);
           return (
@@ -35,10 +41,10 @@ function isActive(href: string): boolean {
               href={item.href}
               aria-current={active ? 'page' : undefined}
               class:list={[
-                'px-2.5 py-1.5 rounded-lg text-[13.5px] transition-colors whitespace-nowrap',
+                'pb-0.5 transition-colors whitespace-nowrap',
                 active
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
-                  : 'text-[var(--muted)] hover:text-[var(--heading)] hover:bg-[var(--subtle)]',
+                  ? 'text-[var(--ink)] font-semibold border-b-[1.5px] border-[var(--accent)]'
+                  : 'text-[var(--muted)] hover:text-[var(--ink)]',
               ]}
             >
               {item.label}
@@ -46,39 +52,45 @@ function isActive(href: string): boolean {
           );
         })}
       </nav>
-    </div>
 
-    <div class="flex items-center gap-2 shrink-0">
-      <button
-        type="button"
-        data-open-search
-        aria-label="搜索笔记"
-        class="inline-flex items-center gap-2 h-8.5 px-2.5 sm:px-3 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--heading)] transition-colors text-xs cursor-pointer"
-      >
-        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.3-4.3"></path>
-        </svg>
-        <span class="hidden sm:inline">搜索笔记…</span>
-        <kbd class="hidden md:inline-block font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted)]">⌘K</kbd>
-      </button>
+      <div class="flex items-center gap-3 pl-3 border-l border-[var(--rule)] text-xs text-[var(--muted)]">
+        <button
+          type="button"
+          data-open-search
+          aria-label="搜索笔记"
+          title="搜索笔记 (⌘K)"
+          class="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <span class="hidden sm:inline">⌘K</span>
+        </button>
 
-      <button
-        type="button"
-        id="theme-toggle"
-        aria-label="切换浅色/深色模式"
-        title="切换浅色/深色模式"
-        class="w-8.5 h-8.5 inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] hover:border-[var(--border-strong)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-      >
-        <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-        </svg>
-        <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-        </svg>
-      </button>
+        <button
+          type="button"
+          id="theme-toggle"
+          aria-label="切换纸面/深色布面"
+          title="切换浅色宣纸 / 深色布面"
+          class="inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0"
+        >
+          <svg class="w-3.5 h-3.5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <svg class="w-3.5 h-3.5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
     </div>
+  </div>
+
+  <!-- Archival Sub-Rule -->
+  <div class="flex items-center justify-between gap-3 py-2 border-b border-[var(--rule)] font-mono text-[11px] tracking-[0.08em] uppercase text-[var(--muted)]">
+    <span>NOTEBOOK ARCHIVE · VOL. {year}</span>
+    <span class="hidden sm:inline">OS · DATABASE · SYSTEMS</span>
   </div>
 </header>
 

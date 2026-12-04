@@ -2,36 +2,33 @@
   id="search-modal"
   role="dialog"
   aria-modal="true"
-  aria-label="搜索笔记"
-  class="fixed inset-0 z-70 hidden items-start justify-center pt-[10vh] px-4 bg-black/45 backdrop-blur-[2px]"
+  aria-label="检索手记"
+  class="fixed inset-0 z-80 hidden items-start justify-center pt-[10vh] px-4 bg-black/50 backdrop-blur-[2px]"
 >
-  <div class="w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-2xl overflow-hidden">
-    <div class="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--border)]">
-      <svg class="w-4 h-4 text-[var(--muted)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="8"></circle>
-        <path d="m21 21-4.3-4.3"></path>
-      </svg>
+  <div class="w-full max-w-xl rounded-[2px] border border-[var(--rule-strong)] bg-[var(--paper-raised)] shadow-2xl overflow-hidden">
+    <div class="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--rule)]">
+      <span class="font-mono text-xs text-[var(--accent)]">§</span>
       <input
         id="search-input"
         type="search"
         autocomplete="off"
-        placeholder="搜索标题、标签或正文关键词（如 TOAST、from_elf、poll、MCP）…"
-        class="flex-1 bg-transparent border-0 outline-none text-sm text-[var(--heading)] placeholder:text-[var(--muted)]"
+        placeholder="检索标题、主题标签或代码标识符（如 TOAST、from_elf、poll）…"
+        class="flex-1 bg-transparent border-0 outline-none text-sm text-[var(--ink)] placeholder:text-[var(--muted)]"
       />
       <button
         type="button"
         id="search-close"
-        class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted)] hover:text-[var(--heading)] cursor-pointer bg-transparent"
+        class="font-mono text-[11px] px-1.5 py-0.5 border border-[var(--rule)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--ink)] cursor-pointer bg-transparent"
       >
         ESC
       </button>
     </div>
 
-    <div id="search-results" class="max-h-[60vh] overflow-y-auto p-2 space-y-1"></div>
+    <div id="search-results" class="max-h-[60vh] overflow-y-auto divide-y divide-[var(--rule)]"></div>
 
-    <div class="px-4 py-2 border-t border-[var(--border)] bg-[var(--subtle)] flex items-center justify-between text-[11px] text-[var(--muted)] font-mono">
+    <div class="px-4 py-2 border-t border-[var(--rule)] bg-[var(--bg)] flex items-center justify-between text-[11px] text-[var(--muted)] font-mono">
       <span id="search-status">输入关键词即时检索全文</span>
-      <span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>
+      <span>↑↓ · Enter · Esc</span>
     </div>
   </div>
 </div>
@@ -110,7 +107,7 @@
 
     if (terms.length === 0) {
       renderedHits = docs.slice(0, 8);
-      statusEl.textContent = `共收录 ${docs.length} 篇笔记（最近更新）`;
+      statusEl.textContent = `共收录 ${docs.length} 篇手记（最近更新）`;
     } else {
       const scored = docs
         .map((doc) => {
@@ -133,13 +130,13 @@
         .sort((a, b) => b.score - a.score || b.doc.date.localeCompare(a.doc.date));
 
       renderedHits = scored.map((x) => x.doc);
-      statusEl.textContent = `找到 ${renderedHits.length} 篇匹配笔记`;
+      statusEl.textContent = `找到 ${renderedHits.length} 篇匹配手记`;
     }
 
     activeIdx = 0;
 
     if (renderedHits.length === 0) {
-      resultsEl.innerHTML = `<div class="py-10 text-center text-xs text-[var(--muted)]">没有找到与「${escapeHtml(query)}」相关的笔记</div>`;
+      resultsEl.innerHTML = `<div class="py-10 text-center text-xs text-[var(--muted)]">未检索到与「${escapeHtml(query)}」相关的内容</div>`;
       return;
     }
 
@@ -151,16 +148,16 @@
           <a
             href="${encodeURI(doc.url)}"
             data-hit-idx="${idx}"
-            class="search-hit block rounded-xl px-3.5 py-2.5 transition-colors border border-transparent ${
-              idx === 0 ? 'bg-[var(--subtle)] border-[var(--border)]' : 'hover:bg-[var(--subtle)]'
+            class="search-hit block px-4 py-3 transition-colors ${
+              idx === 0 ? 'bg-[var(--code-bg)]' : 'hover:bg-[var(--code-bg)]'
             }"
           >
             <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
               <span class="truncate">${escapeHtml(doc.sectionLabel)}${escapeHtml(tagLine)}</span>
-              <span class="shrink-0 tabular-nums">${escapeHtml(doc.date)}</span>
+              <span class="shrink-0 tabular-nums">${escapeHtml(doc.date.replace(/-/g, '.'))}</span>
             </div>
-            <div class="text-sm font-semibold text-[var(--heading)] mt-0.5 leading-snug">${highlightTerms(doc.title, terms)}</div>
-            <div class="text-xs text-[var(--muted)] mt-0.5 line-clamp-2 leading-relaxed">${highlightTerms(snippet, terms)}</div>
+            <div class="font-serif text-[15.5px] font-semibold text-[var(--ink)] mt-0.5 leading-snug">${highlightTerms(doc.title, terms)}</div>
+            <div class="text-xs text-[var(--muted)] mt-1 line-clamp-2 leading-relaxed">${highlightTerms(snippet, terms)}</div>
           </a>`;
       })
       .join('');
@@ -170,10 +167,8 @@
     if (!resultsEl) return;
     const items = resultsEl.querySelectorAll<HTMLAnchorElement>('.search-hit');
     items.forEach((el, idx) => {
-      const active = idx === activeIdx;
-      el.classList.toggle('bg-[var(--subtle)]', active);
-      el.classList.toggle('border-[var(--border)]', active);
-      if (active) el.scrollIntoView({ block: 'nearest' });
+      el.classList.toggle('bg-[var(--code-bg)]', idx === activeIdx);
+      if (idx === activeIdx) el.scrollIntoView({ block: 'nearest' });
     });
   }
 

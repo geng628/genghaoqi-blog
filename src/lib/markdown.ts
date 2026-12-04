@@ -105,8 +105,15 @@ export function formatDate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+export function formatDotDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}.${m}.${d}`;
+}
+
 export function formatMonthDay(date: Date): string {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
-  return `${m}-${d}`;
+  return `${m}.${d}`;
 }

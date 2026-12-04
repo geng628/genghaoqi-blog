@@ -6,28 +6,31 @@ const tags = await getAllTags();
 ---
 
 <BaseLayout title="标签" description="按主题标签索引全部学习笔记">
-  <div class="space-y-6">
-    <header class="pb-5 border-b border-[var(--border)] space-y-2">
-      <div class="flex items-baseline justify-between gap-3">
-        <h1 class="m-0 text-2xl font-semibold tracking-tight text-[var(--heading)]">标签索引</h1>
-        <span class="font-mono text-xs text-[var(--muted)] tabular-nums">共 {tags.length} 个标签</span>
+  <div class="space-y-8">
+    <header class="pb-5 border-b border-[var(--rule-strong)] space-y-2">
+      <div class="flex flex-wrap items-baseline justify-between gap-3">
+        <div class="space-y-1">
+          <div class="font-mono text-[11px] tracking-[0.12em] uppercase text-[var(--accent)]">§ SUBJECT INDEX</div>
+          <h1 class="m-0 font-serif text-[26px] sm:text-[30px] font-semibold text-[var(--ink)]">主题索引</h1>
+        </div>
+        <span class="font-mono text-xs text-[var(--muted)] tabular-nums">共 {tags.length} 项</span>
       </div>
-      <p class="m-0 text-sm text-[var(--muted)]">
-        跨专栏按主题聚合，方便快速回溯同一领域的所有笔记。
+      <p class="m-0 font-serif text-sm text-[var(--muted)]">
+        如同书末索引，跨专栏按主题快速回溯相关条目。
       </p>
     </header>
 
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8">
       {tags.map((tag) => (
         <a
           href={`/tags/${encodeURIComponent(tag.name)}/`}
-          class="note-surface note-surface-hover rounded-xl px-4 py-3.5 flex items-center justify-between gap-2 group"
+          class="editorial-row py-3 border-b border-[var(--rule)] flex items-baseline justify-between gap-3 group"
         >
-          <span class="text-sm font-medium text-[var(--heading)] group-hover:text-[var(--accent)] transition-colors truncate">
+          <span class="font-serif text-[15.5px] font-medium text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors truncate">
             #{tag.name}
           </span>
-          <span class="font-mono text-xs px-2 py-0.5 rounded-md bg-[var(--subtle)] text-[var(--muted)] tabular-nums shrink-0">
-            {tag.count}
+          <span class="font-mono text-xs text-[var(--muted)] tabular-nums shrink-0">
+            {String(tag.count).padStart(2, '0')}
           </span>
         </a>
       ))}

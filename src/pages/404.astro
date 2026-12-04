@@ -3,22 +3,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="404">
-  <section class="note-surface rounded-2xl p-8 sm:p-12 text-center max-w-lg mx-auto my-8 space-y-4">
-    <p class="m-0 font-mono text-sm text-[var(--accent)]">404 · NOT FOUND</p>
-    <h1 class="m-0 text-2xl font-semibold text-[var(--heading)]">这页笔记找不到啦</h1>
-    <p class="m-0 text-sm text-[var(--muted)] leading-relaxed">
-      链接可能已经移动或删除，你可以回到书桌，或者按 <kbd class="font-mono text-xs px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--bg)]">⌘K</kbd> 搜索全文。
+  <section class="py-16 text-center max-w-md mx-auto space-y-5">
+    <p class="m-0 font-mono text-xs tracking-[0.15em] uppercase text-[var(--accent)]">§ 404 · PAGE MISSING</p>
+    <h1 class="m-0 font-serif text-3xl font-semibold text-[var(--ink)]">此页佚失</h1>
+    <p class="m-0 font-serif text-sm text-[var(--muted)] leading-relaxed">
+      你访问的书页可能已迁址或移除。可以回到卷首，或按 <span class="font-mono text-xs text-[var(--ink)]">⌘K</span> 检索全文。
     </p>
-    <div class="flex flex-wrap items-center justify-center gap-3 pt-2 text-sm">
-      <a href="/" class="px-4 py-2 rounded-xl bg-[var(--accent)] text-white font-medium hover:bg-[var(--accent-hover)] transition-colors">
+    <div class="flex items-center justify-center gap-6 pt-3 font-mono text-xs">
+      <a href="/" class="text-[var(--ink)] underline underline-offset-4 decoration-[var(--accent)] hover:text-[var(--accent)] transition-colors">
         返回首页
       </a>
       <button
         type="button"
         data-open-search
-        class="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--heading)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+        class="text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0 font-mono text-xs"
       >
-        搜索笔记
+        检索全文 ⌘K
       </button>
     </div>
   </section>

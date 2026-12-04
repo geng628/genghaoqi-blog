@@ -1,51 +1,64 @@
 ---
 import type { NoteItem } from '../lib/notes';
-import { formatDate, renderInlineTitle } from '../lib/markdown';
+import { formatDate, formatDotDate, renderInlineTitle } from '../lib/markdown';
 import { getSeriesMeta } from '../config/site';
 
 interface Props {
   note: NoteItem;
+  indexNo?: number;
   showSectionBadge?: boolean;
 }
 
-const { note, showSectionBadge = true } = Astro.props;
+const { note, indexNo, showSectionBadge = true } = Astro.props;
 const series = getSeriesMeta(note.section);
-const isSeries = Boolean(series);
 const sectionLabel = series ? series.shortTitle : '随记';
 const titleHtml = renderInlineTitle(note.title);
 ---
 
 <article
-  class="note-card note-surface note-surface-hover rounded-xl p-4 sm:p-5 space-y-2"
+  class="note-card editorial-row py-5 border-b border-[var(--rule)] last:border-b-0 space-y-1.5"
   data-tags={note.tags.join('|')}
   data-section={note.section}
   data-search={`${note.plainTitle} ${note.tags.join(' ')} ${note.excerpt}`.toLowerCase()}
 >
-  <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--muted)]">
-    <div class="flex items-center gap-2 tabular-nums">
-      <time datetime={formatDate(note.date)}>{formatDate(note.date)}</time>
-      <span class="opacity-45">·</span>
-      <span>约 {note.readingMinutes} 分钟</span>
-      <span class="hidden sm:inline opacity-45">·</span>
-      <span class="hidden sm:inline">{note.wordCount.toLocaleString('zh-CN')} 字</span>
+  <div class="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11.5px] text-[var(--muted)] tabular-nums">
+    <div class="flex items-center gap-2">
+      {indexNo !== undefined && (
+        <span class="text-[var(--accent)]">No.{String(indexNo).padStart(2, '0')}</span>
+      )}
+      {showSectionBadge && (
+        <>
+          {indexNo !== undefined && <span class="opacity-45">·</span>}
+          <a href={`/${note.section}/`} class="hover:text-[var(--ink)] transition-colors">
+            {sectionLabel}
+          </a>
+        </>
+      )}
+      {note.tags.length > 0 && (
+        <>
+          <span class="opacity-45">·</span>
+          <span class="font-sans text-[11.5px] space-x-2">
+            {note.tags.slice(0, 3).map((tag) => (
+              <a
+                href={`/tags/${encodeURIComponent(tag)}/`}
+                class="hover:text-[var(--accent)] transition-colors"
+              >
+                #{tag}
+              </a>
+            ))}
+          </span>
+        </>
+      )}
     </div>
 
-    {showSectionBadge && (
-      <a
-        href={`/${note.section}/`}
-        class:list={[
-          'px-2 py-0.5 rounded-md text-[11px] font-medium transition-opacity hover:opacity-85',
-          isSeries
-            ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
-            : 'bg-[var(--subtle)] text-[var(--muted)]',
-        ]}
-      >
-        {sectionLabel}
-      </a>
-    )}
+    <div class="flex items-center gap-2 shrink-0">
+      <time datetime={formatDate(note.date)}>{formatDotDate(note.date)}</time>
+      <span class="hidden sm:inline opacity-45">·</span>
+      <span class="hidden sm:inline">{note.readingMinutes} min</span>
+    </div>
   </div>
 
-  <h3 class="m-0 text-base sm:text-[17px] font-semibold leading-snug tracking-tight text-[var(--heading)]">
+  <h3 class="m-0 font-serif text-[18px] sm:text-[19px] font-semibold leading-snug text-[var(--ink)]">
     <a
       href={encodeURI(note.url)}
       class="hover:text-[var(--accent)] transition-colors block"
@@ -54,21 +67,8 @@ const titleHtml = renderInlineTitle(note.title);
   </h3>
 
   {note.excerpt && (
-    <p class="m-0 text-[13.5px] leading-relaxed text-[var(--muted)] line-clamp-2">
+    <p class="m-0 font-sans text-[13.5px] leading-relaxed text-[var(--muted)] line-clamp-2">
       {note.excerpt}
     </p>
-  )}
-
-  {note.tags.length > 0 && (
-    <div class="flex flex-wrap items-center gap-1.5 pt-1">
-      {note.tags.map((tag) => (
-        <a
-          href={`/tags/${encodeURIComponent(tag)}/`}
-          class="text-[11.5px] px-2 py-0.5 rounded-md bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors"
-        >
-          #{tag}
-        </a>
-      ))}
-    </div>
   )}
 </article>

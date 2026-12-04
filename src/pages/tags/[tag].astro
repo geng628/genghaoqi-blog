@@ -24,21 +24,23 @@ interface Props {
 const { tagName, notes } = Astro.props;
 ---
 
-<BaseLayout title={`#${tagName}`} description={`标签 #${tagName} 下的全部笔记（共 ${notes.length} 篇）`}>
-  <div class="space-y-6">
-    <header class="pb-5 border-b border-[var(--border)] space-y-2">
-      <div class="flex items-center justify-between gap-3">
-        <a href="/tags/" class="text-xs font-mono text-[var(--muted)] hover:text-[var(--accent)] transition-colors">
-          ← 返回全部标签
-        </a>
-        <span class="font-mono text-xs text-[var(--muted)] tabular-nums">共 {notes.length} 篇</span>
+<BaseLayout title={`#${tagName}`} description={`主题 #${tagName} 下的全部手记（共 ${notes.length} 篇）`}>
+  <div class="space-y-7">
+    <div class="font-mono text-xs text-[var(--muted)]">
+      <a href="/tags/" class="hover:text-[var(--ink)] transition-colors">← 返回主题索引</a>
+    </div>
+
+    <header class="pb-5 border-b border-[var(--rule-strong)] flex flex-wrap items-baseline justify-between gap-3">
+      <div class="space-y-1">
+        <div class="font-mono text-[11px] tracking-[0.12em] uppercase text-[var(--accent)]">§ SUBJECT</div>
+        <h1 class="m-0 font-serif text-[26px] sm:text-[30px] font-semibold text-[var(--ink)]">#{tagName}</h1>
       </div>
-      <h1 class="m-0 text-2xl font-semibold tracking-tight text-[var(--heading)]">#{tagName}</h1>
+      <span class="font-mono text-xs text-[var(--muted)] tabular-nums">共 {notes.length} 篇</span>
     </header>
 
-    <div class="space-y-3">
-      {notes.map((note) => (
-        <NoteCard note={note} />
+    <div>
+      {notes.map((note, idx) => (
+        <NoteCard note={note} indexNo={notes.length - idx} />
       ))}
     </div>
   </div>

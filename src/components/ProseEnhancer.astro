@@ -7,9 +7,9 @@
   id="back-to-top"
   aria-label="回到顶部"
   title="回到顶部"
-  class="fixed right-5 bottom-6 z-40 w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--accent)] hover:border-[var(--accent)] shadow-md inline-flex items-center justify-center opacity-0 pointer-events-none transition-all cursor-pointer"
+  class="fixed right-5 bottom-6 z-40 w-8 h-8 rounded-[2px] border border-[var(--rule)] bg-[var(--paper-raised)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--ink)] inline-flex items-center justify-center opacity-0 pointer-events-none transition-all cursor-pointer"
 >
-  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="m18 15-6-6-6 6"></path>
   </svg>
 </button>
@@ -18,7 +18,6 @@
   const prose = document.querySelector('.prose');
 
   if (prose) {
-    // 1. Wrap Markdown tables in scrollable container
     prose.querySelectorAll('table').forEach((table) => {
       if (table.parentElement?.classList.contains('table-wrap')) return;
       const wrap = document.createElement('div');
@@ -27,7 +26,6 @@
       wrap.appendChild(table);
     });
 
-    // 2. Enhance code blocks with language badge + one-click Copy button
     prose.querySelectorAll('pre').forEach((pre) => {
       if (pre.parentElement?.classList.contains('code-frame')) return;
       const lang = pre.getAttribute('data-language') || 'text';
@@ -48,12 +46,12 @@
         const text = pre.textContent || '';
         try {
           await navigator.clipboard.writeText(text);
-          btn.textContent = '已复制 ✓';
+          btn.textContent = '已复制';
           btn.dataset.copied = 'true';
           setTimeout(() => {
             btn.textContent = '复制';
             btn.dataset.copied = 'false';
-          }, 1600);
+          }, 1500);
         } catch {
           btn.textContent = '复制失败';
           setTimeout(() => {
@@ -69,17 +67,15 @@
       frame.appendChild(pre);
     });
 
-    // 3. Add hover anchor links to h2 / h3 headings
     prose.querySelectorAll<HTMLElement>('h2[id], h3[id]').forEach((h) => {
       const a = document.createElement('a');
       a.className = 'heading-anchor';
       a.href = `#${h.id}`;
       a.setAttribute('aria-label', '复制小节链接');
-      a.textContent = '#';
+      a.textContent = '§';
       h.appendChild(a);
     });
 
-    // 4. Click-to-zoom Image Lightbox
     const lightbox = document.getElementById('image-lightbox');
     const lightboxImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
 
@@ -98,7 +94,6 @@
     });
   }
 
-  // 5. Reading progress bar + back-to-top button
   const progressBar = document.getElementById('reading-progress');
   const backBtn = document.getElementById('back-to-top');
 

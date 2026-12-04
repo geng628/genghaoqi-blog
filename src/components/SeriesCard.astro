@@ -1,6 +1,6 @@
 ---
 import type { SeriesMeta } from '../config/site';
-import { formatDate } from '../lib/markdown';
+import { formatDotDate } from '../lib/markdown';
 
 interface Props {
   series: SeriesMeta;
@@ -13,30 +13,16 @@ const { series, count, latestDate } = Astro.props;
 
 <a
   href={`/${series.id}/`}
-  class="note-surface note-surface-hover rounded-xl p-5 flex flex-col justify-between gap-3 group"
+  class="editorial-row block py-3 border-b border-[var(--rule)] last:border-b-0 space-y-1.5 group"
 >
-  <div class="space-y-2.5">
-    <div class="flex items-center justify-between gap-2">
-      <span class="text-[11.5px] font-mono font-medium px-2.5 py-0.5 rounded-md bg-[var(--sage-soft)] text-[var(--sage)]">
-        {series.badge}
-      </span>
-      <span class="text-xs font-mono text-[var(--muted)] tabular-nums">
-        {count} 篇{latestDate ? ` · ${formatDate(latestDate).slice(5)} 更新` : ''}
-      </span>
-    </div>
-
-    <div>
-      <h3 class="m-0 text-[16px] font-semibold text-[var(--heading)] group-hover:text-[var(--accent)] transition-colors">
-        {series.title}
-      </h3>
-      <p class="m-0 mt-1.5 text-[13px] leading-relaxed text-[var(--muted)]">
-        {series.description}
-      </p>
-    </div>
+  <div class="flex items-baseline justify-between gap-2 font-mono text-[11px] text-[var(--muted)] tabular-nums">
+    <span class="uppercase tracking-wider text-[var(--accent)]">{series.badge}</span>
+    <span>{count} 篇{latestDate ? ` · ${formatDotDate(latestDate)}` : ''}</span>
   </div>
-
-  <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] text-xs">
-    <span class="font-medium text-[var(--accent)]">翻开专栏 →</span>
-    <span class="font-mono text-[11px] text-[var(--muted)]">按最新排列</span>
-  </div>
+  <h3 class="m-0 font-serif text-[17px] font-semibold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+    {series.title}
+  </h3>
+  <p class="m-0 font-sans text-xs leading-relaxed text-[var(--muted)]">
+    {series.description}
+  </p>
 </a>

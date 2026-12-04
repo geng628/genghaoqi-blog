@@ -20,7 +20,7 @@ const fullUrl = new URL(targetHref, SITE.url).toString();
     <meta http-equiv="refresh" content={`0; url=${targetHref}`} />
     <title>正在跳转到 {title}…</title>
   </head>
-  <body style="font-family: -apple-system, sans-serif; padding: 2rem; color: #3c3530; background: #f7f4ee;">
-    <p>文章已迁移，正在跳转至 <a href={targetHref}>{title}</a>…</p>
+  <body style="font-family: Georgia, 'Songti SC', serif; padding: 2.5rem; color: #1a1816; background: #f8f5ef;">
+    <p>此篇手记已迁至新址，正在跳转至 <a href={targetHref} style="color: #a83c24;">{title}</a>…</p>
   </body>
 </html>

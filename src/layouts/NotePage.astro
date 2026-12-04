@@ -6,7 +6,7 @@ import SeriesSidebar from '../components/SeriesSidebar.astro';
 import ProseEnhancer from '../components/ProseEnhancer.astro';
 import type { NoteItem } from '../lib/notes';
 import { getSeriesMeta } from '../config/site';
-import { formatDate, renderInlineTitle } from '../lib/markdown';
+import { formatDate, formatDotDate, renderInlineTitle } from '../lib/markdown';
 
 interface Props {
   note: NoteItem;
@@ -26,77 +26,73 @@ const hasToc = tocItems.length > 0;
 <BaseLayout title={note.plainTitle} description={note.excerpt} showReadingProgress={true} wide={true}>
   <div
     class:list={[
-      'grid grid-cols-1 gap-8 items-start',
+      'grid grid-cols-1 gap-10 items-start',
       series
-        ? 'lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_220px]'
+        ? 'lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,680px)_190px] xl:justify-between'
         : hasToc
-          ? 'xl:grid-cols-[minmax(0,720px)_220px] xl:justify-center'
-          : 'max-w-3xl mx-auto',
+          ? 'xl:grid-cols-[minmax(0,700px)_200px] xl:justify-center'
+          : 'max-w-[700px] mx-auto',
     ]}
   >
     {series && (
       <SeriesSidebar series={series} notes={sectionNotes} currentSlug={note.slug} />
     )}
 
-    <article class="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-5 py-6 sm:px-9 sm:py-9 shadow-[0_2px_16px_-10px_rgba(34,29,26,0.12)]">
-      <header class="pb-6 mb-7 border-b border-[var(--border)] space-y-3.5">
-        <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--muted)] tabular-nums">
-          <a
-            href={`/${note.section}/`}
-            class:list={[
-              'px-2 py-0.5 rounded-md font-medium transition-opacity hover:opacity-85',
-              series
-                ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
-                : 'bg-[var(--subtle)] text-[var(--muted)]',
-            ]}
-          >
+    <article class="min-w-0">
+      <!-- Centered Monograph Article Title Header -->
+      <header class="text-center space-y-4 pb-8 mb-9 border-b border-[var(--rule)]">
+        <div class="flex flex-wrap items-center justify-center gap-2 font-mono text-xs tracking-[0.08em] uppercase text-[var(--accent)] tabular-nums">
+          <a href={`/${note.section}/`} class="hover:underline underline-offset-4">
             {series ? series.title : '随记'}
           </a>
-          <span class="opacity-45">·</span>
-          <time datetime={formatDate(note.date)}>{formatDate(note.date)}</time>
-          <span class="opacity-45">·</span>
-          <span>约 {note.readingMinutes} 分钟</span>
-          <span class="opacity-45">·</span>
-          <span>{note.wordCount.toLocaleString('zh-CN')} 字</span>
+          <span class="opacity-50">·</span>
+          <time datetime={formatDate(note.date)}>{formatDotDate(note.date)}</time>
         </div>
 
         <h1
-          class="m-0 text-2xl sm:text-[1.75rem] font-semibold tracking-tight leading-snug text-[var(--heading)]"
+          class="m-0 font-serif text-[26px] sm:text-[32px] font-semibold tracking-[-0.015em] leading-[1.35] text-[var(--ink)]"
           set:html={titleHtml}
         />
 
-        {note.tags.length > 0 && (
-          <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-            {note.tags.map((tag) => (
-              <a
-                href={`/tags/${encodeURIComponent(tag)}/`}
-                class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors"
-              >
-                #{tag}
-              </a>
-            ))}
-          </div>
-        )}
+        <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
+          <span class="font-mono tabular-nums">全文约 {note.wordCount.toLocaleString('zh-CN')} 字 · 阅读约 {note.readingMinutes} 分钟</span>
+          {note.tags.length > 0 && (
+            <>
+              <span class="opacity-45">·</span>
+              <span class="space-x-2">
+                {note.tags.map((tag) => (
+                  <a
+                    href={`/tags/${encodeURIComponent(tag)}/`}
+                    class="hover:text-[var(--accent)] transition-colors"
+                  >
+                    #{tag}
+                  </a>
+                ))}
+              </span>
+            </>
+          )}
+        </div>
       </header>
 
+      <!-- Compact Disclosure Drawers for Smaller Screens -->
       {(hasToc || series) && (
-        <div class="mb-6 space-y-2.5">
+        <div class="mb-7 space-y-2">
           {series && (
-            <details class="lg:hidden rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-xs">
-              <summary class="cursor-pointer font-semibold text-[var(--heading)] select-none">
-                {series.title}（共 {sectionNotes.length} 篇）
+            <details class="lg:hidden border-y border-[var(--rule)] py-2.5 text-xs">
+              <summary class="cursor-pointer font-mono tracking-wider text-[var(--muted)] hover:text-[var(--ink)] select-none">
+                § {series.title}目录（共 {sectionNotes.length} 篇）
               </summary>
-              <ul class="list-none p-0 mt-2.5 mb-1 space-y-1">
+              <ul class="list-none p-0 mt-2.5 mb-1 space-y-1.5">
                 {sectionNotes.map((item) => (
                   <li>
                     <a
                       href={encodeURI(item.url)}
                       aria-current={item.slug === note.slug ? 'page' : undefined}
                       class:list={[
-                        'block py-1 px-2 rounded-md transition-colors',
+                        'block py-0.5 transition-colors',
                         item.slug === note.slug
-                          ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
-                          : 'text-[var(--muted)] hover:text-[var(--heading)]',
+                          ? 'text-[var(--accent)] font-medium'
+                          : 'text-[var(--muted)] hover:text-[var(--ink)]',
                       ]}
                     >
                       {item.plainTitle}
@@ -108,11 +104,11 @@ const hasToc = tocItems.length > 0;
           )}
 
           {hasToc && (
-            <details class="xl:hidden rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-xs">
-              <summary class="cursor-pointer font-semibold text-[var(--heading)] select-none">
-                本文大纲（{tocItems.length} 节）
+            <details class="xl:hidden border-y border-[var(--rule)] py-2.5 text-xs">
+              <summary class="cursor-pointer font-mono tracking-wider text-[var(--muted)] hover:text-[var(--ink)] select-none">
+                § 本文大纲（{tocItems.length} 节）
               </summary>
-              <ul class="list-none p-0 mt-2.5 mb-1 space-y-1">
+              <ul class="list-none p-0 mt-2.5 mb-1 space-y-1.5">
                 {tocItems.map((h) => (
                   <li class={h.depth === 3 ? 'pl-3' : ''}>
                     <a
@@ -133,30 +129,24 @@ const hasToc = tocItems.length > 0;
         <Content />
       </div>
 
-      {(newerNote || olderNote || series) && (
+      {(newerNote || olderNote) && (
         <nav
           aria-label="上下篇导航"
-          class="mt-10 pt-6 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-3"
+          class="mt-14 pt-6 border-t border-[var(--rule)] grid grid-cols-1 sm:grid-cols-2 gap-6"
         >
           <div>
             {newerNote && (
-              <a
-                href={encodeURI(newerNote.url)}
-                class="block rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 hover:border-[var(--accent)] transition-colors h-full"
-              >
-                <span class="block text-[11px] font-mono text-[var(--muted)] mb-1">← 更新一篇</span>
-                <span class="block text-sm font-medium text-[var(--heading)] leading-snug" set:html={renderInlineTitle(newerNote.title)} />
+              <a href={encodeURI(newerNote.url)} class="group block space-y-1">
+                <span class="block font-mono text-[11px] tracking-wider uppercase text-[var(--muted)]">← 更新一篇</span>
+                <span class="block font-serif text-[15px] font-semibold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors leading-snug" set:html={renderInlineTitle(newerNote.title)} />
               </a>
             )}
           </div>
-          <div>
+          <div class="text-left sm:text-right">
             {olderNote && (
-              <a
-                href={encodeURI(olderNote.url)}
-                class="block rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 hover:border-[var(--accent)] transition-colors text-left sm:text-right h-full"
-              >
-                <span class="block text-[11px] font-mono text-[var(--muted)] mb-1">更早一篇 →</span>
-                <span class="block text-sm font-medium text-[var(--heading)] leading-snug" set:html={renderInlineTitle(olderNote.title)} />
+              <a href={encodeURI(olderNote.url)} class="group block space-y-1">
+                <span class="block font-mono text-[11px] tracking-wider uppercase text-[var(--muted)]">更早一篇 →</span>
+                <span class="block font-serif text-[15px] font-semibold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors leading-snug" set:html={renderInlineTitle(olderNote.title)} />
               </a>
             )}
           </div>
