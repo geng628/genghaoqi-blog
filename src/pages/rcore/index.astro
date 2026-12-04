@@ -73,9 +73,19 @@ const chapterNotes = sortByWeightAsc(latestNotes);
     });
   }
 
+  let savedMode = 'latest';
+  try {
+    savedMode = localStorage.getItem('rcore-sort-order') || 'latest';
+  } catch {}
+  setRcoreSort(savedMode);
+
   btns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      setRcoreSort(btn.dataset.rcoreView || 'latest');
+      const mode = btn.dataset.rcoreView || 'latest';
+      setRcoreSort(mode);
+      try {
+        localStorage.setItem('rcore-sort-order', mode);
+      } catch {}
     });
   });
 </script>

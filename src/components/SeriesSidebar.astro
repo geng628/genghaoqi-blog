@@ -105,7 +105,7 @@ const chapterOrder = sortByWeightAsc(notes);
 
   let savedSort = 'latest';
   try {
-    savedSort = localStorage.getItem('series-sidebar-sort') || 'latest';
+    savedSort = localStorage.getItem('rcore-sort-order') || 'latest';
   } catch {}
   applySidebarSort(savedSort);
 
@@ -114,7 +114,7 @@ const chapterOrder = sortByWeightAsc(notes);
       const mode = btn.dataset.sidebarSort || 'latest';
       applySidebarSort(mode);
       try {
-        localStorage.setItem('series-sidebar-sort', mode);
+        localStorage.setItem('rcore-sort-order', mode);
       } catch {}
     });
   });

@@ -19,7 +19,8 @@ const { note, sectionNotes, newerNote, olderNote } = Astro.props;
 const { Content, headings } = await render(note.entry);
 const series = getSeriesMeta(note.section);
 const titleHtml = renderInlineTitle(note.title);
-const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 3);
+const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const hasToc = tocItems.length > 0;
 ---
 
 <BaseLayout title={note.plainTitle} description={note.excerpt} showReadingProgress={true} wide={true}>
@@ -77,6 +78,56 @@ const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 3);
           </div>
         )}
       </header>
+
+      {(hasToc || series) && (
+        <div class="mb-6 space-y-2.5">
+          {series && (
+            <details class="lg:hidden rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-xs">
+              <summary class="cursor-pointer font-semibold text-[var(--heading)] select-none">
+                {series.title}（共 {sectionNotes.length} 篇）
+              </summary>
+              <ul class="list-none p-0 mt-2.5 mb-1 space-y-1">
+                {sectionNotes.map((item) => (
+                  <li>
+                    <a
+                      href={encodeURI(item.url)}
+                      aria-current={item.slug === note.slug ? 'page' : undefined}
+                      class:list={[
+                        'block py-1 px-2 rounded-md transition-colors',
+                        item.slug === note.slug
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                          : 'text-[var(--muted)] hover:text-[var(--heading)]',
+                      ]}
+                    >
+                      {item.plainTitle}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          {hasToc && (
+            <details class="xl:hidden rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-xs">
+              <summary class="cursor-pointer font-semibold text-[var(--heading)] select-none">
+                本文大纲（{tocItems.length} 节）
+              </summary>
+              <ul class="list-none p-0 mt-2.5 mb-1 space-y-1">
+                {tocItems.map((h) => (
+                  <li class={h.depth === 3 ? 'pl-3' : ''}>
+                    <a
+                      href={`#${h.slug}`}
+                      class="block py-0.5 text-[var(--muted)] hover:text-[var(--accent)] transition-colors"
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
 
       <div class="prose">
         <Content />

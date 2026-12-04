@@ -22,22 +22,55 @@ export function stripTitleMarkdown(title: string): string {
   return title.replace(/`([^`]+)`/g, '$1');
 }
 
+function stripEmphasisSafe(text: string): string {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/~~([^~]+)~~/g, '$1')
+    .replace(/(^|[\s(（【「])__([^_\n]+)__(?=$|[\s.,!?;:）)】」])/g, '$1$2')
+    .replace(/(^|[\s(（【「])_([^_\n]+)_(?=$|[\s.,!?;:）)】」])/g, '$1$2');
+}
+
 /**
- * Strips Markdown formatting into clean plain text for excerpts and full-text search.
+ * Strips Markdown into clean prose for excerpts and reading-time estimation,
+ * skipping large fenced code blocks while preserving snake_case & __ident names.
  */
-export function stripMarkdownToPlainText(markdown: string): string {
-  return markdown
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/^>\s?/gm, '')
-    .replace(/^[-*+]\s+/gm, '')
-    .replace(/^\d+\.\s+/gm, '')
-    .replace(/[*_~]+/g, '')
-    .replace(/\|/g, ' ')
-    .replace(/---+/g, ' ')
+export function stripMarkdownForExcerpt(markdown: string): string {
+  const withoutFences = markdown.replace(/```[\s\S]*?```/g, ' ');
+  return stripEmphasisSafe(
+    withoutFences
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, ' ')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/^#{1,6}\s+/gm, '')
+      .replace(/^>\s?/gm, '')
+      .replace(/^[-*+]\s+/gm, '')
+      .replace(/^\d+\.\s+/gm, '')
+      .replace(/\|/g, ' ')
+      .replace(/^---+$/gm, ' ')
+  )
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Strips Markdown formatting for full-text search indexing while KEEPING
+ * code block contents and all snake_case / __dunder identifiers searchable.
+ */
+export function stripMarkdownForSearch(markdown: string): string {
+  return stripEmphasisSafe(
+    markdown
+      .replace(/^```[^\n]*$/gm, ' ')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/^#{1,6}\s+/gm, '')
+      .replace(/^>\s?/gm, '')
+      .replace(/^[-*+]\s+/gm, '')
+      .replace(/^\d+\.\s+/gm, '')
+      .replace(/\|/g, ' ')
+      .replace(/^---+$/gm, ' ')
+  )
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -46,7 +79,7 @@ export function extractExcerpt(markdown: string, customDescription?: string, max
   if (customDescription && customDescription.trim()) {
     return customDescription.trim();
   }
-  const plain = stripMarkdownToPlainText(markdown);
+  const plain = stripMarkdownForExcerpt(markdown);
   if (plain.length <= maxLength) return plain;
   return `${plain.slice(0, maxLength).trimEnd()}…`;
 }
@@ -57,7 +90,7 @@ export interface ReadingStats {
 }
 
 export function computeReadingStats(markdown: string): ReadingStats {
-  const plain = stripMarkdownToPlainText(markdown);
+  const plain = stripMarkdownForExcerpt(markdown);
   const cjkChars = (plain.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length;
   const latinWords = (plain.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g, ' ').match(/[A-Za-z0-9_]+/g) || []).length;
   const wordCount = cjkChars + latinWords;

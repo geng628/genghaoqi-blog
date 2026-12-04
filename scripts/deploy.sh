@@ -28,6 +28,11 @@ if [ "${#DRY_RUN_FLAG[@]}" -eq 0 ] && [ "$FORCE_DEPLOY" != "true" ]; then
     echo "工作区存在未提交改动，已停止部署。请先提交后再部署（或传 --force）。" >&2
     exit 1
   fi
+  CONTENT_BRANCH="$(git -C "$CONTENT_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)"
+  if [ "$CONTENT_BRANCH" != "main" ]; then
+    echo "内容库 $CONTENT_DIR 当前处于分支 [$CONTENT_BRANCH]，已停止部署。请先切回 main 分支（或传 --force）。" >&2
+    exit 1
+  fi
 fi
 
 echo "1/3 同步笔记内容并执行 Astro 静态构建..."

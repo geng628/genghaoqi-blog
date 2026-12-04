@@ -37,7 +37,31 @@ function escapeYamlString(str) {
   return str.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
-function walkAndCopy(srcDir, dstDir, stats, quiet) {
+function writeIfChanged(dstPath, nextContent) {
+  if (fs.existsSync(dstPath)) {
+    const prevContent = fs.readFileSync(dstPath, 'utf8');
+    if (prevContent === nextContent) return false;
+  }
+  fs.mkdirSync(path.dirname(dstPath), { recursive: true });
+  fs.writeFileSync(dstPath, nextContent, 'utf8');
+  return true;
+}
+
+function copyAssetIfChanged(srcPath, dstPath) {
+  const srcStat = fs.statSync(srcPath);
+  if (fs.existsSync(dstPath)) {
+    const dstStat = fs.statSync(dstPath);
+    if (dstStat.size === srcStat.size && Math.abs(dstStat.mtimeMs - srcStat.mtimeMs) < 1000) {
+      return false;
+    }
+  }
+  fs.mkdirSync(path.dirname(dstPath), { recursive: true });
+  fs.copyFileSync(srcPath, dstPath);
+  fs.utimesSync(dstPath, srcStat.atime, srcStat.mtime);
+  return true;
+}
+
+function walkAndSync(srcDir, dstDir, expectedFiles, stats) {
   const entries = fs.readdirSync(srcDir, { withFileTypes: true });
   for (const entry of entries) {
     if (IGNORED_NAMES.has(entry.name) || entry.name.startsWith('.')) continue;
@@ -46,8 +70,7 @@ function walkAndCopy(srcDir, dstDir, stats, quiet) {
     const dstPath = path.join(dstDir, entry.name);
 
     if (entry.isDirectory()) {
-      fs.mkdirSync(dstPath, { recursive: true });
-      walkAndCopy(srcPath, dstPath, stats, quiet);
+      walkAndSync(srcPath, dstPath, expectedFiles, stats);
       continue;
     }
 
@@ -64,15 +87,12 @@ function walkAndCopy(srcDir, dstDir, stats, quiet) {
         continue;
       }
 
-      fs.mkdirSync(path.dirname(dstPath), { recursive: true });
-
-      if (hasFrontmatter(raw)) {
-        fs.writeFileSync(dstPath, raw, 'utf8');
-      } else {
+      let finalContent = raw;
+      if (!hasFrontmatter(raw)) {
         const fileStat = fs.statSync(srcPath);
         const fallbackTitle = inferTitle(raw, srcPath);
         const fallbackDate = formatLocalIso(fileStat.mtime);
-        const synthesized = [
+        finalContent = [
           '---',
           `title: "${escapeYamlString(fallbackTitle)}"`,
           `date: ${fallbackDate}`,
@@ -82,14 +102,33 @@ function walkAndCopy(srcDir, dstDir, stats, quiet) {
           '',
           raw,
         ].join('\n');
-        fs.writeFileSync(dstPath, synthesized, 'utf8');
         stats.synthesized.push(path.relative(SOURCE_DIR, srcPath));
       }
+
+      expectedFiles.add(dstPath);
+      if (writeIfChanged(dstPath, finalContent)) stats.updated += 1;
       stats.notes += 1;
     } else if (ASSET_EXTS.has(ext)) {
-      fs.mkdirSync(path.dirname(dstPath), { recursive: true });
-      fs.copyFileSync(srcPath, dstPath);
+      expectedFiles.add(dstPath);
+      if (copyAssetIfChanged(srcPath, dstPath)) stats.updated += 1;
       stats.assets += 1;
+    }
+  }
+}
+
+function pruneStale(dir, expectedFiles, stats) {
+  if (!fs.existsSync(dir)) return;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      pruneStale(fullPath, expectedFiles, stats);
+      if (fs.readdirSync(fullPath).length === 0) {
+        fs.rmdirSync(fullPath);
+      }
+    } else if (!expectedFiles.has(fullPath)) {
+      fs.unlinkSync(fullPath);
+      stats.removed += 1;
     }
   }
 }
@@ -99,21 +138,26 @@ export function syncContent({ quiet = false } = {}) {
     throw new Error(`Blog content directory not found: ${SOURCE_DIR}`);
   }
 
-  fs.rmSync(TARGET_DIR, { recursive: true, force: true });
   fs.mkdirSync(TARGET_DIR, { recursive: true });
 
+  const expectedFiles = new Set();
   const stats = {
     notes: 0,
     assets: 0,
+    updated: 0,
+    removed: 0,
     skippedIndex: 0,
     skippedEmpty: [],
     synthesized: [],
   };
 
-  walkAndCopy(SOURCE_DIR, TARGET_DIR, stats, quiet);
+  walkAndSync(SOURCE_DIR, TARGET_DIR, expectedFiles, stats);
+  pruneStale(TARGET_DIR, expectedFiles, stats);
 
   if (!quiet) {
-    console.log(`[sync-content] synced ${stats.notes} notes and ${stats.assets} assets from ${SOURCE_DIR}`);
+    console.log(
+      `[sync-content] synced ${stats.notes} notes & ${stats.assets} assets (${stats.updated} updated, ${stats.removed} removed)`
+    );
     if (stats.skippedEmpty.length > 0) {
       console.log(`[sync-content] skipped empty files: ${stats.skippedEmpty.join(', ')}`);
     }

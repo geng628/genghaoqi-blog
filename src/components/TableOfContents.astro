@@ -50,18 +50,39 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       });
     }
 
-    if (headingEls[0]) setActive(headingEls[0].id);
+    let ticking = false;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting);
-        if (visible.length > 0) {
-          setActive(visible[0].target.id);
+    function updateActiveHeading() {
+      ticking = false;
+      if (headingEls.length === 0) return;
+
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
+      if (atBottom) {
+        setActive(headingEls[headingEls.length - 1].id);
+        return;
+      }
+
+      let currentId = headingEls[0].id;
+      for (const el of headingEls) {
+        if (el.getBoundingClientRect().top <= 116) {
+          currentId = el.id;
+        } else {
+          break;
         }
-      },
-      { rootMargin: '-84px 0px -68% 0px', threshold: 0 }
-    );
+      }
+      setActive(currentId);
+    }
 
-    headingEls.forEach((el) => observer.observe(el));
+    function onScroll() {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateActiveHeading);
+      }
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('hashchange', updateActiveHeading);
+    updateActiveHeading();
   }
 </script>

@@ -67,13 +67,13 @@
   }
 
   function highlightTerms(text: string, terms: string[]): string {
-    let out = escapeHtml(text);
-    for (const term of terms) {
-      if (!term) continue;
-      const escapedTerm = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      out = out.replace(new RegExp(`(${escapedTerm})`, 'gi'), '<mark class="search-mark">$1</mark>');
-    }
-    return out;
+    const escapedText = escapeHtml(text);
+    const patterns = [...new Set(terms.map((t) => t.trim()).filter(Boolean))]
+      .sort((a, b) => b.length - a.length)
+      .map((t) => escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (patterns.length === 0) return escapedText;
+    const regex = new RegExp(`(${patterns.join('|')})`, 'gi');
+    return escapedText.replace(regex, '<mark class="search-mark">$1</mark>');
   }
 
   function makeSnippet(doc: SearchDoc, terms: string[]): string {

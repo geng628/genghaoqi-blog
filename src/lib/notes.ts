@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { computeReadingStats, extractExcerpt, stripMarkdownToPlainText, stripTitleMarkdown } from './markdown';
+import { computeReadingStats, extractExcerpt, stripMarkdownForSearch, stripTitleMarkdown } from './markdown';
 
 export interface NoteItem {
   entry: CollectionEntry<'notes'>;
@@ -74,7 +74,7 @@ export async function getAllNotes(): Promise<NoteItem[]> {
       tags: entry.data.tags || [],
       aliases: entry.data.aliases || [],
       excerpt: extractExcerpt(body, entry.data.description),
-      plainBody: stripMarkdownToPlainText(body),
+      plainBody: stripMarkdownForSearch(body),
       wordCount,
       readingMinutes,
     };
