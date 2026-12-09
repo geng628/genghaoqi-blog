@@ -36,7 +36,10 @@ function stripEmphasisSafe(text: string): string {
  * skipping large fenced code blocks while preserving snake_case & __ident names.
  */
 export function stripMarkdownForExcerpt(markdown: string): string {
-  const withoutFences = markdown.replace(/```[\s\S]*?```/g, ' ');
+  const withoutFences = markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
   return stripEmphasisSafe(
     withoutFences
       .replace(/`([^`]+)`/g, '$1')
@@ -60,6 +63,8 @@ export function stripMarkdownForExcerpt(markdown: string): string {
 export function stripMarkdownForSearch(markdown: string): string {
   return stripEmphasisSafe(
     markdown
+      .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
       .replace(/^```[^\n]*$/gm, ' ')
       .replace(/`([^`]+)`/g, '$1')
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
