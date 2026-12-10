@@ -784,7 +784,7 @@ html[data-rem-live-active="true"] .rem-trigger-dot {
   top: calc(100% + 8px);
   z-index: 65;
   width: 100%;
-  max-width: 312px;
+  max-width: 318px;
   margin-inline: auto;
   padding: 0.8rem 0.85rem;
   border: 1px solid var(--rule-strong);
@@ -799,7 +799,7 @@ html[data-rem-live-active="true"] .rem-trigger-dot {
     left: auto;
     right: 0;
     top: calc(100% + 10px);
-    width: 264px;
+    width: 276px;
     max-width: none;
     margin-inline: 0;
   }
@@ -903,6 +903,7 @@ html[data-rem-style="bookplate"] .rem-seg-btn.is-active {
 
 .rem-art-grid--night {
   display: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 :root.dark .rem-art-grid--day {
@@ -913,13 +914,13 @@ html[data-rem-style="bookplate"] .rem-seg-btn.is-active {
   display: grid;
 }
 
-/* 昼间藏书票含第 4 档官图，采用 2x2 均衡栅格；夜间画册精简为 3 套原生夜景，恒定整齐 3 等分 */
+/* 昼间画册双形态均 3×2 完美满格（开屏 5 图 + 换一幅 / 藏书票 6 图含官图）；夜间 4 卷恒定 2×2 工整栅格 */
 html[data-rem-style="bookplate"] .rem-art-grid--day {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 html[data-rem-style="bookplate"] .rem-art-grid--night {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .rem-art-chip {
@@ -928,7 +929,7 @@ html[data-rem-style="bookplate"] .rem-art-grid--night {
   justify-content: center;
   gap: 0.22rem;
   width: 100%;
-  padding: 0.34rem 0.32rem;
+  padding: 0.34rem 0.3rem;
   border: 1px solid var(--rule);
   border-radius: 2px;
   background-color: transparent;
@@ -941,9 +942,34 @@ html[data-rem-style="bookplate"] .rem-art-grid--night {
   transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 
-html[data-rem-style="bookplate"] .rem-art-grid--day .rem-art-chip {
-  justify-content: space-between;
-  padding: 0.34rem 0.5rem;
+.rem-art-grid--night .rem-art-chip {
+  padding: 0.36rem 0.45rem;
+}
+
+.rem-art-chip--shuffle {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.rem-art-chip--shuffle:hover {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.rem-shuffle-glyph {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 1;
+  transition: transform 0.24s ease;
+}
+
+.rem-art-chip--shuffle:hover .rem-shuffle-glyph {
+  transform: rotate(120deg);
+}
+
+html[data-rem-style="bookplate"] .rem-art-chip--shuffle {
+  display: none;
 }
 
 /* 昼/夜画册在赏图 HUD 与灯箱内按当前主题实时互斥显隐 */
@@ -1126,9 +1152,12 @@ html[data-rem-style="frontispiece"] #rem-fullscreen-backdrop {
 html[data-rem-effective-scene="cathedral"] .backdrop-scene[data-fs-scene-id="cathedral"],
 html[data-rem-effective-scene="sakura"] .backdrop-scene[data-fs-scene-id="sakura"],
 html[data-rem-effective-scene="sunset"] .backdrop-scene[data-fs-scene-id="sunset"],
+html[data-rem-effective-scene="blossom"] .backdrop-scene[data-fs-scene-id="blossom"],
+html[data-rem-effective-scene="twilight"] .backdrop-scene[data-fs-scene-id="twilight"],
 html[data-rem-effective-scene="rose"] .backdrop-scene[data-fs-scene-id="rose"],
 html[data-rem-effective-scene="moonlit"] .backdrop-scene[data-fs-scene-id="moonlit"],
-html[data-rem-effective-scene="winter"] .backdrop-scene[data-fs-scene-id="winter"] {
+html[data-rem-effective-scene="winter"] .backdrop-scene[data-fs-scene-id="winter"],
+html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id="night-twilight"] {
   opacity: 1;
   visibility: visible;
 }
@@ -1208,9 +1237,12 @@ html[data-rem-effective-scene="winter"] .backdrop-scene[data-fs-scene-id="winter
     mask-image: linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
   }
 
-  /* 夜间紫薇 / 花原：完整满屏延展并在极底缘轻羽化，让高通透月岩纸后隐现柔美夜境 */
+  /* 夜间紫薇 / 花原 / 暮霞 & 昼间花影 / 暮霞：完整满屏延展并在极底缘轻羽化，让高通透书页后隐现柔美画境 */
+  html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="blossom"] .backdrop-media--static,
+  html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="twilight"] .backdrop-media--static,
   html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="rose"] .backdrop-media--static,
-  html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="moonlit"] .backdrop-media--static {
+  html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="moonlit"] .backdrop-media--static,
+  html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="night-twilight"] .backdrop-media--static {
     height: 100vh;
     top: 0;
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
@@ -1239,6 +1271,11 @@ html[data-rem-effective-scene="winter"] .backdrop-scene[data-fs-scene-id="winter
 
 .backdrop-media--video {
   opacity: 0;
+}
+
+/* 夜间暮霞（桌面与移动一致）：天然深紫暮霞逆光，仅做极轻柔暮色衔接贴合 #111318（绝不压灰发泥） */
+html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="night-twilight"] .backdrop-media--static {
+  filter: brightness(0.86) contrast(1.04) saturate(1.02);
 }
 
 html[data-rem-motion="live"] .backdrop-media--video {
@@ -1270,8 +1307,11 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] .backdrop-media {
 
 html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="sakura"] .backdrop-media--static,
 html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="sunset"] .backdrop-media--static,
+html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="blossom"] .backdrop-media--static,
+html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="twilight"] .backdrop-media--static,
 html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="rose"] .backdrop-media--static,
-html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="moonlit"] .backdrop-media--static {
+html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="moonlit"] .backdrop-media--static,
+html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="night-twilight"] .backdrop-media--static {
   animation: rem-gentle-breathe 24s ease-in-out infinite;
 }
 
@@ -1692,8 +1732,10 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] #rem-showcase-hud {
 
 .showcase-hud-group {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.2rem;
+  justify-content: center;
+  gap: 0.16rem;
 }
 
 .showcase-hud-chip {
@@ -1872,6 +1914,11 @@ html:not(.dark)[data-rem-active-scene="sakura"] .rem-frontispiece-img {
 
 html.dark .rem-frontispiece-img {
   filter: brightness(0.94) contrast(1.03);
+}
+
+html.dark[data-rem-active-scene="night-twilight"] .rem-frontispiece-img,
+html.dark[data-rem-active-scene="night-twilight"] .rem-bookplate-media {
+  filter: brightness(0.88) contrast(1.04) saturate(1.02);
 }
 
 .rem-frontispiece-video {
@@ -2717,6 +2764,8 @@ html:not(.dark)[data-rem-active-scene="sakura"] .rem-gallery-media {
 
 .rem-gallery-group {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   border: 1px solid var(--rule);
   border-radius: 2px;
   overflow: hidden;
@@ -2743,7 +2792,7 @@ html:not(.dark)[data-rem-active-scene="sakura"] .rem-gallery-media {
 }
 
 .rem-gallery-btn {
-  padding: 0.3rem 0.62rem;
+  padding: 0.28rem 0.52rem;
   border: 1px solid var(--rule);
   border-radius: 2px;
   background: transparent;
@@ -2751,6 +2800,7 @@ html:not(.dark)[data-rem-active-scene="sakura"] .rem-gallery-media {
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }

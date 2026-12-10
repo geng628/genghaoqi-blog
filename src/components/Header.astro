@@ -129,7 +129,7 @@ function isActive(href: string): boolean {
               </div>
             </div>
 
-            <!-- 2. 画境选择：浅色呈现昼间画册（圣堂/樱枝/晚霞 + 藏书票官图），深色呈现独立夜间画册（紫薇/花原/冬雪） -->
+            <!-- 2. 画境选择：昼间 3x2（开屏 5 图 + 换一幅 ↻ / 藏书票 6 图含官图），夜间 2x2（紫薇/花原/冬雪/暮霞） -->
             <div class="rem-popover-section">
               <div class="rem-popover-label">
                 <span class="inline dark:hidden">昼间画境</span>
@@ -150,6 +150,16 @@ function isActive(href: string): boolean {
                     {scene.hasLiveVideo && <span class="rem-chip-tag">动态</span>}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  class="rem-art-chip rem-art-chip--shuffle"
+                  data-rem-shuffle-scene
+                  aria-label="随机切换另一幅昼间画作"
+                  title="随机切换当前画册的另一幅雷姆画作"
+                >
+                  <span>换一幅</span>
+                  <span class="rem-shuffle-glyph" aria-hidden="true">↻</span>
+                </button>
               </div>
 
               <div class="rem-art-grid rem-art-grid--night" role="group" aria-label="选择夜间画作">

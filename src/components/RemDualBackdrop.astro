@@ -416,8 +416,8 @@ const clientPayload = {
 
 <script>
   type RemStyleMode = 'frontispiece' | 'bookplate';
-  type RemDaySceneId = 'cathedral' | 'sakura' | 'sunset' | 'official';
-  type RemNightSceneId = 'rose' | 'moonlit' | 'winter';
+  type RemDaySceneId = 'cathedral' | 'sakura' | 'sunset' | 'blossom' | 'twilight' | 'official';
+  type RemNightSceneId = 'rose' | 'moonlit' | 'winter' | 'night-twilight';
   type RemSceneId = RemDaySceneId | RemNightSceneId;
   type RemMotionMode = 'live' | 'still';
   type RemClarityMode = 'airy' | 'comfort';
@@ -457,7 +457,7 @@ const clientPayload = {
     defaults: {
       style: RemStyleMode;
       dayScene: RemDaySceneId;
-      fallbackDayFrontispiece: 'cathedral' | 'sakura' | 'sunset';
+      fallbackDayFrontispiece: 'cathedral' | 'sakura' | 'sunset' | 'blossom' | 'twilight';
       nightScene: RemNightSceneId;
       motion: RemMotionMode;
       clarity: RemClarityMode;
@@ -1013,6 +1013,20 @@ const clientPayload = {
     syncAll();
   }
 
+  function shuffleScene() {
+    const st = readState();
+    const album = st.isDark ? 'night' : 'day';
+    const currentId = st.style === 'frontispiece' ? st.effectiveSceneId : st.activeSceneId;
+    const pool = config.scenes.filter((s) => {
+      if (s.album !== album) return false;
+      if (st.style === 'frontispiece' && s.bookplateOnly) return false;
+      return s.id !== currentId;
+    });
+    if (pool.length === 0) return;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    setScene(pick.id);
+  }
+
   function setMotion(next: RemMotionMode) {
     root.dataset.remMotion = next;
     try {
@@ -1079,6 +1093,10 @@ const clientPayload = {
       const val = btn.dataset.remSetScene as RemSceneId | undefined;
       if (val && sceneMap.has(val)) setScene(val);
     });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-rem-shuffle-scene]').forEach((btn) => {
+    btn.addEventListener('click', () => shuffleScene());
   });
 
   document.querySelectorAll<HTMLButtonElement>('[data-rem-set-motion]').forEach((btn) => {

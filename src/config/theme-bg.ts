@@ -3,9 +3,9 @@
  *
  * 采用「昼间画册 / 夜间画册完全解耦 + 独立持久化偏好」架构，并支持「开屏画境 / 藏书票」双态一键切换：
  * - **昼间画册（浅色宣纸模式）**：
- *   `圣堂`（静图 / 15s 飘瓣动态，默认）｜ `樱枝`（纯白宣纸 multiply 渗印）｜ `晚霞`（云海微笑）｜ 藏书票独享 `官图`（全身透明立绘）
+ *   `圣堂`（静图 / 15s 飘瓣动态，默认）｜ `樱枝`（纯白宣纸 multiply 渗印）｜ `晚霞`（云海微笑）｜ `花影`（纯白花影闭目微笑）｜ `暮霞`（暮霞花原逆光花冠）｜ 藏书票独享 `官图`（全身透明立绘）
  * - **夜间画册（深色月岩墨黑模式 `#111318`）**：
- *   `紫薇`（2K 月夜紫薇与白蝶，默认）｜ `花原`（月夜花田逆光侧影）｜ `冬雪`（2K 静图 / 15s 冬夜飘雪动态）
+ *   `紫薇`（2K 月夜紫薇与白蝶，默认）｜ `花原`（月夜花田逆光侧影）｜ `冬雪`（2K 静图 / 15s 冬夜飘雪动态）｜ `暮霞`（2K 暮霞花原逆光花冠）
  *
  * 【如何自定义替换自己的静态图或动态循环视频？】
  * 1. 将图片（.webp / .png / .jpg / .gif）或无音轨循环静音视频（.webm / .mp4）放入 `public/images/bg/`。
@@ -16,8 +16,8 @@
  */
 
 export type RemStyleMode = 'frontispiece' | 'bookplate';
-export type RemDaySceneId = 'cathedral' | 'sakura' | 'sunset' | 'official';
-export type RemNightSceneId = 'rose' | 'moonlit' | 'winter';
+export type RemDaySceneId = 'cathedral' | 'sakura' | 'sunset' | 'blossom' | 'twilight' | 'official';
+export type RemNightSceneId = 'rose' | 'moonlit' | 'winter' | 'night-twilight';
 export type RemSceneId = RemDaySceneId | RemNightSceneId;
 export type RemMotionMode = 'live' | 'still';
 export type RemClarityMode = 'airy' | 'comfort';
@@ -82,7 +82,7 @@ export interface RemThemeConfig {
   defaults: {
     style: RemStyleMode;
     dayScene: RemDaySceneId;
-    fallbackDayFrontispiece: 'cathedral' | 'sakura' | 'sunset';
+    fallbackDayFrontispiece: 'cathedral' | 'sakura' | 'sunset' | 'blossom' | 'twilight';
     nightScene: RemNightSceneId;
     motion: RemMotionMode;
     clarity: RemClarityMode;
@@ -165,11 +165,47 @@ export const DAY_SCENES: RemAlbumScene[] = [
     bookplateStyle: 'feathered-plate',
   },
   {
+    id: 'blossom',
+    album: 'day',
+    label: '花影',
+    title: '纯白花影 · 闭目微笑女仆',
+    plateNo: 'PLATE IV',
+    credit: 'chiutake_mina · 柔白花影原画',
+    hasLiveVideo: false,
+    particleTone: 'sakura',
+    staticSrc: '/images/bg/day-v2-07-blossom.webp',
+    caption: '纯白花影 · 雷姆',
+    liveCaption: '纯白花影 · 落瓣',
+    frontispiecePos: { desktop: '64% 16%', mobile: '80% 16%' },
+    platePos: '68% 18%',
+    cornerPos: '78% 18%',
+    frontispieceBlend: 'normal',
+    bookplateStyle: 'feathered-plate',
+  },
+  {
+    id: 'twilight',
+    album: 'day',
+    label: '暮霞',
+    title: '暮霞花原 · 逆光花冠女仆',
+    plateNo: 'PLATE V',
+    credit: 'avamone · 2K 暮霞原画',
+    hasLiveVideo: false,
+    particleTone: 'frost',
+    staticSrc: '/images/bg/day-v2-08-twilight.webp',
+    caption: '暮霞花原 · 雷姆',
+    liveCaption: '暮霞花原 · 微光',
+    frontispiecePos: { desktop: '50% 18%', mobile: '50% 18%' },
+    platePos: '50% 22%',
+    cornerPos: '50% 24%',
+    frontispieceBlend: 'normal',
+    bookplateStyle: 'feathered-plate',
+  },
+  {
     id: 'official',
     album: 'day',
     label: '官图',
     title: 'Re:Zero 官网正版 · 透明全身立绘',
-    plateNo: 'PLATE IV',
+    plateNo: 'PLATE VI',
     credit: 'Re:Zero 动画官网正版立绘',
     bookplateOnly: true,
     hasLiveVideo: false,
@@ -239,6 +275,24 @@ export const NIGHT_SCENES: RemAlbumScene[] = [
     platePos: '28% 28%',
     cornerPos: '30% 26%',
     videoPos: '34% 26%',
+    frontispieceBlend: 'normal',
+    bookplateStyle: 'feathered-plate',
+  },
+  {
+    id: 'night-twilight',
+    album: 'night',
+    label: '暮霞',
+    title: '暮霞花原 · 逆光花冠女仆',
+    plateNo: 'NOCTURNE IV',
+    credit: 'avamone · 2K 暮夜原画',
+    hasLiveVideo: false,
+    particleTone: 'rose',
+    staticSrc: '/images/bg/day-v2-08-twilight.webp',
+    caption: '暮霞夜原 · 雷姆',
+    liveCaption: '暮霞夜原 · 星尘',
+    frontispiecePos: { desktop: '50% 18%', mobile: '50% 18%' },
+    platePos: '50% 22%',
+    cornerPos: '50% 24%',
     frontispieceBlend: 'normal',
     bookplateStyle: 'feathered-plate',
   },
