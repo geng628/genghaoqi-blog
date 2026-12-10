@@ -1,5 +1,13 @@
 ---
-import { REM_THEME, FRONTISPIECE_SCENES, getRemScene } from '../config/theme-bg';
+import {
+  REM_THEME,
+  DAY_SCENES,
+  NIGHT_SCENES,
+  DAY_FRONTISPIECE_SCENES,
+  NIGHT_FRONTISPIECE_SCENES,
+  ALL_SCENES,
+  getDayScene,
+} from '../config/theme-bg';
 
 export type BookplateLayout = 'standard' | 'article' | 'article-3col';
 
@@ -8,8 +16,8 @@ interface Props {
 }
 
 const { bookplateLayout = 'standard' } = Astro.props;
-const { scenes, storageKeys, defaults, exLibris, bookplateOpacity, particles } = REM_THEME;
-const initScene = getRemScene(defaults.scene);
+const { storageKeys, defaults, exLibris, bookplateOpacity, particles } = REM_THEME;
+const initDayScene = getDayScene(defaults.dayScene);
 
 const moteSeeds = [
   { left: '16%', bottom: '20%', size: 4, delay: '0s', duration: '8.8s', kind: 'diamond' },
@@ -39,8 +47,9 @@ const clientPayload = {
     mobileCount: particles.mobileCount,
     maxSpeedY: particles.maxSpeedY,
   },
-  scenes: scenes.map((s) => ({
+  scenes: ALL_SCENES.map((s) => ({
     id: s.id,
+    album: s.album,
     label: s.label,
     title: s.title,
     plateNo: s.plateNo,
@@ -48,117 +57,108 @@ const clientPayload = {
     bookplateOnly: Boolean(s.bookplateOnly),
     hasLiveVideo: s.hasLiveVideo,
     particleTone: s.particleTone,
-    light: {
-      staticSrc: s.light.staticSrc,
-      liveVideoSrc: s.light.liveVideoSrc || '',
-      livePosterSrc: s.light.livePosterSrc || s.light.staticSrc,
-      caption: s.light.caption,
-      liveCaption: s.light.liveCaption || s.light.caption,
-      platePos: s.light.platePos,
-      cornerPos: s.light.cornerPos,
-      videoPos: s.light.videoPos || s.light.cornerPos,
-      bookplateStyle: s.light.bookplateStyle,
-    },
-    dark: {
-      staticSrc: s.dark.staticSrc,
-      liveVideoSrc: s.dark.liveVideoSrc || '',
-      livePosterSrc: s.dark.livePosterSrc || s.dark.staticSrc,
-      caption: s.dark.caption,
-      liveCaption: s.dark.liveCaption || s.dark.caption,
-      platePos: s.dark.platePos,
-      cornerPos: s.dark.cornerPos,
-      videoPos: s.dark.videoPos || s.dark.cornerPos,
-      bookplateStyle: s.dark.bookplateStyle,
-    },
+    staticSrc: s.staticSrc,
+    liveVideoSrc: s.liveVideoSrc || '',
+    livePosterSrc: s.livePosterSrc || s.staticSrc,
+    caption: s.caption,
+    liveCaption: s.liveCaption || s.caption,
+    platePos: s.platePos,
+    cornerPos: s.cornerPos,
+    videoPos: s.videoPos || s.cornerPos,
+    bookplateStyle: s.bookplateStyle,
   })),
 };
 ---
 
-<!-- 形态一：开屏画境全屏背景层（仅 data-rem-style="frontispiece" 显现） -->
+<!-- 形态一：开屏画境全屏背景层（昼间画册与夜间画册完全独立解耦） -->
 <div
   id="rem-fullscreen-backdrop"
   aria-hidden="true"
   data-rem-config={JSON.stringify(clientPayload)}
 >
-  {FRONTISPIECE_SCENES.map((scene) => (
-    <div class="backdrop-scene" data-fs-scene-id={scene.id}>
-      <div
-        class:list={[
-          'backdrop-layer backdrop-layer--light',
-          scene.light.frontispieceBlend === 'multiply' && 'backdrop-layer--multiply',
-          Boolean(scene.light.liveVideoSrc) && 'backdrop-layer--has-video',
-        ]}
-        style={`--pos-desktop:${scene.light.frontispiecePos.desktop};--pos-mobile:${scene.light.frontispiecePos.mobile};`}
-      >
-        <img
+  <!-- 昼间画册（浅色宣纸：圣堂 / 樱枝 / 晚霞） -->
+  <div class="backdrop-album backdrop-album--day">
+    {DAY_FRONTISPIECE_SCENES.map((scene) => (
+      <div class="backdrop-scene" data-fs-scene-id={scene.id}>
+        <div
           class:list={[
-            'backdrop-media backdrop-media--static',
-            scene.light.tonePreset === 'sunset-dusk' && 'backdrop-media--dusk',
+            'backdrop-layer',
+            scene.frontispieceBlend === 'multiply' && 'backdrop-layer--multiply',
+            Boolean(scene.liveVideoSrc) && 'backdrop-layer--has-video',
           ]}
-          src={scene.light.staticSrc}
-          alt=""
-          decoding="async"
-          fetchpriority={scene.id === defaults.fallbackFrontispieceScene ? 'high' : 'auto'}
-          onerror="this.style.opacity='0'"
-        />
-        {scene.light.liveVideoSrc && (
-          <video
-            class="backdrop-media backdrop-media--video"
-            data-fs-video
-            data-video-scene={scene.id}
-            data-video-theme="light"
-            loop
-            muted
-            playsinline
-            preload="none"
-            poster={scene.light.livePosterSrc || scene.light.staticSrc}
-          >
-            <source src={scene.light.liveVideoSrc} type="video/webm" />
-          </video>
-        )}
+          style={`--pos-desktop:${scene.frontispiecePos.desktop};--pos-mobile:${scene.frontispiecePos.mobile};`}
+        >
+          <img
+            class="backdrop-media backdrop-media--static"
+            src={scene.staticSrc}
+            alt=""
+            decoding="async"
+            fetchpriority={scene.id === defaults.fallbackDayFrontispiece ? 'high' : 'auto'}
+            onerror="this.style.opacity='0'"
+          />
+          {scene.liveVideoSrc && (
+            <video
+              class="backdrop-media backdrop-media--video"
+              data-fs-video
+              data-video-scene={scene.id}
+              data-video-album="day"
+              loop
+              muted
+              playsinline
+              preload="none"
+              poster={scene.livePosterSrc || scene.staticSrc}
+            >
+              <source src={scene.liveVideoSrc} type="video/webm" />
+            </video>
+          )}
+        </div>
       </div>
+    ))}
+  </div>
 
-      <div
-        class:list={[
-          'backdrop-layer backdrop-layer--dark',
-          Boolean(scene.dark.liveVideoSrc) && 'backdrop-layer--has-video',
-        ]}
-        style={`--pos-desktop:${scene.dark.frontispiecePos.desktop};--pos-mobile:${scene.dark.frontispiecePos.mobile};`}
-      >
-        <img
+  <!-- 夜间画册（深色月岩：紫薇 / 花原 / 冬雪） -->
+  <div class="backdrop-album backdrop-album--night">
+    {NIGHT_FRONTISPIECE_SCENES.map((scene) => (
+      <div class="backdrop-scene" data-fs-scene-id={scene.id}>
+        <div
           class:list={[
-            'backdrop-media backdrop-media--static',
-            scene.dark.tonePreset === 'sunset-dusk' && 'backdrop-media--dusk',
+            'backdrop-layer',
+            Boolean(scene.liveVideoSrc) && 'backdrop-layer--has-video',
           ]}
-          src={scene.dark.staticSrc}
-          alt=""
-          decoding="async"
-          onerror="this.style.opacity='0'"
-        />
-        {scene.dark.liveVideoSrc && (
-          <video
-            class="backdrop-media backdrop-media--video"
-            data-fs-video
-            data-video-scene={scene.id}
-            data-video-theme="dark"
-            loop
-            muted
-            playsinline
-            preload="none"
-            poster={scene.dark.livePosterSrc || scene.dark.staticSrc}
-          >
-            <source src={scene.dark.liveVideoSrc} type="video/webm" />
-          </video>
-        )}
+          style={`--pos-desktop:${scene.frontispiecePos.desktop};--pos-mobile:${scene.frontispiecePos.mobile};`}
+        >
+          <img
+            class="backdrop-media backdrop-media--static"
+            src={scene.staticSrc}
+            alt=""
+            decoding="async"
+            onerror="this.style.opacity='0'"
+          />
+          {scene.liveVideoSrc && (
+            <video
+              class="backdrop-media backdrop-media--video"
+              data-fs-video
+              data-video-scene={scene.id}
+              data-video-album="night"
+              loop
+              muted
+              playsinline
+              preload="none"
+              poster={scene.livePosterSrc || scene.staticSrc}
+            >
+              <source src={scene.liveVideoSrc} type="video/webm" />
+            </video>
+          )}
+        </div>
       </div>
-    </div>
-  ))}
+    ))}
+  </div>
 
   <div class="backdrop-veil"></div>
   {particles.enabled && <canvas id="rem-particle-canvas"></canvas>}
 </div>
 
-<!-- 形态二：藏书票桌面端右下角伴读浮景 / 官图透明立绘（仅 data-rem-style="bookplate" 且 >= 1024px 显现） -->
+<!-- 形态二：藏书票桌面端右下角伴读浮景 / 昼间官图透明立绘（仅 data-rem-style="bookplate" 且 >= 1024px 显现） -->
 <div
   class="rem-bookplate-stage"
   data-bookplate-layout={bookplateLayout}
@@ -184,9 +184,9 @@ const clientPayload = {
       <img
         class="rem-bookplate-media"
         data-rem-corner-img
-        src={initScene.light.staticSrc}
+        src={initDayScene.staticSrc}
         alt=""
-        style={`object-position:${initScene.light.cornerPos};`}
+        style={`object-position:${initDayScene.cornerPos};`}
         decoding="async"
         loading="lazy"
       />
@@ -246,18 +246,33 @@ const clientPayload = {
 
 <div id="rem-showcase-hud" role="region" aria-label="开屏画境赏图控制栏" aria-hidden="true">
   <span class="showcase-hud-caption font-serif" data-rem-fs-caption>
-    圣堂飘瓣 · 动态
+    {initDayScene.liveCaption || initDayScene.caption}
   </span>
 
   <span class="showcase-hud-sep" aria-hidden="true"></span>
 
-  <div class="showcase-hud-group" role="group" aria-label="切换画境">
-    {FRONTISPIECE_SCENES.map((scene) => (
+  <div class="showcase-hud-group rem-album-group--day" role="group" aria-label="切换昼间画境">
+    {DAY_FRONTISPIECE_SCENES.map((scene) => (
       <button
         type="button"
         data-rem-set-scene={scene.id}
+        data-rem-scene-album="day"
         class="showcase-hud-chip"
-        aria-pressed={scene.id === defaults.fallbackFrontispieceScene ? 'true' : 'false'}
+        aria-pressed={scene.id === defaults.fallbackDayFrontispiece ? 'true' : 'false'}
+      >
+        {scene.label}
+      </button>
+    ))}
+  </div>
+
+  <div class="showcase-hud-group rem-album-group--night" role="group" aria-label="切换夜间画境">
+    {NIGHT_FRONTISPIECE_SCENES.map((scene) => (
+      <button
+        type="button"
+        data-rem-set-scene={scene.id}
+        data-rem-scene-album="night"
+        class="showcase-hud-chip"
+        aria-pressed={scene.id === defaults.nightScene ? 'true' : 'false'}
       >
         {scene.label}
       </button>
@@ -281,8 +296,8 @@ const clientPayload = {
     type="button"
     data-rem-toggle-theme
     class="showcase-hud-btn"
-    title="切换昼夜模式"
-    aria-label="切换昼夜模式"
+    title="切换昼间画册 / 夜间画册"
+    aria-label="切换昼间画册或夜间画册"
   >
     <span class="inline dark:hidden">月夜</span>
     <span class="hidden dark:inline">晨光</span>
@@ -317,8 +332,8 @@ const clientPayload = {
       <img
         id="rem-gallery-img"
         class="rem-gallery-media"
-        src={initScene.light.staticSrc}
-        alt={initScene.title}
+        src={initDayScene.staticSrc}
+        alt={initDayScene.title}
         decoding="async"
       />
       <video
@@ -334,20 +349,34 @@ const clientPayload = {
     <div class="rem-gallery-bar">
       <div class="rem-gallery-info">
         <div class="rem-gallery-kicker">
-          <span data-gallery-plate>{initScene.plateNo}</span>
+          <span data-gallery-plate>{initDayScene.plateNo}</span>
           <span class="opacity-45">·</span>
-          <span data-gallery-credit>{initScene.credit}</span>
+          <span data-gallery-credit>{initDayScene.credit}</span>
         </div>
-        <div class="rem-gallery-title" data-gallery-title>{initScene.title}</div>
+        <div class="rem-gallery-title" data-gallery-title>{initDayScene.title}</div>
       </div>
 
       <div class="rem-gallery-controls">
-        <div class="rem-gallery-group" role="group" aria-label="切换赏图画作">
-          {scenes.map((scene) => (
+        <div class="rem-gallery-group rem-album-group--day" role="group" aria-label="切换昼间赏图画作">
+          {DAY_SCENES.map((scene) => (
             <button
               type="button"
               class="rem-gallery-btn"
               data-rem-set-scene={scene.id}
+              data-rem-scene-album="day"
+            >
+              {scene.label}
+            </button>
+          ))}
+        </div>
+
+        <div class="rem-gallery-group rem-album-group--night" role="group" aria-label="切换夜间赏图画作">
+          {NIGHT_SCENES.map((scene) => (
+            <button
+              type="button"
+              class="rem-gallery-btn"
+              data-rem-set-scene={scene.id}
+              data-rem-scene-album="night"
             >
               {scene.label}
             </button>
@@ -363,9 +392,10 @@ const clientPayload = {
           type="button"
           class="rem-gallery-btn"
           data-rem-toggle-theme
-          title="切换浅色宣纸 / 深色布面配套画作"
+          title="切换昼间画册 / 夜间画册"
         >
-          昼/夜
+          <span class="inline dark:hidden">月夜</span>
+          <span class="hidden dark:inline">晨光</span>
         </button>
 
         <button
@@ -383,12 +413,23 @@ const clientPayload = {
 
 <script>
   type RemStyleMode = 'frontispiece' | 'bookplate';
-  type RemSceneId = 'cathedral' | 'sakura' | 'sunset' | 'official';
+  type RemDaySceneId = 'cathedral' | 'sakura' | 'sunset' | 'official';
+  type RemNightSceneId = 'rose' | 'moonlit' | 'winter';
+  type RemSceneId = RemDaySceneId | RemNightSceneId;
   type RemMotionMode = 'live' | 'still';
   type RemDensityMode = 'clear' | 'subtle';
   type RemGalleryMode = 'off' | 'on';
 
-  interface ClientMedia {
+  interface ClientScene {
+    id: RemSceneId;
+    album: 'day' | 'night';
+    label: string;
+    title: string;
+    plateNo: string;
+    credit: string;
+    bookplateOnly: boolean;
+    hasLiveVideo: boolean;
+    particleTone: 'petal' | 'sakura' | 'frost' | 'rose' | 'moon' | 'snow';
     staticSrc: string;
     liveVideoSrc: string;
     livePosterSrc: string;
@@ -400,25 +441,19 @@ const clientPayload = {
     bookplateStyle: 'multiply-paper' | 'feathered-plate' | 'cutout-stand';
   }
 
-  interface ClientScene {
-    id: RemSceneId;
-    label: string;
-    title: string;
-    plateNo: string;
-    credit: string;
-    bookplateOnly: boolean;
-    hasLiveVideo: boolean;
-    particleTone: 'petal' | 'sakura' | 'frost';
-    light: ClientMedia;
-    dark: ClientMedia;
-  }
-
   interface ClientConfig {
-    storageKeys: { style: string; scene: string; motion: string; density: string };
+    storageKeys: {
+      style: string;
+      dayScene: string;
+      nightScene: string;
+      motion: string;
+      density: string;
+    };
     defaults: {
       style: RemStyleMode;
-      scene: RemSceneId;
-      fallbackFrontispieceScene: 'cathedral' | 'sakura' | 'sunset';
+      dayScene: RemDaySceneId;
+      fallbackDayFrontispiece: 'cathedral' | 'sakura' | 'sunset';
+      nightScene: RemNightSceneId;
       motion: RemMotionMode;
       density: RemDensityMode;
     };
@@ -454,6 +489,18 @@ const clientPayload = {
   const config = JSON.parse(rawConfig) as ClientConfig;
   const sceneMap = new Map<RemSceneId, ClientScene>(config.scenes.map((s) => [s.id, s]));
   const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function isValidDayScene(id: string | undefined | null): id is RemDaySceneId {
+    if (!id) return false;
+    const hit = sceneMap.get(id as RemSceneId);
+    return Boolean(hit && hit.album === 'day');
+  }
+
+  function isValidNightScene(id: string | undefined | null): id is RemNightSceneId {
+    if (!id) return false;
+    const hit = sceneMap.get(id as RemSceneId);
+    return Boolean(hit && hit.album === 'night');
+  }
 
   // DOM Handles
   const controlRoot = document.getElementById('rem-control-root');
@@ -497,8 +544,13 @@ const clientPayload = {
         ? rawStyle
         : config.defaults.style;
 
-    const rawScene = root.dataset.remScene as RemSceneId | undefined;
-    const scene: RemSceneId = rawScene && sceneMap.has(rawScene) ? rawScene : config.defaults.scene;
+    const rawDay = root.dataset.remDayScene;
+    const dayScene: RemDaySceneId = isValidDayScene(rawDay) ? rawDay : config.defaults.dayScene;
+
+    const rawNight = root.dataset.remNightScene;
+    const nightScene: RemNightSceneId = isValidNightScene(rawNight)
+      ? rawNight
+      : config.defaults.nightScene;
 
     const rawMotion = root.dataset.remMotion;
     const motion: RemMotionMode =
@@ -512,17 +564,21 @@ const clientPayload = {
     const isDark = root.classList.contains('dark');
     const reduced = reducedMotionMq.matches;
 
-    const sceneCfg = sceneMap.get(scene) ?? config.scenes[0];
+    const activeSceneId: RemSceneId = isDark ? nightScene : dayScene;
+    const activeScene = sceneMap.get(activeSceneId) ?? config.scenes[0];
+
     const effectiveSceneId: RemSceneId =
-      style === 'frontispiece' && sceneCfg.bookplateOnly
-        ? config.defaults.fallbackFrontispieceScene
-        : scene;
-    const effectiveScene = sceneMap.get(effectiveSceneId) ?? config.scenes[0];
+      style === 'frontispiece' && activeScene.bookplateOnly
+        ? config.defaults.fallbackDayFrontispiece
+        : activeSceneId;
+    const effectiveScene = sceneMap.get(effectiveSceneId) ?? activeScene;
 
     return {
       style,
-      scene,
-      sceneCfg,
+      dayScene,
+      nightScene,
+      activeSceneId,
+      activeScene,
       effectiveSceneId,
       effectiveScene,
       motion,
@@ -590,17 +646,17 @@ const clientPayload = {
 
   function createParticle(randomY: boolean): Particle {
     const roll = Math.random();
-    const kind: Particle['kind'] = roll < 0.28 ? 'petal' : roll < 0.5 ? 'star' : 'glow';
-    const r = kind === 'petal' ? 2.2 + Math.random() * 2.0 : 1.0 + Math.random() * 1.7;
+    const kind: Particle['kind'] = roll < 0.28 ? 'petal' : roll < 0.52 ? 'star' : 'glow';
+    const r = kind === 'petal' ? 2.1 + Math.random() * 1.9 : 1.0 + Math.random() * 1.65;
     return {
       x: Math.random() * Math.max(width, 1),
       y: randomY ? Math.random() * Math.max(height, 1) : -14 - Math.random() * 26,
       r,
-      speedY: 0.16 + Math.random() * config.particles.maxSpeedY,
-      drift: (Math.random() - 0.45) * 0.25,
+      speedY: 0.15 + Math.random() * config.particles.maxSpeedY,
+      drift: (Math.random() - 0.45) * 0.24,
       phase: Math.random() * Math.PI * 2,
       phaseStep: 0.006 + Math.random() * 0.01,
-      alpha: 0.22 + Math.random() * 0.36,
+      alpha: 0.20 + Math.random() * 0.34,
       rot: Math.random() * Math.PI * 2,
       rotSpeed: (Math.random() - 0.5) * 0.016,
       kind,
@@ -630,9 +686,8 @@ const clientPayload = {
     if (document.hidden || reducedMotionMq.matches) return false;
     const st = readState();
     if (st.style !== 'frontispiece' || st.motion !== 'live') return false;
-    const media = st.isDark ? st.effectiveScene.dark : st.effectiveScene.light;
-    // 原生动态视频已自带飘瓣/飘雪，关闭 Canvas 避免叠加与冗余渲染
-    return !Boolean(st.effectiveScene.hasLiveVideo && media.liveVideoSrc);
+    // 原生动态视频（圣堂飘瓣 / 冬夜飘雪）已自带自然动态，自动关闭 Canvas 避免叠加与冗余渲染
+    return !Boolean(st.effectiveScene.hasLiveVideo && st.effectiveScene.liveVideoSrc);
   }
 
   function stopParticles() {
@@ -652,7 +707,7 @@ const clientPayload = {
     ctx.clearRect(0, 0, width, height);
     const st = readState();
     const tone = st.effectiveScene.particleTone;
-    const alphaScale = st.gallery === 'on' ? 1.1 : 0.88;
+    const alphaScale = st.gallery === 'on' ? 1.08 : 0.86;
 
     for (const p of particles) {
       p.phase += p.phaseStep;
@@ -670,40 +725,34 @@ const clientPayload = {
       }
 
       const twinkle = 0.72 + 0.28 * Math.sin(p.phase * 1.8);
-      const a = Math.min(0.75, p.alpha * twinkle * alphaScale);
+      const a = Math.min(0.72, p.alpha * twinkle * alphaScale);
 
       let rgb = '255, 255, 255';
       if (tone === 'sakura') {
-        rgb = st.isDark
-          ? p.kind === 'petal'
-            ? '214, 174, 242'
-            : '236, 242, 255'
-          : p.kind === 'petal'
-            ? '235, 168, 184'
-            : '245, 210, 220';
+        rgb = p.kind === 'petal' ? '235, 168, 184' : '245, 210, 220';
       } else if (tone === 'petal') {
-        rgb = st.isDark ? '176, 212, 255' : '242, 198, 206';
+        rgb = '242, 198, 206';
+      } else if (tone === 'frost') {
+        rgb = p.kind === 'star' ? '122, 184, 232' : '255, 244, 224';
+      } else if (tone === 'rose') {
+        rgb = p.kind === 'petal' ? '208, 182, 246' : p.kind === 'star' ? '232, 240, 255' : '192, 168, 238';
+      } else if (tone === 'moon') {
+        rgb = p.kind === 'star' ? '158, 208, 250' : '242, 230, 204';
       } else {
-        rgb = st.isDark
-          ? p.kind === 'star'
-            ? '156, 208, 255'
-            : '248, 220, 196'
-          : p.kind === 'star'
-            ? '122, 184, 232'
-            : '255, 244, 224';
+        rgb = '218, 234, 252';
       }
 
-      if (p.kind === 'petal' && (tone === 'sakura' || tone === 'petal')) {
+      if (p.kind === 'petal' && (tone === 'sakura' || tone === 'petal' || tone === 'rose')) {
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
-        ctx.fillStyle = `rgba(${rgb}, ${(a * 0.85).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${rgb}, ${(a * 0.82).toFixed(3)})`;
         ctx.beginPath();
-        ctx.ellipse(0, 0, p.r * 1.35, p.r * 0.68, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, p.r * 1.32, p.r * 0.66, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       } else {
-        const glowR = p.r * 2.7;
+        const glowR = p.r * 2.65;
         const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
         grad.addColorStop(0, `rgba(${rgb}, ${a.toFixed(3)})`);
         grad.addColorStop(0.45, `rgba(${rgb}, ${(a * 0.35).toFixed(3)})`);
@@ -714,8 +763,8 @@ const clientPayload = {
         ctx.fill();
 
         if (p.kind === 'star') {
-          const arm = p.r * 1.75;
-          ctx.strokeStyle = `rgba(${rgb}, ${(a * 0.68).toFixed(3)})`;
+          const arm = p.r * 1.72;
+          ctx.strokeStyle = `rgba(${rgb}, ${(a * 0.65).toFixed(3)})`;
           ctx.lineWidth = 0.65;
           ctx.beginPath();
           ctx.moveTo(p.x - arm, p.y);
@@ -746,11 +795,11 @@ const clientPayload = {
     isSyncing = true;
     try {
       const st = readState();
-      const effMedia = st.isDark ? st.effectiveScene.dark : st.effectiveScene.light;
-      const bpMedia = st.isDark ? st.sceneCfg.dark : st.sceneCfg.light;
+      const effScene = st.effectiveScene;
+      const bpScene = st.activeScene;
       const canLive = st.motion === 'live' && !st.reduced && !document.hidden;
-      const effHasVideo = Boolean(st.effectiveScene.hasLiveVideo && effMedia.liveVideoSrc);
-      const bpHasVideo = Boolean(st.sceneCfg.hasLiveVideo && bpMedia.liveVideoSrc);
+      const effHasVideo = Boolean(effScene.hasLiveVideo && effScene.liveVideoSrc);
+      const bpHasVideo = Boolean(bpScene.hasLiveVideo && bpScene.liveVideoSrc);
 
       const isFrontispiece = st.style === 'frontispiece';
       const isBookplate = st.style === 'bookplate';
@@ -758,29 +807,33 @@ const clientPayload = {
 
       // 1. 同步根元素派生属性
       if (root.dataset.remStyle !== st.style) root.dataset.remStyle = st.style;
-      if (root.dataset.remScene !== st.scene) root.dataset.remScene = st.scene;
+      if (root.dataset.remDayScene !== st.dayScene) root.dataset.remDayScene = st.dayScene;
+      if (root.dataset.remNightScene !== st.nightScene) root.dataset.remNightScene = st.nightScene;
+      if (root.dataset.remActiveScene !== st.activeSceneId) {
+        root.dataset.remActiveScene = st.activeSceneId;
+      }
       if (root.dataset.remEffectiveScene !== st.effectiveSceneId) {
         root.dataset.remEffectiveScene = st.effectiveSceneId;
       }
       if (root.dataset.remMotion !== st.motion) root.dataset.remMotion = st.motion;
       if (root.dataset.remDensity !== st.density) root.dataset.remDensity = st.density;
       if (root.dataset.remGallery !== st.gallery) root.dataset.remGallery = st.gallery;
-      if (root.dataset.remBookplateRender !== bpMedia.bookplateStyle) {
-        root.dataset.remBookplateRender = bpMedia.bookplateStyle;
+      if (root.dataset.remBookplateRender !== bpScene.bookplateStyle) {
+        root.dataset.remBookplateRender = bpScene.bookplateStyle;
       }
       const nextLiveAttr = liveNow ? 'true' : 'false';
       if (root.dataset.remLiveActive !== nextLiveAttr) {
         root.dataset.remLiveActive = nextLiveAttr;
       }
 
-      // 2. 开屏画境全屏视频互斥调度
+      // 2. 开屏画境全屏视频严格互斥调度
       for (const video of fsVideos) {
         video.muted = true;
         video.defaultMuted = true;
         video.playsInline = true;
         const matchScene = video.dataset.videoScene === st.effectiveSceneId;
-        const matchTheme = (video.dataset.videoTheme === 'dark') === st.isDark;
-        const shouldPlayFs = isFrontispiece && canLive && matchScene && matchTheme;
+        const matchAlbum = (video.dataset.videoAlbum === 'night') === st.isDark;
+        const shouldPlayFs = isFrontispiece && canLive && matchScene && matchAlbum;
 
         if (shouldPlayFs) {
           video.preload = 'auto';
@@ -794,33 +847,33 @@ const clientPayload = {
 
       // 3. 藏书票双位画幅（首页左栏插页 + 右下角伴读浮景）与卷末尾花
       const bpLivePlaying = isBookplate && st.gallery === 'off' && canLive && bpHasVideo;
-      syncImg(cornerImg, bpMedia.staticSrc, bpMedia.cornerPos);
+      syncImg(cornerImg, bpScene.staticSrc, bpScene.cornerPos);
       syncDynamicVideo(
         cornerVideo,
         bpLivePlaying && window.innerWidth >= 1024,
-        bpMedia.liveVideoSrc,
-        bpMedia.livePosterSrc,
-        bpMedia.videoPos
+        bpScene.liveVideoSrc,
+        bpScene.livePosterSrc,
+        bpScene.videoPos
       );
 
-      syncImg(plateImg, bpMedia.staticSrc, bpMedia.platePos, st.sceneCfg.title);
+      syncImg(plateImg, bpScene.staticSrc, bpScene.platePos, bpScene.title);
       syncDynamicVideo(
         plateVideo,
         bpLivePlaying,
-        bpMedia.liveVideoSrc,
-        bpMedia.livePosterSrc,
-        bpMedia.videoPos
+        bpScene.liveVideoSrc,
+        bpScene.livePosterSrc,
+        bpScene.videoPos
       );
-      if (plateNoEl) plateNoEl.textContent = st.sceneCfg.plateNo;
-      if (plateTitleEl) plateTitleEl.textContent = st.sceneCfg.label;
+      if (plateNoEl) plateNoEl.textContent = bpScene.plateNo;
+      if (plateTitleEl) plateTitleEl.textContent = bpScene.label;
 
-      syncImg(colophonImg, bpMedia.staticSrc, bpMedia.platePos);
-      if (colophonPlateEl) colophonPlateEl.textContent = st.sceneCfg.plateNo;
-      if (colophonTitleEl) colophonTitleEl.textContent = st.sceneCfg.title;
+      syncImg(colophonImg, bpScene.staticSrc, bpScene.platePos);
+      if (colophonPlateEl) colophonPlateEl.textContent = bpScene.plateNo;
+      if (colophonTitleEl) colophonTitleEl.textContent = bpScene.title;
 
       // 4. 开屏画窗与赏图 HUD 文案与显隐
       const fsCaption =
-        st.motion === 'live' && !st.reduced ? effMedia.liveCaption : effMedia.caption;
+        st.motion === 'live' && !st.reduced ? effScene.liveCaption : effScene.caption;
       for (const el of fsCaptionEls) {
         el.textContent = fsCaption;
       }
@@ -835,22 +888,25 @@ const clientPayload = {
         galleryLightbox.hidden = !inLightbox;
         if (inLightbox) {
           if (wasHidden) document.body.style.overflow = 'hidden';
-          syncImg(galleryImg, bpMedia.staticSrc, 'center center', st.sceneCfg.title);
+          const galleryVideoActive = canLive && bpHasVideo;
+          syncImg(galleryImg, bpScene.staticSrc, 'center center', bpScene.title);
+          galleryImg?.classList.toggle('is-hidden', galleryVideoActive);
           syncDynamicVideo(
             galleryVideo,
-            canLive && bpHasVideo,
-            bpMedia.liveVideoSrc,
-            bpMedia.livePosterSrc,
+            galleryVideoActive,
+            bpScene.liveVideoSrc,
+            bpScene.livePosterSrc,
             'center center'
           );
-          if (galleryPlateEl) galleryPlateEl.textContent = st.sceneCfg.plateNo;
+          if (galleryPlateEl) galleryPlateEl.textContent = bpScene.plateNo;
           if (galleryCreditEl) {
             galleryCreditEl.textContent =
-              canLive && bpHasVideo ? `${st.sceneCfg.credit} · 动态循环` : st.sceneCfg.credit;
+              galleryVideoActive ? `${bpScene.credit} · 动态循环` : bpScene.credit;
           }
-          if (galleryTitleEl) galleryTitleEl.textContent = st.sceneCfg.title;
+          if (galleryTitleEl) galleryTitleEl.textContent = bpScene.title;
         } else {
           if (!wasHidden) document.body.style.overflow = '';
+          galleryImg?.classList.remove('is-hidden');
           syncDynamicVideo(galleryVideo, false, '', '');
         }
       }
@@ -858,11 +914,11 @@ const clientPayload = {
       // 6. 顶栏触发器、弹出面板与落款按钮文案/激活态同步
       if (navStatusLabel) {
         navStatusLabel.textContent = isBookplate
-          ? `藏书 · ${st.sceneCfg.label}`
-          : `画境 · ${st.effectiveScene.label}`;
+          ? `藏书 · ${bpScene.label}`
+          : `画境 · ${effScene.label}`;
       }
       if (popoverStatusEl) {
-        const activeLabel = isFrontispiece ? st.effectiveScene.label : st.sceneCfg.label;
+        const activeLabel = isFrontispiece ? effScene.label : bpScene.label;
         popoverStatusEl.textContent = liveNow ? `${activeLabel} · 动态中` : activeLabel;
       }
       if (densityLabelEl) {
@@ -874,7 +930,7 @@ const clientPayload = {
           st.density === 'clear' ? '当前：清晰（点击切至淡雅）' : '当前：淡雅（点击切至清晰）';
       }
 
-      const activeSceneForBtns = isFrontispiece ? st.effectiveSceneId : st.scene;
+      const activeSceneForBtns = isFrontispiece ? st.effectiveSceneId : st.activeSceneId;
       document.querySelectorAll<HTMLButtonElement>('[data-rem-set-style]').forEach((btn) => {
         const active = btn.dataset.remSetStyle === st.style;
         btn.classList.toggle('is-active', active);
@@ -911,16 +967,24 @@ const clientPayload = {
   }
 
   function setScene(next: RemSceneId) {
-    if (!sceneMap.has(next)) return;
-    const target = sceneMap.get(next)!;
-    root.dataset.remScene = next;
-    try {
-      localStorage.setItem(config.storageKeys.scene, next);
-    } catch {}
+    const target = sceneMap.get(next);
+    if (!target) return;
 
-    // 仅在非赏图态下，若在开屏画境选中了仅藏书票支持的「官图」，自动切至藏书票形态
+    if (target.album === 'night') {
+      root.dataset.remNightScene = next;
+      try {
+        localStorage.setItem(config.storageKeys.nightScene, next);
+      } catch {}
+    } else {
+      root.dataset.remDayScene = next;
+      try {
+        localStorage.setItem(config.storageKeys.dayScene, next);
+      } catch {}
+    }
+
+    // 仅在昼间非赏图态下，若在开屏画境选中了藏书票独享「官图」，自动切至藏书票形态
     const st = readState();
-    if (st.gallery === 'off' && st.style === 'frontispiece' && target.bookplateOnly) {
+    if (st.gallery === 'off' && !st.isDark && st.style === 'frontispiece' && target.bookplateOnly) {
       root.dataset.remStyle = 'bookplate';
       try {
         localStorage.setItem(config.storageKeys.style, 'bookplate');
@@ -1064,7 +1128,15 @@ const clientPayload = {
   const observer = new MutationObserver(() => syncAll());
   observer.observe(root, {
     attributes: true,
-    attributeFilter: ['class', 'data-rem-style', 'data-rem-scene', 'data-rem-motion', 'data-rem-density', 'data-rem-gallery'],
+    attributeFilter: [
+      'class',
+      'data-rem-style',
+      'data-rem-day-scene',
+      'data-rem-night-scene',
+      'data-rem-motion',
+      'data-rem-density',
+      'data-rem-gallery',
+    ],
   });
 
   let resizeTimer: number | undefined;
@@ -1085,7 +1157,10 @@ const clientPayload = {
   }
 
   window.addEventListener('storage', (e) => {
-    if (e.key === config.storageKeys.style) {
+    if (e.key === 'theme') {
+      root.classList.toggle('dark', e.newValue === 'dark');
+      syncAll();
+    } else if (e.key === config.storageKeys.style) {
       if (e.newValue === 'frontispiece' || e.newValue === 'bookplate') {
         root.dataset.remStyle = e.newValue;
       } else {
@@ -1097,8 +1172,11 @@ const clientPayload = {
         }
       }
       syncAll();
-    } else if (e.key === config.storageKeys.scene && e.newValue && sceneMap.has(e.newValue as RemSceneId)) {
-      root.dataset.remScene = e.newValue;
+    } else if (e.key === config.storageKeys.dayScene && isValidDayScene(e.newValue)) {
+      root.dataset.remDayScene = e.newValue;
+      syncAll();
+    } else if (e.key === config.storageKeys.nightScene && isValidNightScene(e.newValue)) {
+      root.dataset.remNightScene = e.newValue;
       syncAll();
     } else if (e.key === config.storageKeys.motion && (e.newValue === 'live' || e.newValue === 'still')) {
       root.dataset.remMotion = e.newValue;
@@ -1109,12 +1187,22 @@ const clientPayload = {
     }
   });
 
-  // 初始化时兜底清理可能残留的旧缓存值（如 'pure' 或非法值）
+  // 初始化时兜底清理可能残留的旧缓存值（如 'pure' 或非法画作 ID）
   try {
     const savedStyle = localStorage.getItem(config.storageKeys.style);
     if (savedStyle !== null && savedStyle !== 'frontispiece' && savedStyle !== 'bookplate') {
       root.dataset.remStyle = config.defaults.style;
       localStorage.setItem(config.storageKeys.style, config.defaults.style);
+    }
+    const savedDay = localStorage.getItem(config.storageKeys.dayScene);
+    if (savedDay !== null && !isValidDayScene(savedDay)) {
+      root.dataset.remDayScene = config.defaults.dayScene;
+      localStorage.setItem(config.storageKeys.dayScene, config.defaults.dayScene);
+    }
+    const savedNight = localStorage.getItem(config.storageKeys.nightScene);
+    if (savedNight !== null && !isValidNightScene(savedNight)) {
+      root.dataset.remNightScene = config.defaults.nightScene;
+      localStorage.setItem(config.storageKeys.nightScene, config.defaults.nightScene);
     }
   } catch {}
 

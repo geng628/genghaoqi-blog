@@ -1,36 +1,56 @@
 /**
- * 雷姆双栖书志背景配置（开屏画境 · 藏书票双态统一配置）
+ * 雷姆昼夜独立双画册 · 双栖书志背景配置
  *
- * 收录 3 套真实画师宽幅原画（含圣堂同源 15s 动态视频 + 深色冬夜飘雪动态）及 1 套官方全身透明立绘：
- * - 形态一 `frontispiece`（开屏画境，默认）：首页透明开屏画窗 + 硫酸纸/薄纱半透明装帧书页
- * - 形态二 `bookplate`（藏书票）：回归原生无框宣纸/深布 + 首页左侧贴入插页 + 右下角羽化浮景/官图立绘
+ * 采用「昼间画册 / 夜间画册完全解耦 + 独立持久化偏好」架构，并支持「开屏画境 / 藏书票」双态一键切换：
+ * - **昼间画册（浅色宣纸模式）**：
+ *   `圣堂`（静图 / 15s 飘瓣动态，默认）｜ `樱枝`（纯白宣纸 multiply 渗印）｜ `晚霞`（云海微笑）｜ 藏书票独享 `官图`（全身透明立绘）
+ * - **夜间画册（深色月岩墨黑模式 `#111318`）**：
+ *   `紫薇`（2K 月夜紫薇与白蝶，默认）｜ `花原`（月夜花田逆光侧影）｜ `冬雪`（2K 静图 / 15s 冬夜飘雪动态）
  *
- * 【如何替换为自己收藏的静态图或动态循环视频？】
- * 1. 将图片（.webp / .png / .jpg / .gif）或无音轨静音循环视频（.webm / .mp4）放入 `public/images/bg/`。
- * 2. 在下方 `REM_THEME.scenes` 中修改对应画境的 `light` / `dark` 路径（或新增条目）：
+ * 【如何自定义替换自己的静态图或动态循环视频？】
+ * 1. 将图片（.webp / .png / .jpg / .gif）或无音轨循环静音视频（.webm / .mp4）放入 `public/images/bg/`。
+ * 2. 在下方 `DAY_SCENES`（昼间）或 `NIGHT_SCENES`（夜间）中修改对应条目：
  *    - 静态图 / GIF：修改 `staticSrc`；
- *    - 动态循环视频：设置 `hasLiveVideo: true`，并填写 `liveVideoSrc` 与首帧占位图 `livePosterSrc`。
- * 3. 可按需微调 `frontispiecePos`（开屏画境焦点）及 `platePos` / `cornerPos`（藏书票插页与右下角焦点）。
+ *    - 循环动态视频：设置 `hasLiveVideo: true`，填写 `liveVideoSrc` 与首帧占位图 `livePosterSrc`；
+ *    - 构图焦点：按需调整 `frontispiecePos`（开屏画境焦点）以及 `platePos` / `cornerPos`（藏书票插页与右下角焦点）。
  */
 
 export type RemStyleMode = 'frontispiece' | 'bookplate';
-export type RemSceneId = 'cathedral' | 'sakura' | 'sunset' | 'official';
-export type RemFrontispieceSceneId = 'cathedral' | 'sakura' | 'sunset';
+export type RemDaySceneId = 'cathedral' | 'sakura' | 'sunset' | 'official';
+export type RemNightSceneId = 'rose' | 'moonlit' | 'winter';
+export type RemSceneId = RemDaySceneId | RemNightSceneId;
 export type RemMotionMode = 'live' | 'still';
 export type RemDensityMode = 'clear' | 'subtle';
 export type RemGalleryMode = 'off' | 'on';
 export type BookplateRenderStyle = 'multiply-paper' | 'feathered-plate' | 'cutout-stand';
 
-export interface SceneThemeMedia {
+export interface RemAlbumScene {
+  id: RemSceneId;
+  /** 所属画册：昼间 / 夜间 */
+  album: 'day' | 'night';
+  /** 顶栏与控制面板短标签（2 字克制书志风） */
+  label: string;
+  /** 图录完整中文标题 */
+  title: string;
+  /** 藏书票拉丁图版号（昼间 PLATE I~IV / 夜间 NOCTURNE I~III） */
+  plateNo: string;
+  /** 画作来源与工艺注记 */
+  credit: string;
+  /** 仅藏书票形态展示（如昼间官图透明全身立绘）；切回开屏画境时自动回退为对应画册默认画作 */
+  bookplateOnly?: boolean;
+  /** 是否原生附带无音轨循环动态视频 */
+  hasLiveVideo: boolean;
+  /** 开屏画境非视频动态时的微光粒子色系 */
+  particleTone: 'petal' | 'sakura' | 'frost' | 'rose' | 'moon' | 'snow';
   /** 静态高清图路径（相对于 public/） */
   staticSrc: string;
-  /** 可选循环静音动态视频路径（.webm / .mp4，建议无音轨） */
+  /** 可选循环静音动态视频路径（.webm / .mp4） */
   liveVideoSrc?: string;
   /** 动态视频首帧占位封面图 */
   livePosterSrc?: string;
-  /** 开屏画境中文署名（静态） */
+  /** 开屏画窗与赏图署名（静态） */
   caption: string;
-  /** 开屏画境中文署名（动态开启时） */
+  /** 开屏画窗与赏图署名（动态开启时） */
   liveCaption?: string;
   /** 开屏画境焦点（桌面 / 移动） */
   frontispiecePos: {
@@ -43,45 +63,25 @@ export interface SceneThemeMedia {
   cornerPos: string;
   /** 藏书票动态视频焦点（缺省回退 cornerPos） */
   videoPos?: string;
-  /** 开屏画境融合模式（纯白底水彩樱枝浅色使用 multiply 融纸） */
+  /** 开屏画境融合模式（昼间纯白樱枝采用 multiply 融纸） */
   frontispieceBlend?: 'normal' | 'multiply';
-  /** 开屏画境暗调滤镜预设（晚霞深色转暮光护眼） */
-  tonePreset?: 'default' | 'sunset-dusk';
   /** 藏书票渲染风格 */
   bookplateStyle: BookplateRenderStyle;
-}
-
-export interface RemSceneConfig {
-  id: RemSceneId;
-  /** 短标签（2 字，用于顶栏与控制面板） */
-  label: string;
-  /** 图录完整中文标题 */
-  title: string;
-  /** 藏书票拉丁图版号 */
-  plateNo: string;
-  /** 画作来源/工艺注记 */
-  credit: string;
-  /** 仅在藏书票形态展示（如官方透明全身立绘）；切回开屏画境时自动回退至 defaultScene */
-  bookplateOnly?: boolean;
-  /** 是否原生附带循环动态视频 */
-  hasLiveVideo: boolean;
-  /** 开屏画境非视频动态时的微光粒子色系 */
-  particleTone: 'petal' | 'sakura' | 'frost';
-  light: SceneThemeMedia;
-  dark: SceneThemeMedia;
 }
 
 export interface RemThemeConfig {
   storageKeys: {
     style: string;
-    scene: string;
+    dayScene: string;
+    nightScene: string;
     motion: string;
     density: string;
   };
   defaults: {
     style: RemStyleMode;
-    scene: RemSceneId;
-    fallbackFrontispieceScene: RemFrontispieceSceneId;
+    dayScene: RemDaySceneId;
+    fallbackDayFrontispiece: 'cathedral' | 'sakura' | 'sunset';
+    nightScene: RemNightSceneId;
     motion: RemMotionMode;
     density: RemDensityMode;
   };
@@ -99,20 +99,161 @@ export interface RemThemeConfig {
     maxSpeedY: number;
     iceMotesCount: number;
   };
-  scenes: RemSceneConfig[];
+  dayScenes: RemAlbumScene[];
+  nightScenes: RemAlbumScene[];
 }
+
+export const DAY_SCENES: RemAlbumScene[] = [
+  {
+    id: 'cathedral',
+    album: 'day',
+    label: '圣堂',
+    title: '圣堂柔光花嫁 · 飘瓣星尘',
+    plateNo: 'PLATE I',
+    credit: 'Shangguan Feiying · 同源动态',
+    hasLiveVideo: true,
+    particleTone: 'petal',
+    staticSrc: '/images/bg/day-05-cathedral.webp',
+    liveVideoSrc: '/images/bg/day-05-cathedral-live.webm',
+    livePosterSrc: '/images/bg/day-05-cathedral-live-poster.webp',
+    caption: '圣堂柔光 · 雷姆',
+    liveCaption: '圣堂飘瓣 · 动态',
+    frontispiecePos: { desktop: '55% 22%', mobile: '56% 32%' },
+    platePos: '54% 32%',
+    cornerPos: '56% 26%',
+    videoPos: '55% 28%',
+    frontispieceBlend: 'normal',
+    bookplateStyle: 'feathered-plate',
+  },
+  {
+    id: 'sakura',
+    album: 'day',
+    label: '樱枝',
+    title: '水彩宣纸樱枝 · 回眸雷姆',
+    plateNo: 'PLATE II',
+    credit: '水彩原画 · 宣纸渗墨',
+    hasLiveVideo: false,
+    particleTone: 'sakura',
+    staticSrc: '/images/bg/day-06-sakura.webp',
+    caption: '樱枝宣纸 · 雷姆',
+    liveCaption: '樱枝微风 · 柔光',
+    frontispiecePos: { desktop: '50% 10%', mobile: '52% 12%' },
+    platePos: '52% 24%',
+    cornerPos: '53% 18%',
+    frontispieceBlend: 'multiply',
+    bookplateStyle: 'multiply-paper',
+  },
+  {
+    id: 'sunset',
+    album: 'day',
+    label: '晚霞',
+    title: '晚霞云海 · 治愈微笑名画',
+    plateNo: 'PLATE III',
+    credit: '经典同人原画 · 无损云海',
+    hasLiveVideo: false,
+    particleTone: 'frost',
+    staticSrc: '/images/bg/day-09-sunset.webp',
+    caption: '晚霞云海 · 雷姆',
+    liveCaption: '晚霞云海 · 微光',
+    frontispiecePos: { desktop: '50% 10%', mobile: '50% 14%' },
+    platePos: '50% 24%',
+    cornerPos: '52% 22%',
+    frontispieceBlend: 'normal',
+    bookplateStyle: 'feathered-plate',
+  },
+  {
+    id: 'official',
+    album: 'day',
+    label: '官图',
+    title: 'Re:Zero 官网正版 · 透明全身立绘',
+    plateNo: 'PLATE IV',
+    credit: 'Re:Zero 动画官网正版立绘',
+    bookplateOnly: true,
+    hasLiveVideo: false,
+    particleTone: 'frost',
+    staticSrc: '/images/bg/stand-official-maid.webp',
+    caption: '官网立绘 · 雷姆',
+    frontispiecePos: { desktop: '50% 14%', mobile: '50% 14%' },
+    platePos: '50% 10%',
+    cornerPos: 'center bottom',
+    frontispieceBlend: 'normal',
+    bookplateStyle: 'cutout-stand',
+  },
+];
+
+export const NIGHT_SCENES: RemAlbumScene[] = [
+  {
+    id: 'rose',
+    album: 'night',
+    label: '紫薇',
+    title: '月夜紫薇花庭 · 银蝶微光',
+    plateNo: 'NOCTURNE I',
+    credit: '2K 夜景原画 · 丁达尔柔光',
+    hasLiveVideo: false,
+    particleTone: 'rose',
+    staticSrc: '/images/bg/night-02-rose.webp',
+    caption: '月夜紫薇 · 雷姆',
+    liveCaption: '月夜紫薇 · 星尘',
+    frontispiecePos: { desktop: '68% 12%', mobile: '76% 16%' },
+    platePos: '62% 18%',
+    cornerPos: '76% 24%',
+    frontispieceBlend: 'normal',
+    bookplateStyle: 'feathered-plate',
+  },
+  {
+    id: 'moonlit',
+    album: 'night',
+    label: '花原',
+    title: '月下花原 · 暗夜逆光侧影',
+    plateNo: 'NOCTURNE II',
+    credit: 'azomo · 月夜静谧原画',
+    hasLiveVideo: false,
+    particleTone: 'moon',
+    staticSrc: '/images/bg/night-01-moonlit.webp',
+    caption: '月下花原 · 雷姆',
+    liveCaption: '月下花原 · 萤光',
+    frontispiecePos: { desktop: '62% 18%', mobile: '68% 22%' },
+    platePos: '68% 34%',
+    cornerPos: '70% 32%',
+    frontispieceBlend: 'normal',
+    bookplateStyle: 'feathered-plate',
+  },
+  {
+    id: 'winter',
+    album: 'night',
+    label: '冬雪',
+    title: '冬夜暮雪 · 暖围巾飘雪循环',
+    plateNo: 'NOCTURNE III',
+    credit: '2K 原画 · 15s 无音轨动态',
+    hasLiveVideo: true,
+    particleTone: 'snow',
+    staticSrc: '/images/bg/night-04-winter-dusk.webp',
+    liveVideoSrc: '/images/bg/night-dyn-snow.webm',
+    livePosterSrc: '/images/bg/night-dyn-snow-poster.webp',
+    caption: '冬夜暮雪 · 雷姆',
+    liveCaption: '冬夜飘雪 · 动态',
+    frontispiecePos: { desktop: '24% 36%', mobile: '34% 46%' },
+    platePos: '28% 28%',
+    cornerPos: '30% 26%',
+    videoPos: '34% 26%',
+    frontispieceBlend: 'normal',
+    bookplateStyle: 'feathered-plate',
+  },
+];
 
 export const REM_THEME: RemThemeConfig = {
   storageKeys: {
     style: 'rem-style',
-    scene: 'rem-scene',
+    dayScene: 'rem-day-scene',
+    nightScene: 'rem-night-scene',
     motion: 'rem-motion',
     density: 'rem-density',
   },
   defaults: {
     style: 'frontispiece',
-    scene: 'cathedral',
-    fallbackFrontispieceScene: 'cathedral',
+    dayScene: 'cathedral',
+    fallbackDayFrontispiece: 'cathedral',
+    nightScene: 'rose',
     motion: 'live',
     density: 'clear',
   },
@@ -121,150 +262,27 @@ export const REM_THEME: RemThemeConfig = {
   },
   bookplateOpacity: {
     light: { subtle: 0.52, clear: 0.92 },
-    dark: { subtle: 0.44, clear: 0.82 },
+    dark: { subtle: 0.46, clear: 0.86 },
   },
   particles: {
     enabled: true,
     desktopCount: 24,
     mobileCount: 12,
-    maxSpeedY: 0.48,
+    maxSpeedY: 0.46,
     iceMotesCount: 8,
   },
-  scenes: [
-    {
-      id: 'cathedral',
-      label: '圣堂',
-      title: '圣堂柔光花嫁 · 飘瓣星尘',
-      plateNo: 'PLATE I',
-      credit: 'Shangguan Feiying · 同源动态',
-      hasLiveVideo: true,
-      particleTone: 'petal',
-      light: {
-        staticSrc: '/images/bg/day-05-cathedral.webp',
-        liveVideoSrc: '/images/bg/day-05-cathedral-live.webm',
-        livePosterSrc: '/images/bg/day-05-cathedral-live-poster.webp',
-        caption: '圣堂柔光 · 雷姆',
-        liveCaption: '圣堂飘瓣 · 动态',
-        frontispiecePos: { desktop: '55% 22%', mobile: '56% 32%' },
-        platePos: '54% 32%',
-        cornerPos: '56% 26%',
-        videoPos: '55% 28%',
-        frontispieceBlend: 'normal',
-        tonePreset: 'default',
-        bookplateStyle: 'feathered-plate',
-      },
-      dark: {
-        staticSrc: '/images/bg/night-01-moonlit.webp',
-        liveVideoSrc: '/images/bg/night-dyn-snow.webm',
-        livePosterSrc: '/images/bg/night-dyn-snow-poster.webp',
-        caption: '月下花原 · 雷姆',
-        liveCaption: '冬夜飘雪 · 动态',
-        frontispiecePos: { desktop: '62% 20%', mobile: '68% 24%' },
-        platePos: '68% 36%',
-        cornerPos: '70% 34%',
-        videoPos: '36% 24%',
-        frontispieceBlend: 'normal',
-        tonePreset: 'default',
-        bookplateStyle: 'feathered-plate',
-      },
-    },
-    {
-      id: 'sakura',
-      label: '樱枝',
-      title: '水彩宣纸樱枝 · 回眸雷姆',
-      plateNo: 'PLATE II',
-      credit: '水彩原画 · 宣纸渗墨',
-      hasLiveVideo: false,
-      particleTone: 'sakura',
-      light: {
-        staticSrc: '/images/bg/day-06-sakura.webp',
-        caption: '樱枝宣纸 · 雷姆',
-        liveCaption: '樱枝微风 · 柔光',
-        frontispiecePos: { desktop: '50% 10%', mobile: '52% 12%' },
-        platePos: '52% 24%',
-        cornerPos: '53% 18%',
-        frontispieceBlend: 'multiply',
-        tonePreset: 'default',
-        bookplateStyle: 'multiply-paper',
-      },
-      dark: {
-        staticSrc: '/images/bg/night-02-rose.webp',
-        caption: '月夜紫薇 · 雷姆',
-        liveCaption: '月夜紫薇 · 星尘',
-        frontispiecePos: { desktop: '68% 12%', mobile: '76% 16%' },
-        platePos: '68% 24%',
-        cornerPos: '76% 24%',
-        frontispieceBlend: 'normal',
-        tonePreset: 'default',
-        bookplateStyle: 'feathered-plate',
-      },
-    },
-    {
-      id: 'sunset',
-      label: '晚霞',
-      title: '晚霞云海 · 治愈微笑名画',
-      plateNo: 'PLATE III',
-      credit: '经典同人原画 · 无损云海',
-      hasLiveVideo: false,
-      particleTone: 'frost',
-      light: {
-        staticSrc: '/images/bg/day-09-sunset.webp',
-        caption: '晚霞云海 · 雷姆',
-        liveCaption: '晚霞云海 · 微光',
-        frontispiecePos: { desktop: '50% 10%', mobile: '50% 14%' },
-        platePos: '50% 24%',
-        cornerPos: '52% 22%',
-        frontispieceBlend: 'normal',
-        tonePreset: 'default',
-        bookplateStyle: 'feathered-plate',
-      },
-      dark: {
-        staticSrc: '/images/bg/day-09-sunset.webp',
-        caption: '暮色云海 · 雷姆',
-        liveCaption: '暮色云海 · 微光',
-        frontispiecePos: { desktop: '50% 10%', mobile: '50% 14%' },
-        platePos: '50% 24%',
-        cornerPos: '52% 22%',
-        frontispieceBlend: 'normal',
-        tonePreset: 'sunset-dusk',
-        bookplateStyle: 'feathered-plate',
-      },
-    },
-    {
-      id: 'official',
-      label: '官图',
-      title: 'Re:Zero 官网正版 · 透明全身立绘',
-      plateNo: 'PLATE IV',
-      credit: 'Re:Zero 动画官网正版立绘',
-      bookplateOnly: true,
-      hasLiveVideo: false,
-      particleTone: 'frost',
-      light: {
-        staticSrc: '/images/bg/stand-official-maid.webp',
-        caption: '官网立绘 · 雷姆',
-        frontispiecePos: { desktop: '50% 14%', mobile: '50% 14%' },
-        platePos: '50% 10%',
-        cornerPos: 'center bottom',
-        frontispieceBlend: 'normal',
-        tonePreset: 'default',
-        bookplateStyle: 'cutout-stand',
-      },
-      dark: {
-        staticSrc: '/images/bg/stand-official-maid.webp',
-        caption: '官网立绘 · 雷姆',
-        frontispiecePos: { desktop: '50% 14%', mobile: '50% 14%' },
-        platePos: '50% 10%',
-        cornerPos: 'center bottom',
-        frontispieceBlend: 'normal',
-        tonePreset: 'default',
-        bookplateStyle: 'cutout-stand',
-      },
-    },
-  ],
+  dayScenes: DAY_SCENES,
+  nightScenes: NIGHT_SCENES,
 };
 
-export const FRONTISPIECE_SCENES = REM_THEME.scenes.filter((s) => !s.bookplateOnly);
+export const DAY_FRONTISPIECE_SCENES = DAY_SCENES.filter((s) => !s.bookplateOnly);
+export const NIGHT_FRONTISPIECE_SCENES = NIGHT_SCENES.filter((s) => !s.bookplateOnly);
+export const ALL_SCENES: RemAlbumScene[] = [...DAY_SCENES, ...NIGHT_SCENES];
 
-export function getRemScene(id: RemSceneId): RemSceneConfig {
-  return REM_THEME.scenes.find((s) => s.id === id) ?? REM_THEME.scenes[0];
+export function getDayScene(id: RemDaySceneId): RemAlbumScene {
+  return DAY_SCENES.find((s) => s.id === id) ?? DAY_SCENES[0];
+}
+
+export function getNightScene(id: RemNightSceneId): RemAlbumScene {
+  return NIGHT_SCENES.find((s) => s.id === id) ?? NIGHT_SCENES[0];
 }

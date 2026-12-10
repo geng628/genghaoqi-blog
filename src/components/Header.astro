@@ -1,6 +1,6 @@
 ---
 import { NAV_ITEMS, SERIES_MAP } from '../config/site';
-import { REM_THEME, getRemScene } from '../config/theme-bg';
+import { REM_THEME, DAY_SCENES, NIGHT_SCENES, getDayScene } from '../config/theme-bg';
 
 interface Props {
   wide?: boolean;
@@ -10,7 +10,7 @@ const { wide: _wide = false } = Astro.props;
 const pathname = Astro.url.pathname;
 const seriesIds = Object.keys(SERIES_MAP);
 const year = new Date().getFullYear();
-const defaultScene = getRemScene(REM_THEME.defaults.scene);
+const defaultDay = getDayScene(REM_THEME.defaults.dayScene);
 
 function isActive(href: string): boolean {
   if (href === '/') return pathname === '/';
@@ -73,8 +73,8 @@ function isActive(href: string): boolean {
         <button
           type="button"
           id="theme-toggle"
-          aria-label="切换纸面/深色布面"
-          title="切换浅色宣纸 / 深色布面"
+          aria-label="切换昼间宣纸 / 夜间墨岩模式"
+          title="切换昼间画册 / 夜间画册"
           class="inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0"
         >
           <svg class="w-3.5 h-3.5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -94,12 +94,12 @@ function isActive(href: string): boolean {
             aria-haspopup="dialog"
             aria-expanded="false"
             aria-controls="rem-control-popover"
-            aria-label="打开画境与藏书票控制面板"
-            title="切换展示形态 / 雷姆画境 / 静动模式"
+            aria-label="打开昼夜画册与藏书票控制面板"
+            title="切换展示形态 / 昼夜画册 / 静动模式"
             class="rem-nav-trigger inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] border border-[var(--rule)] text-[11px] leading-none text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer bg-transparent whitespace-nowrap"
           >
             <span class="rem-trigger-dot" aria-hidden="true"></span>
-            <span class="font-sans" data-rem-nav-status>画境 · {defaultScene.label}</span>
+            <span class="font-sans" data-rem-nav-status>画境 · {defaultDay.label}</span>
             <svg class="w-2.5 h-2.5 opacity-60 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
               <path d="M4 6l4 4 4-4"></path>
             </svg>
@@ -108,13 +108,16 @@ function isActive(href: string): boolean {
           <div
             id="rem-control-popover"
             role="dialog"
-            aria-label="雷姆双栖画境控制面板"
+            aria-label="雷姆昼夜画册控制面板"
             class="rem-popover"
             hidden
           >
             <div class="rem-popover-head">
-              <span class="rem-popover-kicker">§ 雷姆画境 · 双栖</span>
-              <span class="rem-popover-sub" data-rem-popover-status>{defaultScene.label}</span>
+              <span class="rem-popover-kicker">
+                <span class="inline dark:hidden">§ 昼间画册 · 双栖</span>
+                <span class="hidden dark:inline">§ 夜间画册 · 双栖</span>
+              </span>
+              <span class="rem-popover-sub" data-rem-popover-status>{defaultDay.label}</span>
             </div>
 
             <!-- 1. 展示形态：开屏画境 / 藏书票 -->
@@ -126,16 +129,37 @@ function isActive(href: string): boolean {
               </div>
             </div>
 
-            <!-- 2. 画境选择：圣堂 / 樱枝 / 晚霞（藏书票形态显示第 4 项官图） -->
+            <!-- 2. 画境选择：浅色呈现昼间画册（圣堂/樱枝/晚霞 + 藏书票官图），深色呈现独立夜间画册（紫薇/花原/冬雪） -->
             <div class="rem-popover-section">
-              <div class="rem-popover-label">画境选择</div>
-              <div class="rem-art-grid" role="group" aria-label="选择雷姆画作">
-                {REM_THEME.scenes.map((scene) => (
+              <div class="rem-popover-label">
+                <span class="inline dark:hidden">昼间画境</span>
+                <span class="hidden dark:inline">夜间画境</span>
+              </div>
+
+              <div class="rem-art-grid rem-art-grid--day" role="group" aria-label="选择昼间画作">
+                {DAY_SCENES.map((scene) => (
                   <button
                     type="button"
                     class:list={['rem-art-chip', scene.bookplateOnly && 'rem-art-chip--bookplate-only']}
                     data-rem-set-scene={scene.id}
-                    aria-pressed={scene.id === REM_THEME.defaults.scene ? 'true' : 'false'}
+                    data-rem-scene-album="day"
+                    aria-pressed={scene.id === REM_THEME.defaults.dayScene ? 'true' : 'false'}
+                    title={scene.title}
+                  >
+                    <span>{scene.label}</span>
+                    {scene.hasLiveVideo && <span class="rem-chip-tag">动态</span>}
+                  </button>
+                ))}
+              </div>
+
+              <div class="rem-art-grid rem-art-grid--night" role="group" aria-label="选择夜间画作">
+                {NIGHT_SCENES.map((scene) => (
+                  <button
+                    type="button"
+                    class="rem-art-chip"
+                    data-rem-set-scene={scene.id}
+                    data-rem-scene-album="night"
+                    aria-pressed={scene.id === REM_THEME.defaults.nightScene ? 'true' : 'false'}
                     title={scene.title}
                   >
                     <span>{scene.label}</span>

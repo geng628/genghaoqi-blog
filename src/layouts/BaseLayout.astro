@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import { SITE } from '../config/site';
-import { REM_THEME, getRemScene } from '../config/theme-bg';
+import { REM_THEME, ALL_SCENES, getDayScene } from '../config/theme-bg';
 import RemDualBackdrop, { type BookplateLayout } from '../components/RemDualBackdrop.astro';
 import RemColophon from '../components/RemColophon.astro';
 import Header from '../components/Header.astro';
@@ -29,20 +29,20 @@ const {
 const resolvedBookplateLayout: BookplateLayout =
   bookplateLayout ?? (wide ? 'article' : 'standard');
 
-const { storageKeys, defaults, scenes } = REM_THEME;
-const initScene = getRemScene(defaults.scene);
-const initEffectiveScene = initScene.bookplateOnly
-  ? defaults.fallbackFrontispieceScene
-  : initScene.id;
+const { storageKeys, defaults } = REM_THEME;
+const initDayScene = getDayScene(defaults.dayScene);
+const initEffectiveScene = initDayScene.bookplateOnly
+  ? defaults.fallbackDayFrontispiece
+  : initDayScene.id;
 
 const sceneBootTable = Object.fromEntries(
-  scenes.map((s) => [
+  ALL_SCENES.map((s) => [
     s.id,
     {
+      album: s.album,
       bookplateOnly: Boolean(s.bookplateOnly),
       hasLiveVideo: s.hasLiveVideo,
-      lightBpStyle: s.light.bookplateStyle,
-      darkBpStyle: s.dark.bookplateStyle,
+      bookplateStyle: s.bookplateStyle,
     },
   ])
 );
@@ -56,13 +56,15 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
   lang={SITE.locale}
   data-page-type={isHome ? 'home' : 'inner'}
   data-rem-style={defaults.style}
-  data-rem-scene={defaults.scene}
+  data-rem-day-scene={defaults.dayScene}
+  data-rem-night-scene={defaults.nightScene}
+  data-rem-active-scene={defaults.dayScene}
   data-rem-effective-scene={initEffectiveScene}
   data-rem-motion={defaults.motion}
   data-rem-density={defaults.density}
   data-rem-gallery="off"
-  data-rem-bookplate-render={initScene.light.bookplateStyle}
-  data-rem-live-active={initScene.hasLiveVideo && defaults.motion === 'live' ? 'true' : 'false'}
+  data-rem-bookplate-render={initDayScene.bookplateStyle}
+  data-rem-live-active={initDayScene.hasLiveVideo && defaults.motion === 'live' ? 'true' : 'false'}
 >
   <head>
     <meta charset="UTF-8" />
@@ -98,7 +100,8 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
         } catch {}
 
         let style = defaults.style;
-        let scene = defaults.scene;
+        let dayScene = defaults.dayScene;
+        let nightScene = defaults.nightScene;
         let motion = defaults.motion;
         let density = defaults.density;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -112,41 +115,61 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
             style = defaults.style;
             localStorage.setItem(keys.style, style);
           }
-          const sScene = localStorage.getItem(keys.scene);
-          if (sScene && Object.prototype.hasOwnProperty.call(sceneBootTable, sScene)) {
-            scene = sScene;
+
+          const sDay = localStorage.getItem(keys.dayScene);
+          if (sDay && sceneBootTable[sDay] && sceneBootTable[sDay].album === 'day') {
+            dayScene = sDay;
+          } else {
+            // 平滑迁移旧版单一 rem-scene 偏好到昼间画册
+            const legacyScene = localStorage.getItem('rem-scene');
+            if (legacyScene && sceneBootTable[legacyScene] && sceneBootTable[legacyScene].album === 'day') {
+              dayScene = legacyScene;
+              localStorage.setItem(keys.dayScene, dayScene);
+            } else if (sDay !== null) {
+              localStorage.setItem(keys.dayScene, dayScene);
+            }
           }
+
+          const sNight = localStorage.getItem(keys.nightScene);
+          if (sNight && sceneBootTable[sNight] && sceneBootTable[sNight].album === 'night') {
+            nightScene = sNight;
+          } else if (sNight !== null) {
+            localStorage.setItem(keys.nightScene, nightScene);
+          }
+
           const sMotion = localStorage.getItem(keys.motion);
           if (reduced) {
             motion = 'still';
           } else if (sMotion === 'live' || sMotion === 'still') {
             motion = sMotion;
           }
+
           const sDensity = localStorage.getItem(keys.density);
           if (sDensity === 'clear' || sDensity === 'subtle') {
             density = sDensity;
           }
         } catch {}
 
-        const meta = sceneBootTable[scene] || sceneBootTable[defaults.scene];
+        const activeScene = isDark ? nightScene : dayScene;
+        const activeMeta = sceneBootTable[activeScene] || sceneBootTable[isDark ? defaults.nightScene : defaults.dayScene];
         const effectiveScene =
-          style === 'frontispiece' && meta && meta.bookplateOnly
-            ? defaults.fallbackFrontispieceScene
-            : scene;
-        const effMeta = sceneBootTable[effectiveScene] || meta;
-        const activeMeta = style === 'frontispiece' ? effMeta : meta;
+          style === 'frontispiece' && activeMeta && activeMeta.bookplateOnly
+            ? defaults.fallbackDayFrontispiece
+            : activeScene;
+        const effMeta = sceneBootTable[effectiveScene] || activeMeta;
+        const liveMeta = style === 'frontispiece' ? effMeta : activeMeta;
 
         root.dataset.remStyle = style;
-        root.dataset.remScene = scene;
+        root.dataset.remDayScene = dayScene;
+        root.dataset.remNightScene = nightScene;
+        root.dataset.remActiveScene = activeScene;
         root.dataset.remEffectiveScene = effectiveScene;
         root.dataset.remMotion = motion;
         root.dataset.remDensity = density;
         root.dataset.remGallery = 'off';
-        root.dataset.remBookplateRender = isDark ? meta.darkBpStyle : meta.lightBpStyle;
+        root.dataset.remBookplateRender = activeMeta.bookplateStyle;
         root.dataset.remLiveActive =
-          motion === 'live' && !reduced && activeMeta && activeMeta.hasLiveVideo
-            ? 'true'
-            : 'false';
+          motion === 'live' && !reduced && liveMeta && liveMeta.hasLiveVideo ? 'true' : 'false';
       })();
     </script>
   </head>

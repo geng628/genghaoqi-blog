@@ -1,5 +1,5 @@
 ---
-import { REM_THEME, getRemScene } from '../config/theme-bg';
+import { REM_THEME, getDayScene } from '../config/theme-bg';
 
 interface Props {
   variant?: 'frontispiece' | 'footer';
@@ -7,7 +7,7 @@ interface Props {
 }
 
 const { variant = 'frontispiece', class: className = '' } = Astro.props;
-const initScene = getRemScene(REM_THEME.defaults.scene);
+const initScene = getDayScene(REM_THEME.defaults.dayScene);
 ---
 
 {variant === 'frontispiece' ? (
@@ -27,9 +27,9 @@ const initScene = getRemScene(REM_THEME.defaults.scene);
           <img
             class="rem-frontispiece-img"
             data-rem-plate-img
-            src={initScene.light.staticSrc}
+            src={initScene.staticSrc}
             alt={initScene.title}
-            style={`object-position:${initScene.light.platePos};`}
+            style={`object-position:${initScene.platePos};`}
             loading="lazy"
             decoding="async"
           />

@@ -1,7 +1,7 @@
 ---
-import { REM_THEME, getRemScene } from '../config/theme-bg';
+import { REM_THEME, getDayScene } from '../config/theme-bg';
 
-const initScene = getRemScene(REM_THEME.defaults.scene);
+const initScene = getDayScene(REM_THEME.defaults.dayScene);
 ---
 
 <!-- 藏书票形态窄屏与移动端（< 1024px）：收起右下角浮景，化为文末居中卷末尾花藏书印 -->
@@ -15,9 +15,9 @@ const initScene = getRemScene(REM_THEME.defaults.scene);
     <div class="rem-colophon-thumb" aria-hidden="true">
       <img
         data-rem-colophon-img
-        src={initScene.light.staticSrc}
+        src={initScene.staticSrc}
         alt=""
-        style={`object-position:${initScene.light.platePos};`}
+        style={`object-position:${initScene.platePos};`}
         loading="lazy"
         decoding="async"
       />
