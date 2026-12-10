@@ -1741,6 +1741,11 @@ html.dark[data-rem-density="subtle"] .rem-bookplate-stage {
   --rem-target-opacity: var(--rem-op-dark-subtle, 0.44);
 }
 
+/* 将樱枝浅色正片叠底提升到最外层固定舞台，避免被内层 opacity/mask-image 堆叠上下文隔离，确保纯白底 100% 渗入 #f8f5ef 宣纸 */
+html[data-rem-style="bookplate"][data-rem-bookplate-render="multiply-paper"] .rem-bookplate-stage {
+  mix-blend-mode: multiply;
+}
+
 @media (min-width: 1024px) {
   html[data-rem-style="bookplate"] .rem-bookplate-stage {
     display: block;
@@ -2027,7 +2032,7 @@ html[data-rem-bookplate-render="cutout-stand"] .rem-bookplate-artwork {
 }
 
 html[data-rem-bookplate-render="multiply-paper"] .rem-bookplate-media {
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
   filter: saturate(0.96) contrast(1.01);
 }
 
