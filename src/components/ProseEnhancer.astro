@@ -1,4 +1,6 @@
-<div id="image-lightbox" role="dialog" aria-modal="true" aria-label="查看大图">
+<div id="back-to-top-sentinel" aria-hidden="true"></div>
+
+<div id="image-lightbox" role="dialog" aria-modal="true" aria-label="查看大图" aria-hidden="true">
   <img id="lightbox-img" src="" alt="" />
 </div>
 
@@ -7,7 +9,7 @@
   id="back-to-top"
   aria-label="回到顶部"
   title="回到顶部"
-  class="fixed right-5 bottom-6 z-40 w-8 h-8 rounded-[2px] border border-[var(--rule)] bg-[var(--paper-raised)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--ink)] inline-flex items-center justify-center opacity-0 pointer-events-none transition-all cursor-pointer"
+  class="fixed right-5 bottom-6 z-40 w-8 h-8 rounded-[2px] border border-[var(--rule)] bg-[var(--paper-raised)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--ink)] inline-flex items-center justify-center opacity-0 pointer-events-none transition-[opacity,transform,color,border-color] duration-200 cursor-pointer"
 >
   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="m18 15-6-6-6 6"></path>
@@ -15,106 +17,230 @@
 </button>
 
 <script>
-  const prose = document.querySelector('.prose');
+  const GLOBAL_KEY = '__proseEnhancerState';
 
-  if (prose) {
-    prose.querySelectorAll('table').forEach((table) => {
-      if (table.parentElement?.classList.contains('table-wrap')) return;
-      const wrap = document.createElement('div');
-      wrap.className = 'table-wrap';
-      table.parentNode?.insertBefore(wrap, table);
-      wrap.appendChild(table);
+  interface ProseEnhancerState {
+    globalBound: boolean;
+    cleanupPage: () => void;
+    copyTimers: WeakMap<HTMLButtonElement, number>;
+  }
+
+  const win = window as unknown as Record<string, ProseEnhancerState | undefined>;
+  const state: ProseEnhancerState =
+    win[GLOBAL_KEY] ??
+    (win[GLOBAL_KEY] = {
+      globalBound: false,
+      cleanupPage: () => {},
+      copyTimers: new WeakMap(),
     });
 
-    prose.querySelectorAll('pre').forEach((pre) => {
-      if (pre.parentElement?.classList.contains('code-frame')) return;
-      const lang = pre.getAttribute('data-language') || 'text';
-      const frame = document.createElement('div');
-      frame.className = 'code-frame';
+  const supportsScrollTimeline =
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('animation-timeline', 'scroll()');
 
-      const bar = document.createElement('div');
-      bar.className = 'code-frame-bar';
+  function prefersReducedMotion(): boolean {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
 
-      const label = document.createElement('span');
-      label.textContent = lang === 'plaintext' ? 'text' : lang;
+  function closeImageLightbox() {
+    const lightbox = document.getElementById('image-lightbox');
+    if (!lightbox || !lightbox.classList.contains('open')) return;
+    lightbox.classList.remove('open');
+    lightbox.setAttribute('aria-hidden', 'true');
+  }
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'code-copy-btn';
-      btn.textContent = '复制';
-      btn.addEventListener('click', async () => {
-        const text = pre.textContent || '';
-        try {
-          await navigator.clipboard.writeText(text);
-          btn.textContent = '已复制';
-          btn.dataset.copied = 'true';
-          setTimeout(() => {
-            btn.textContent = '复制';
-            btn.dataset.copied = 'false';
-          }, 1500);
-        } catch {
-          btn.textContent = '复制失败';
-          setTimeout(() => {
-            btn.textContent = '复制';
-          }, 1500);
-        }
-      });
-
-      bar.appendChild(label);
-      bar.appendChild(btn);
-      pre.parentNode?.insertBefore(frame, pre);
-      frame.appendChild(bar);
-      frame.appendChild(pre);
-    });
-
-    prose.querySelectorAll<HTMLElement>('h2[id], h3[id]').forEach((h) => {
-      const a = document.createElement('a');
-      a.className = 'heading-anchor';
-      a.href = `#${h.id}`;
-      a.setAttribute('aria-label', '复制小节链接');
-      a.textContent = '§';
-      h.appendChild(a);
-    });
-
+  function openImageLightbox(img: HTMLImageElement) {
     const lightbox = document.getElementById('image-lightbox');
     const lightboxImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
+    if (!lightbox || !lightboxImg) return;
+    lightboxImg.src = img.currentSrc || img.src;
+    lightboxImg.alt = img.alt || '';
+    lightbox.classList.add('open');
+    lightbox.setAttribute('aria-hidden', 'false');
+  }
 
-    prose.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
-      img.addEventListener('click', () => {
-        if (!lightbox || !lightboxImg) return;
-        lightboxImg.src = img.currentSrc || img.src;
-        lightboxImg.alt = img.alt;
-        lightbox.classList.add('open');
-      });
+  async function handleCopyClick(btn: HTMLButtonElement) {
+    const frame = btn.closest('.code-frame');
+    const pre = frame?.querySelector('pre');
+    if (!pre) return;
+
+    const prevTimer = state.copyTimers.get(btn);
+    if (prevTimer) window.clearTimeout(prevTimer);
+
+    const text = pre.textContent || '';
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = '已复制';
+      btn.dataset.copied = 'true';
+    } catch {
+      btn.textContent = '复制失败';
+      btn.dataset.copied = 'false';
+    }
+
+    const timer = window.setTimeout(() => {
+      btn.textContent = '复制';
+      btn.dataset.copied = 'false';
+      state.copyTimers.delete(btn);
+    }, 1500);
+    state.copyTimers.set(btn, timer);
+  }
+
+  function bindGlobalListenersOnce() {
+    if (state.globalBound) return;
+    state.globalBound = true;
+
+    // 单一事件委托：统一接管代码复制、图片灯箱放大、回到顶部与小节锚点平滑跳转
+    document.addEventListener('click', (e) => {
+      const target = e.target as Element | null;
+      if (!target) return;
+
+      const copyBtn = target.closest<HTMLButtonElement>('.code-copy-btn');
+      if (copyBtn) {
+        void handleCopyClick(copyBtn);
+        return;
+      }
+
+      const backBtn = target.closest<HTMLButtonElement>('#back-to-top');
+      if (backBtn) {
+        window.scrollTo({
+          top: 0,
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        });
+        return;
+      }
+
+      const lightbox = target.closest('#image-lightbox');
+      if (lightbox) {
+        closeImageLightbox();
+        return;
+      }
+
+      const proseImg = target.closest<HTMLImageElement>('.prose img');
+      if (proseImg) {
+        openImageLightbox(proseImg);
+        return;
+      }
+
+      const anchor = target.closest<HTMLAnchorElement>('.prose a.heading-anchor');
+      if (anchor) {
+        const hash = anchor.getAttribute('href');
+        if (hash && hash.startsWith('#')) {
+          const headingId = decodeURIComponent(hash.slice(1));
+          const headingEl = document.getElementById(headingId);
+          if (headingEl) {
+            e.preventDefault();
+            headingEl.scrollIntoView({
+              behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+              block: 'start',
+            });
+            history.replaceState(null, '', hash);
+          }
+        }
+      }
     });
 
-    lightbox?.addEventListener('click', () => lightbox.classList.remove('open'));
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') lightbox?.classList.remove('open');
+      if (e.key === 'Escape') {
+        const lightbox = document.getElementById('image-lightbox');
+        if (lightbox && lightbox.classList.contains('open')) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          closeImageLightbox();
+        }
+      }
+    });
+
+    document.addEventListener('astro:before-swap', () => {
+      state.cleanupPage();
+    });
+
+    document.addEventListener('astro:page-load', () => {
+      setupPage();
     });
   }
 
-  const progressBar = document.getElementById('reading-progress');
-  const backBtn = document.getElementById('back-to-top');
+  function setupPage() {
+    state.cleanupPage();
 
-  function onScroll() {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    if (progressBar && docHeight > 0) {
-      const pct = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
-      progressBar.style.width = `${pct}%`;
+    const cleanups: Array<() => void> = [];
+
+    // 1. 回到顶部按钮：采用纯 IntersectionObserver 监听顶部哨兵，滚动期间 0 回流
+    const backBtn = document.getElementById('back-to-top');
+    const sentinel = document.getElementById('back-to-top-sentinel');
+    if (backBtn && sentinel && 'IntersectionObserver' in window) {
+      const toggleBackBtn = (show: boolean) => {
+        backBtn.classList.toggle('opacity-0', !show);
+        backBtn.classList.toggle('pointer-events-none', !show);
+      };
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          toggleBackBtn(!entry.isIntersecting);
+        },
+        { threshold: 0 }
+      );
+      io.observe(sentinel);
+      cleanups.push(() => io.disconnect());
     }
-    if (backBtn) {
-      const show = scrollTop > 420;
-      backBtn.classList.toggle('opacity-0', !show);
-      backBtn.classList.toggle('pointer-events-none', !show);
+
+    // 2. 阅读进度条：现代浏览器全交由 CSS Scroll-Driven Animations（零 JS / 零回流）；
+    //    仅对不支持 animation-timeline 的降级浏览器启用 rAF + 缓存高度 + 纯 GPU scaleX()
+    const progressBar = document.getElementById('reading-progress');
+    if (progressBar && !supportsScrollTimeline) {
+      let maxScroll = 0;
+      let rafId = 0;
+
+      const measureMaxScroll = () => {
+        maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      };
+
+      const renderProgress = () => {
+        rafId = 0;
+        const ratio =
+          maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+        progressBar.style.transform = `scaleX(${ratio})`;
+      };
+
+      const scheduleRender = () => {
+        if (!rafId) {
+          rafId = requestAnimationFrame(renderProgress);
+        }
+      };
+
+      let resizeTimer = 0;
+      const onResize = () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          measureMaxScroll();
+          scheduleRender();
+        }, 120);
+      };
+
+      measureMaxScroll();
+      renderProgress();
+
+      window.addEventListener('scroll', scheduleRender, { passive: true });
+      window.addEventListener('resize', onResize, { passive: true });
+
+      cleanups.push(() => {
+        window.removeEventListener('scroll', scheduleRender);
+        window.removeEventListener('resize', onResize);
+        window.clearTimeout(resizeTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+      });
     }
+
+    state.cleanupPage = () => {
+      while (cleanups.length > 0) {
+        const fn = cleanups.pop();
+        fn?.();
+      }
+    };
   }
 
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  backBtn?.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
+  bindGlobalListenersOnce();
+  setupPage();
 </script>

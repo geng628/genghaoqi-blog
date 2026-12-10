@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import { SITE } from '../config/site';
 import { REM_THEME, ALL_SCENES, getDayScene } from '../config/theme-bg';
@@ -35,17 +36,23 @@ const initEffectiveScene = initDayScene.bookplateOnly
   ? defaults.fallbackDayFrontispiece
   : initDayScene.id;
 
-const sceneBootTable = Object.fromEntries(
+const renderStyles = ['feathered-plate', 'multiply-paper', 'cutout-stand'] as const;
+const bootTable = Object.fromEntries(
   ALL_SCENES.map((s) => [
     s.id,
-    {
-      album: s.album,
-      bookplateOnly: Boolean(s.bookplateOnly),
-      hasLiveVideo: s.hasLiveVideo,
-      bookplateStyle: s.bookplateStyle,
-    },
+    [
+      s.album === 'night' ? 1 : 0,
+      s.bookplateOnly ? 1 : 0,
+      s.hasLiveVideo ? 1 : 0,
+      Math.max(0, renderStyles.indexOf(s.bookplateStyle)),
+    ],
   ])
 );
+
+const bootScript = `(()=>{const K=${JSON.stringify(storageKeys)},D=${JSON.stringify(defaults)},B=${JSON.stringify(bootTable)},S=${JSON.stringify(renderStyles)},r=document.documentElement,g=k=>{try{return localStorage.getItem(k)}catch{return null}},s=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};const sv=g('theme'),dk=sv?sv==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.classList.toggle('dark',dk);const rd=matchMedia('(prefers-reduced-motion:reduce)').matches,sd=Boolean(navigator.connection&&navigator.connection.saveData);let st=D.style,ds=D.dayScene,ns=D.nightScene,mo=D.motion,cl=D.clarity,dn=D.density;const vSt=g(K.style);if(vSt==='frontispiece'||vSt==='bookplate')st=vSt;else if(vSt!==null)s(K.style,st);const vDs=g(K.dayScene);if(vDs&&B[vDs]&&B[vDs][0]===0)ds=vDs;else{const lg=g('rem-scene');if(lg&&B[lg]&&B[lg][0]===0){ds=lg;s(K.dayScene,ds)}else if(vDs!==null)s(K.dayScene,ds)}const vNs=g(K.nightScene);if(vNs&&B[vNs]&&B[vNs][0]===1)ns=vNs;else if(vNs!==null)s(K.nightScene,ns);const vMo=g(K.motion);if(rd)mo='still';else if(vMo==='live'||vMo==='still')mo=vMo;else if(sd)mo='still';const vCl=g(K.clarity);if(vCl==='airy'||vCl==='comfort')cl=vCl;else if(vCl!==null)s(K.clarity,cl);const vDn=g(K.density);if(vDn==='clear'||vDn==='subtle')dn=vDn;const ac=dk?ns:ds,am=B[ac]||B[dk?D.nightScene:D.dayScene],ef=st==='frontispiece'&&am&&am[1]?D.fallbackDayFrontispiece:ac,em=B[ef]||am,lm=st==='frontispiece'?em:am,d=r.dataset;d.remStyle=st;d.remDayScene=ds;d.remNightScene=ns;d.remActiveScene=ac;d.remEffectiveScene=ef;d.remMotion=mo;d.remClarity=cl;d.remDensity=dn;d.remGallery='off';d.remBookplateRender=S[am[3]];d.remLiveActive=mo==='live'&&!rd&&lm&&lm[2]?'true':'false'})();`;
+
+const speculationRules =
+  '{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/index.xml","/search-index.json"]}},{"not":{"selector_matches":"[download],[target=_blank]"}}]},"eagerness":"moderate"}]}';
 
 const pageTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · ${SITE.description}`;
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
@@ -66,12 +73,14 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
   data-rem-gallery="off"
   data-rem-bookplate-render={initDayScene.bookplateStyle}
   data-rem-live-active={initDayScene.hasLiveVideo && defaults.motion === 'live' ? 'true' : 'false'}
+  transition:animate="none"
 >
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/source-serif-4-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/index.xml" />
 
@@ -82,106 +91,9 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:type" content="website" />
 
-    <script
-      is:inline
-      define:vars={{
-        keys: storageKeys,
-        defaults,
-        sceneBootTable,
-      }}
-    >
-      (() => {
-        const root = document.documentElement;
-        let isDark = false;
-        try {
-          const saved = localStorage.getItem('theme');
-          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          isDark = saved ? saved === 'dark' : prefersDark;
-          root.classList.toggle('dark', isDark);
-        } catch {}
-
-        let style = defaults.style;
-        let dayScene = defaults.dayScene;
-        let nightScene = defaults.nightScene;
-        let motion = defaults.motion;
-        let clarity = defaults.clarity;
-        let density = defaults.density;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        try {
-          const sStyle = localStorage.getItem(keys.style);
-          if (sStyle === 'frontispiece' || sStyle === 'bookplate') {
-            style = sStyle;
-          } else if (sStyle !== null) {
-            // 兼容历史残留的 'pure' 或非法缓存值，自动回退并覆写为默认形态
-            style = defaults.style;
-            localStorage.setItem(keys.style, style);
-          }
-
-          const sDay = localStorage.getItem(keys.dayScene);
-          if (sDay && sceneBootTable[sDay] && sceneBootTable[sDay].album === 'day') {
-            dayScene = sDay;
-          } else {
-            // 平滑迁移旧版单一 rem-scene 偏好到昼间画册
-            const legacyScene = localStorage.getItem('rem-scene');
-            if (legacyScene && sceneBootTable[legacyScene] && sceneBootTable[legacyScene].album === 'day') {
-              dayScene = legacyScene;
-              localStorage.setItem(keys.dayScene, dayScene);
-            } else if (sDay !== null) {
-              localStorage.setItem(keys.dayScene, dayScene);
-            }
-          }
-
-          const sNight = localStorage.getItem(keys.nightScene);
-          if (sNight && sceneBootTable[sNight] && sceneBootTable[sNight].album === 'night') {
-            nightScene = sNight;
-          } else if (sNight !== null) {
-            localStorage.setItem(keys.nightScene, nightScene);
-          }
-
-          const sMotion = localStorage.getItem(keys.motion);
-          if (reduced) {
-            motion = 'still';
-          } else if (sMotion === 'live' || sMotion === 'still') {
-            motion = sMotion;
-          }
-
-          const sClarity = localStorage.getItem(keys.clarity);
-          if (sClarity === 'airy' || sClarity === 'comfort') {
-            clarity = sClarity;
-          } else if (sClarity !== null) {
-            localStorage.setItem(keys.clarity, clarity);
-          }
-
-          const sDensity = localStorage.getItem(keys.density);
-          if (sDensity === 'clear' || sDensity === 'subtle') {
-            density = sDensity;
-          }
-        } catch {}
-
-        const activeScene = isDark ? nightScene : dayScene;
-        const activeMeta = sceneBootTable[activeScene] || sceneBootTable[isDark ? defaults.nightScene : defaults.dayScene];
-        const effectiveScene =
-          style === 'frontispiece' && activeMeta && activeMeta.bookplateOnly
-            ? defaults.fallbackDayFrontispiece
-            : activeScene;
-        const effMeta = sceneBootTable[effectiveScene] || activeMeta;
-        const liveMeta = style === 'frontispiece' ? effMeta : activeMeta;
-
-        root.dataset.remStyle = style;
-        root.dataset.remDayScene = dayScene;
-        root.dataset.remNightScene = nightScene;
-        root.dataset.remActiveScene = activeScene;
-        root.dataset.remEffectiveScene = effectiveScene;
-        root.dataset.remMotion = motion;
-        root.dataset.remClarity = clarity;
-        root.dataset.remDensity = density;
-        root.dataset.remGallery = 'off';
-        root.dataset.remBookplateRender = activeMeta.bookplateStyle;
-        root.dataset.remLiveActive =
-          motion === 'live' && !reduced && liveMeta && liveMeta.hasLiveVideo ? 'true' : 'false';
-      })();
-    </script>
+    <ClientRouter />
+    <script is:inline type="speculationrules" set:html={speculationRules} />
+    <script is:inline set:html={bootScript} />
   </head>
   <body class="min-h-screen flex flex-col">
     <RemDualBackdrop bookplateLayout={resolvedBookplateLayout} />

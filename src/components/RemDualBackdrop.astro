@@ -5,7 +5,6 @@ import {
   NIGHT_SCENES,
   DAY_FRONTISPIECE_SCENES,
   NIGHT_FRONTISPIECE_SCENES,
-  ALL_SCENES,
   getDayScene,
 } from '../config/theme-bg';
 
@@ -16,7 +15,7 @@ interface Props {
 }
 
 const { bookplateLayout = 'standard' } = Astro.props;
-const { storageKeys, defaults, exLibris, bookplateOpacity, particles } = REM_THEME;
+const { defaults, exLibris, bookplateOpacity, particles } = REM_THEME;
 const initDayScene = getDayScene(defaults.dayScene);
 
 const moteSeeds = [
@@ -38,48 +37,19 @@ const stageStyle = [
   `--rem-op-dark-clear:${bookplateOpacity.dark.clear}`,
 ].join(';');
 
-const clientPayload = {
-  storageKeys,
-  defaults,
-  particles: {
-    enabled: particles.enabled,
-    desktopCount: particles.desktopCount,
-    mobileCount: particles.mobileCount,
-    maxSpeedY: particles.maxSpeedY,
-  },
-  scenes: ALL_SCENES.map((s) => ({
-    id: s.id,
-    album: s.album,
-    label: s.label,
-    title: s.title,
-    plateNo: s.plateNo,
-    credit: s.credit,
-    bookplateOnly: Boolean(s.bookplateOnly),
-    hasLiveVideo: s.hasLiveVideo,
-    particleTone: s.particleTone,
-    staticSrc: s.staticSrc,
-    liveVideoSrc: s.liveVideoSrc || '',
-    livePosterSrc: s.livePosterSrc || s.staticSrc,
-    caption: s.caption,
-    liveCaption: s.liveCaption || s.caption,
-    platePos: s.platePos,
-    cornerPos: s.cornerPos,
-    videoPos: s.videoPos || s.cornerPos,
-    bookplateStyle: s.bookplateStyle,
-  })),
-};
+const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=document.getElementById('rem-fullscreen-backdrop');if(!b||d.remStyle!=='frontispiece')return;var s=b.querySelector('.backdrop-scene[data-fs-scene-id="'+d.remEffectiveScene+'"]');if(!s)return;s.classList.add('is-active');if(d.remLiveActive==='true'){var v=s.querySelector('video[data-fs-video]');if(v&&v.dataset.poster&&!v.getAttribute('poster'))v.poster=v.dataset.poster}else{var i=s.querySelector('img[data-src]');if(i&&!i.getAttribute('src')){i.fetchPriority='high';i.src=i.dataset.src}}})();`;
 ---
 
-<!-- 形态一：开屏画境全屏背景层（昼间画册与夜间画册完全独立解耦） -->
+{/* 形态一：开屏画境全屏背景层（跨页持久化，视频不断流，零首屏隐藏图） */}
 <div
   id="rem-fullscreen-backdrop"
   aria-hidden="true"
-  data-rem-config={JSON.stringify(clientPayload)}
+  transition:persist="rem-backdrop"
+  transition:animate="none"
 >
-  <!-- 昼间画册（浅色宣纸：圣堂 / 樱枝 / 晚霞） -->
   <div class="backdrop-album backdrop-album--day">
     {DAY_FRONTISPIECE_SCENES.map((scene) => (
-      <div class="backdrop-scene" data-fs-scene-id={scene.id}>
+      <div class="backdrop-scene" data-fs-scene-id={scene.id} data-fs-album="day">
         <div
           class:list={[
             'backdrop-layer',
@@ -90,10 +60,9 @@ const clientPayload = {
         >
           <img
             class="backdrop-media backdrop-media--static"
-            src={scene.staticSrc}
+            data-src={scene.staticSrc}
             alt=""
             decoding="async"
-            fetchpriority={scene.id === defaults.fallbackDayFrontispiece ? 'high' : 'auto'}
             onerror="this.style.opacity='0'"
           />
           {scene.liveVideoSrc && (
@@ -102,24 +71,22 @@ const clientPayload = {
               data-fs-video
               data-video-scene={scene.id}
               data-video-album="day"
+              data-src={scene.liveVideoSrc}
+              data-poster={scene.livePosterSrc || scene.staticSrc}
               loop
               muted
               playsinline
               preload="none"
-              poster={scene.livePosterSrc || scene.staticSrc}
-            >
-              <source src={scene.liveVideoSrc} type="video/webm" />
-            </video>
+            />
           )}
         </div>
       </div>
     ))}
   </div>
 
-  <!-- 夜间画册（深色月岩：紫薇 / 花原 / 冬雪） -->
   <div class="backdrop-album backdrop-album--night">
     {NIGHT_FRONTISPIECE_SCENES.map((scene) => (
-      <div class="backdrop-scene" data-fs-scene-id={scene.id}>
+      <div class="backdrop-scene" data-fs-scene-id={scene.id} data-fs-album="night">
         <div
           class:list={[
             'backdrop-layer',
@@ -129,7 +96,7 @@ const clientPayload = {
         >
           <img
             class="backdrop-media backdrop-media--static"
-            src={scene.staticSrc}
+            data-src={scene.staticSrc}
             alt=""
             decoding="async"
             onerror="this.style.opacity='0'"
@@ -140,14 +107,13 @@ const clientPayload = {
               data-fs-video
               data-video-scene={scene.id}
               data-video-album="night"
+              data-src={scene.liveVideoSrc}
+              data-poster={scene.livePosterSrc || scene.staticSrc}
               loop
               muted
               playsinline
               preload="none"
-              poster={scene.livePosterSrc || scene.staticSrc}
-            >
-              <source src={scene.liveVideoSrc} type="video/webm" />
-            </video>
+            />
           )}
         </div>
       </div>
@@ -155,15 +121,18 @@ const clientPayload = {
   </div>
 
   <div class="backdrop-veil"></div>
-  {particles.enabled && <canvas id="rem-particle-canvas"></canvas>}
+  {particles.enabled && <canvas id="rem-particle-canvas" width="0" height="0"></canvas>}
 </div>
+<script is:inline set:html={firstPaintMediaScript} />
 
-<!-- 形态二：藏书票桌面端右下角伴读浮景 / 昼间官图透明立绘（仅 data-rem-style="bookplate" 且 >= 1024px 显现） -->
+{/* 形态二：藏书票桌面端右下角伴读浮景 / 昼间官图透明立绘（跨页持久化，按需加载） */}
 <div
   class="rem-bookplate-stage"
   data-bookplate-layout={bookplateLayout}
   style={stageStyle}
   aria-hidden="true"
+  transition:persist="rem-bookplate-stage"
+  transition:animate="none"
 >
   <div class="rem-bookplate-aura"></div>
   <div class="rem-bookplate-corner-rule">
@@ -184,7 +153,6 @@ const clientPayload = {
       <img
         class="rem-bookplate-media"
         data-rem-corner-img
-        src={initDayScene.staticSrc}
         alt=""
         style={`object-position:${initDayScene.cornerPos};`}
         decoding="async"
@@ -202,7 +170,7 @@ const clientPayload = {
   </div>
 </div>
 
-<!-- 藏书票右下角微缩落款控件组（严格右对齐 #back-to-top，两者纵向恒定 10px 间距） -->
+{/* 藏书票右下角微缩落款控件组 */}
 <div class="rem-stamp-dock" role="group" aria-label="藏书票快捷落款">
   <button
     type="button"
@@ -236,7 +204,7 @@ const clientPayload = {
   </button>
 </div>
 
-<!-- 开屏画境全屏赏图点击退出层与右下角书志浮栏 -->
+{/* 开屏画境全屏赏图点击退出层与右下角书志浮栏 */}
 <button
   type="button"
   id="rem-showcase-dismiss"
@@ -316,7 +284,7 @@ const clientPayload = {
   </button>
 </div>
 
-<!-- 藏书票形态全屏高清赏图灯箱（100% 无裁切原画 / 15s 动态循环视频） -->
+{/* 藏书票形态全屏高清赏图灯箱（按需加载） */}
 <div
   id="rem-gallery-lightbox"
   class="rem-gallery-lightbox"
@@ -333,7 +301,6 @@ const clientPayload = {
         <img
           id="rem-gallery-img"
           class="rem-gallery-media"
-          src={initDayScene.staticSrc}
           alt={initDayScene.title}
           decoding="async"
         />
@@ -415,62 +382,22 @@ const clientPayload = {
 </div>
 
 <script>
-  type RemStyleMode = 'frontispiece' | 'bookplate';
-  type RemDaySceneId = 'cathedral' | 'sakura' | 'sunset' | 'blossom' | 'twilight' | 'official';
-  type RemNightSceneId = 'rose' | 'moonlit' | 'winter' | 'night-twilight';
-  type RemSceneId = RemDaySceneId | RemNightSceneId;
-  type RemMotionMode = 'live' | 'still';
-  type RemClarityMode = 'airy' | 'comfort';
-  type RemDensityMode = 'clear' | 'subtle';
-  type RemGalleryMode = 'off' | 'on';
+  import { swapFunctions, type TransitionBeforeSwapEvent } from 'astro:transitions/client';
+  import {
+    REM_THEME,
+    ALL_SCENES,
+    type RemAlbumScene,
+    type RemStyleMode,
+    type RemDaySceneId,
+    type RemNightSceneId,
+    type RemSceneId,
+    type RemMotionMode,
+    type RemClarityMode,
+    type RemDensityMode,
+    type RemGalleryMode,
+  } from '../config/theme-bg';
 
-  interface ClientScene {
-    id: RemSceneId;
-    album: 'day' | 'night';
-    label: string;
-    title: string;
-    plateNo: string;
-    credit: string;
-    bookplateOnly: boolean;
-    hasLiveVideo: boolean;
-    particleTone: 'petal' | 'sakura' | 'frost' | 'rose' | 'moon' | 'snow';
-    staticSrc: string;
-    liveVideoSrc: string;
-    livePosterSrc: string;
-    caption: string;
-    liveCaption: string;
-    platePos: string;
-    cornerPos: string;
-    videoPos: string;
-    bookplateStyle: 'multiply-paper' | 'feathered-plate' | 'cutout-stand';
-  }
-
-  interface ClientConfig {
-    storageKeys: {
-      style: string;
-      dayScene: string;
-      nightScene: string;
-      motion: string;
-      clarity: string;
-      density: string;
-    };
-    defaults: {
-      style: RemStyleMode;
-      dayScene: RemDaySceneId;
-      fallbackDayFrontispiece: 'cathedral' | 'sakura' | 'sunset' | 'blossom' | 'twilight';
-      nightScene: RemNightSceneId;
-      motion: RemMotionMode;
-      clarity: RemClarityMode;
-      density: RemDensityMode;
-    };
-    particles: {
-      enabled: boolean;
-      desktopCount: number;
-      mobileCount: number;
-      maxSpeedY: number;
-    };
-    scenes: ClientScene[];
-  }
+  type ParticleTone = RemAlbumScene['particleTone'];
 
   interface Particle {
     x: number;
@@ -486,788 +413,1208 @@ const clientPayload = {
     kind: 'glow' | 'petal' | 'star';
   }
 
-  const root = document.documentElement;
-  const backdropEl = document.getElementById('rem-fullscreen-backdrop');
-  const rawConfig = backdropEl?.dataset.remConfig;
-  if (!rawConfig) {
-    throw new Error('[RemDualBackdrop] missing configuration payload');
-  }
-  const config = JSON.parse(rawConfig) as ClientConfig;
-  const sceneMap = new Map<RemSceneId, ClientScene>(config.scenes.map((s) => [s.id, s]));
-  const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-  function isValidDayScene(id: string | undefined | null): id is RemDaySceneId {
-    if (!id) return false;
-    const hit = sceneMap.get(id as RemSceneId);
-    return Boolean(hit && hit.album === 'day');
+  interface ToneSprites {
+    glow: HTMLCanvasElement;
+    star: HTMLCanvasElement;
+    petal: HTMLCanvasElement | null;
   }
 
-  function isValidNightScene(id: string | undefined | null): id is RemNightSceneId {
-    if (!id) return false;
-    const hit = sceneMap.get(id as RemSceneId);
-    return Boolean(hit && hit.album === 'night');
+  interface RemRuntimeWindow extends Window {
+    __remBackdropBooted?: boolean;
+    __remSyncCount?: number;
   }
 
-  // DOM Handles
-  const controlRoot = document.getElementById('rem-control-root');
-  const controlTrigger = document.getElementById('rem-control-trigger') as HTMLButtonElement | null;
-  const controlPopover = document.getElementById('rem-control-popover');
-  const navStatusLabel = document.querySelector<HTMLElement>('[data-rem-nav-status]');
-  const popoverStatusEl = document.querySelector<HTMLElement>('[data-rem-popover-status]');
-
-  const fsVideos = Array.from(document.querySelectorAll<HTMLVideoElement>('[data-fs-video]'));
-  const fsCaptionEls = Array.from(
-    document.querySelectorAll<HTMLElement>('[data-rem-fs-caption], [data-frontispiece-caption]')
-  );
-  const showcaseDismiss = document.getElementById('rem-showcase-dismiss') as HTMLButtonElement | null;
-  const showcaseHud = document.getElementById('rem-showcase-hud');
-
-  const cornerImg = document.querySelector<HTMLImageElement>('[data-rem-corner-img]');
-  const cornerVideo = document.querySelector<HTMLVideoElement>('[data-rem-corner-video]');
-  const plateImg = document.querySelector<HTMLImageElement>('[data-rem-plate-img]');
-  const plateVideo = document.querySelector<HTMLVideoElement>('[data-rem-plate-video]');
-  const plateNoEl = document.querySelector<HTMLElement>('[data-rem-plate-no]');
-  const plateTitleEl = document.querySelector<HTMLElement>('[data-rem-plate-title]');
-  const colophonImg = document.querySelector<HTMLImageElement>('[data-rem-colophon-img]');
-  const colophonPlateEl = document.querySelector<HTMLElement>('[data-rem-colophon-plate]');
-  const colophonTitleEl = document.querySelector<HTMLElement>('[data-rem-colophon-title]');
-  const densityBtn = document.getElementById('bookplate-density-toggle') as HTMLButtonElement | null;
-  const densityLabelEl = document.querySelector<HTMLElement>('[data-rem-density-label]');
-
-  const galleryLightbox = document.getElementById('rem-gallery-lightbox');
-  const galleryStage = document.getElementById('rem-gallery-stage');
-  const galleryImg = document.getElementById('rem-gallery-img') as HTMLImageElement | null;
-  const galleryVideo = document.getElementById('rem-gallery-video') as HTMLVideoElement | null;
-  const galleryPlateEl = document.querySelector<HTMLElement>('[data-gallery-plate]');
-  const galleryCreditEl = document.querySelector<HTMLElement>('[data-gallery-credit]');
-  const galleryTitleEl = document.querySelector<HTMLElement>('[data-gallery-title]');
-
-  const canvas = document.getElementById('rem-particle-canvas') as HTMLCanvasElement | null;
-
-  function readState() {
-    const rawStyle = root.dataset.remStyle;
-    const style: RemStyleMode =
-      rawStyle === 'frontispiece' || rawStyle === 'bookplate'
-        ? rawStyle
-        : config.defaults.style;
-
-    const rawDay = root.dataset.remDayScene;
-    const dayScene: RemDaySceneId = isValidDayScene(rawDay) ? rawDay : config.defaults.dayScene;
-
-    const rawNight = root.dataset.remNightScene;
-    const nightScene: RemNightSceneId = isValidNightScene(rawNight)
-      ? rawNight
-      : config.defaults.nightScene;
-
-    const rawMotion = root.dataset.remMotion;
-    const motion: RemMotionMode =
-      rawMotion === 'live' || rawMotion === 'still' ? rawMotion : config.defaults.motion;
-
-    const rawClarity = root.dataset.remClarity;
-    const clarity: RemClarityMode =
-      rawClarity === 'airy' || rawClarity === 'comfort' ? rawClarity : config.defaults.clarity;
-
-    const rawDensity = root.dataset.remDensity;
-    const density: RemDensityMode =
-      rawDensity === 'clear' || rawDensity === 'subtle' ? rawDensity : config.defaults.density;
-
-    const gallery: RemGalleryMode = root.dataset.remGallery === 'on' ? 'on' : 'off';
-    const isDark = root.classList.contains('dark');
-    const reduced = reducedMotionMq.matches;
-
-    const activeSceneId: RemSceneId = isDark ? nightScene : dayScene;
-    const activeScene = sceneMap.get(activeSceneId) ?? config.scenes[0];
-
-    const effectiveSceneId: RemSceneId =
-      style === 'frontispiece' && activeScene.bookplateOnly
-        ? config.defaults.fallbackDayFrontispiece
-        : activeSceneId;
-    const effectiveScene = sceneMap.get(effectiveSceneId) ?? activeScene;
-
-    return {
-      style,
-      dayScene,
-      nightScene,
-      activeSceneId,
-      activeScene,
-      effectiveSceneId,
-      effectiveScene,
-      motion,
-      clarity,
-      density,
-      gallery,
-      isDark,
-      reduced,
-    };
+  const win = window as RemRuntimeWindow;
+  if (!win.__remBackdropBooted) {
+    win.__remBackdropBooted = true;
+    win.__remSyncCount = 0;
+    initRemBackdrop();
   }
 
-  function setPopoverOpen(open: boolean) {
-    if (!controlPopover || !controlTrigger) return;
-    controlPopover.hidden = !open;
-    controlTrigger.setAttribute('aria-expanded', String(open));
-  }
+  function initRemBackdrop() {
+    const root = document.documentElement;
+    const { storageKeys, defaults, particles: particleCfg } = REM_THEME;
+    const sceneMap = new Map<RemSceneId, RemAlbumScene>(ALL_SCENES.map((s) => [s.id, s]));
+    const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const videoFailedScenes = new Set<string>();
 
-  function syncImg(img: HTMLImageElement | null, src: string, pos?: string, alt?: string) {
-    if (!img) return;
-    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
-    if (pos) img.style.objectPosition = pos;
-    if (typeof alt === 'string') img.alt = alt;
-  }
-
-  function syncDynamicVideo(
-    video: HTMLVideoElement | null,
-    active: boolean,
-    src: string,
-    poster: string,
-    pos?: string
-  ) {
-    if (!video) return;
-    video.muted = true;
-    video.defaultMuted = true;
-    video.loop = true;
-    video.playsInline = true;
-
-    if (active && src) {
-      if (pos) video.style.objectPosition = pos;
-      if (poster && video.getAttribute('poster') !== poster) {
-        video.setAttribute('poster', poster);
-      }
-      if (video.getAttribute('src') !== src) {
-        video.setAttribute('src', src);
-        video.load();
-      }
-      video.classList.add('is-active');
-      const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {});
-      }
-    } else {
-      video.classList.remove('is-active');
-      if (!video.paused) video.pause();
-    }
-  }
-
-  // =====================================================
-  // 开屏画境微光/花瓣粒子画布（仅在 frontispiece 非视频动态下运行）
-  // =====================================================
-  let rafId = 0;
-  let ctx: CanvasRenderingContext2D | null = null;
-  let width = 0;
-  let height = 0;
-  let particles: Particle[] = [];
-
-  function createParticle(randomY: boolean): Particle {
-    const roll = Math.random();
-    const kind: Particle['kind'] = roll < 0.28 ? 'petal' : roll < 0.52 ? 'star' : 'glow';
-    const r = kind === 'petal' ? 2.1 + Math.random() * 1.9 : 1.0 + Math.random() * 1.65;
-    return {
-      x: Math.random() * Math.max(width, 1),
-      y: randomY ? Math.random() * Math.max(height, 1) : -14 - Math.random() * 26,
-      r,
-      speedY: 0.15 + Math.random() * config.particles.maxSpeedY,
-      drift: (Math.random() - 0.45) * 0.24,
-      phase: Math.random() * Math.PI * 2,
-      phaseStep: 0.006 + Math.random() * 0.01,
-      alpha: 0.20 + Math.random() * 0.34,
-      rot: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 0.016,
-      kind,
-    };
-  }
-
-  function resizeCanvas() {
-    if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-    ctx = canvas.getContext('2d');
-    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const count = width < 768 ? config.particles.mobileCount : config.particles.desktopCount;
-    if (particles.length !== count) {
-      particles = Array.from({ length: count }, () => createParticle(true));
-    }
-  }
-
-  function shouldRunParticles(): boolean {
-    if (!config.particles.enabled || !canvas) return false;
-    if (document.hidden || reducedMotionMq.matches) return false;
-    const st = readState();
-    if (st.style !== 'frontispiece' || st.motion !== 'live') return false;
-    // 原生动态视频（圣堂飘瓣 / 冬夜飘雪）已自带自然动态，自动关闭 Canvas 避免叠加与冗余渲染
-    return !Boolean(st.effectiveScene.hasLiveVideo && st.effectiveScene.liveVideoSrc);
-  }
-
-  function stopParticles() {
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-    if (ctx) ctx.clearRect(0, 0, width, height);
-  }
-
-  function drawParticles() {
-    if (!shouldRunParticles() || !ctx) {
-      stopParticles();
-      return;
-    }
-
-    ctx.clearRect(0, 0, width, height);
-    const st = readState();
-    const tone = st.effectiveScene.particleTone;
-    const alphaScale = st.gallery === 'on' ? 1.08 : 0.86;
-
-    for (const p of particles) {
-      p.phase += p.phaseStep;
-      p.y += p.speedY;
-      p.x += p.drift + Math.sin(p.phase) * 0.24;
-      p.rot += p.rotSpeed;
-
-      if (p.y > height + 18) {
-        p.y = -14;
-        p.x = Math.random() * width;
-      } else if (p.x < -18) {
-        p.x = width + 14;
-      } else if (p.x > width + 18) {
-        p.x = -14;
-      }
-
-      const twinkle = 0.72 + 0.28 * Math.sin(p.phase * 1.8);
-      const a = Math.min(0.72, p.alpha * twinkle * alphaScale);
-
-      let rgb = '255, 255, 255';
-      if (tone === 'sakura') {
-        rgb = p.kind === 'petal' ? '235, 168, 184' : '245, 210, 220';
-      } else if (tone === 'petal') {
-        rgb = '242, 198, 206';
-      } else if (tone === 'frost') {
-        rgb = p.kind === 'star' ? '122, 184, 232' : '255, 244, 224';
-      } else if (tone === 'rose') {
-        rgb = p.kind === 'petal' ? '208, 182, 246' : p.kind === 'star' ? '232, 240, 255' : '192, 168, 238';
-      } else if (tone === 'moon') {
-        rgb = p.kind === 'star' ? '158, 208, 250' : '242, 230, 204';
-      } else {
-        rgb = '218, 234, 252';
-      }
-
-      if (p.kind === 'petal' && (tone === 'sakura' || tone === 'petal' || tone === 'rose')) {
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = `rgba(${rgb}, ${(a * 0.82).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.r * 1.32, p.r * 0.66, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      } else {
-        const glowR = p.r * 2.65;
-        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
-        grad.addColorStop(0, `rgba(${rgb}, ${a.toFixed(3)})`);
-        grad.addColorStop(0.45, `rgba(${rgb}, ${(a * 0.35).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${rgb}, 0)`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (p.kind === 'star') {
-          const arm = p.r * 1.72;
-          ctx.strokeStyle = `rgba(${rgb}, ${(a * 0.65).toFixed(3)})`;
-          ctx.lineWidth = 0.65;
-          ctx.beginPath();
-          ctx.moveTo(p.x - arm, p.y);
-          ctx.lineTo(p.x + arm, p.y);
-          ctx.moveTo(p.x, p.y - arm);
-          ctx.lineTo(p.x, p.y + arm);
-          ctx.stroke();
-        }
-      }
-    }
-
-    rafId = requestAnimationFrame(drawParticles);
-  }
-
-  function syncParticles() {
-    if (shouldRunParticles()) {
-      if (!ctx) resizeCanvas();
-      if (!rafId) rafId = requestAnimationFrame(drawParticles);
-    } else {
-      stopParticles();
-    }
-  }
-
-  let isSyncing = false;
-
-  function syncAll() {
-    if (isSyncing) return;
-    isSyncing = true;
-    try {
-      const st = readState();
-      const effScene = st.effectiveScene;
-      const bpScene = st.activeScene;
-      const canLive = st.motion === 'live' && !st.reduced && !document.hidden;
-      const effHasVideo = Boolean(effScene.hasLiveVideo && effScene.liveVideoSrc);
-      const bpHasVideo = Boolean(bpScene.hasLiveVideo && bpScene.liveVideoSrc);
-
-      const isFrontispiece = st.style === 'frontispiece';
-      const isBookplate = st.style === 'bookplate';
-      const liveNow = canLive && (isFrontispiece ? effHasVideo : bpHasVideo);
-
-      // 1. 同步根元素派生属性
-      if (root.dataset.remStyle !== st.style) root.dataset.remStyle = st.style;
-      if (root.dataset.remDayScene !== st.dayScene) root.dataset.remDayScene = st.dayScene;
-      if (root.dataset.remNightScene !== st.nightScene) root.dataset.remNightScene = st.nightScene;
-      if (root.dataset.remActiveScene !== st.activeSceneId) {
-        root.dataset.remActiveScene = st.activeSceneId;
-      }
-      if (root.dataset.remEffectiveScene !== st.effectiveSceneId) {
-        root.dataset.remEffectiveScene = st.effectiveSceneId;
-      }
-      if (root.dataset.remMotion !== st.motion) root.dataset.remMotion = st.motion;
-      if (root.dataset.remClarity !== st.clarity) root.dataset.remClarity = st.clarity;
-      if (root.dataset.remDensity !== st.density) root.dataset.remDensity = st.density;
-      if (root.dataset.remGallery !== st.gallery) root.dataset.remGallery = st.gallery;
-      if (root.dataset.remBookplateRender !== bpScene.bookplateStyle) {
-        root.dataset.remBookplateRender = bpScene.bookplateStyle;
-      }
-      const nextLiveAttr = liveNow ? 'true' : 'false';
-      if (root.dataset.remLiveActive !== nextLiveAttr) {
-        root.dataset.remLiveActive = nextLiveAttr;
-      }
-
-      // 2. 开屏画境全屏视频严格互斥调度
-      for (const video of fsVideos) {
-        video.muted = true;
-        video.defaultMuted = true;
-        video.playsInline = true;
-        const matchScene = video.dataset.videoScene === st.effectiveSceneId;
-        const matchAlbum = (video.dataset.videoAlbum === 'night') === st.isDark;
-        const shouldPlayFs = isFrontispiece && canLive && matchScene && matchAlbum;
-
-        if (shouldPlayFs) {
-          video.preload = 'auto';
-          if (video.readyState === 0) video.load();
-          const p = video.play();
-          if (p && typeof p.catch === 'function') p.catch(() => {});
-        } else {
-          if (!video.paused) video.pause();
-        }
-      }
-
-      // 3. 藏书票双位画幅（首页左栏插页 + 右下角伴读浮景）与卷末尾花
-      const bpLivePlaying = isBookplate && st.gallery === 'off' && canLive && bpHasVideo;
-      syncImg(cornerImg, bpScene.staticSrc, bpScene.cornerPos);
-      syncDynamicVideo(
-        cornerVideo,
-        bpLivePlaying && window.innerWidth >= 1024,
-        bpScene.liveVideoSrc,
-        bpScene.livePosterSrc,
-        bpScene.videoPos
-      );
-
-      syncImg(plateImg, bpScene.staticSrc, bpScene.platePos, bpScene.title);
-      syncDynamicVideo(
-        plateVideo,
-        bpLivePlaying,
-        bpScene.liveVideoSrc,
-        bpScene.livePosterSrc,
-        bpScene.videoPos
-      );
-      if (plateNoEl) plateNoEl.textContent = bpScene.plateNo;
-      if (plateTitleEl) plateTitleEl.textContent = bpScene.label;
-
-      syncImg(colophonImg, bpScene.staticSrc, bpScene.platePos);
-      if (colophonPlateEl) colophonPlateEl.textContent = bpScene.plateNo;
-      if (colophonTitleEl) colophonTitleEl.textContent = bpScene.title;
-
-      // 4. 开屏画窗与赏图 HUD 文案与显隐
-      const fsCaption =
-        st.motion === 'live' && !st.reduced ? effScene.liveCaption : effScene.caption;
-      for (const el of fsCaptionEls) {
-        el.textContent = fsCaption;
-      }
-      const inFsShowcase = isFrontispiece && st.gallery === 'on';
-      if (showcaseHud) showcaseHud.setAttribute('aria-hidden', String(!inFsShowcase));
-      if (showcaseDismiss) showcaseDismiss.tabIndex = inFsShowcase ? 0 : -1;
-
-      // 5. 藏书票全屏灯箱（bookplate 形态开赏图时启用）
-      const inLightbox = isBookplate && st.gallery === 'on';
-      if (galleryLightbox) {
-        const wasHidden = galleryLightbox.hidden;
-        galleryLightbox.hidden = !inLightbox;
-        if (inLightbox) {
-          if (wasHidden) document.body.style.overflow = 'hidden';
-          const galleryVideoActive = canLive && bpHasVideo;
-          syncImg(galleryImg, bpScene.staticSrc, 'center center', bpScene.title);
-          galleryStage?.classList.toggle('is-video-active', galleryVideoActive);
-          galleryImg?.classList.toggle('is-hidden', galleryVideoActive);
-          syncDynamicVideo(
-            galleryVideo,
-            galleryVideoActive,
-            bpScene.liveVideoSrc,
-            bpScene.livePosterSrc,
-            'center center'
-          );
-          if (galleryPlateEl) galleryPlateEl.textContent = bpScene.plateNo;
-          if (galleryCreditEl) {
-            galleryCreditEl.textContent =
-              galleryVideoActive ? `${bpScene.credit} · 动态循环` : bpScene.credit;
-          }
-          if (galleryTitleEl) galleryTitleEl.textContent = bpScene.title;
-        } else {
-          if (!wasHidden) document.body.style.overflow = '';
-          galleryStage?.classList.remove('is-video-active');
-          galleryImg?.classList.remove('is-hidden');
-          syncDynamicVideo(galleryVideo, false, '', '');
-        }
-      }
-
-      // 6. 顶栏触发器、弹出面板与落款按钮文案/激活态同步
-      if (navStatusLabel) {
-        navStatusLabel.textContent = isBookplate
-          ? `藏书 · ${bpScene.label}`
-          : `画境 · ${effScene.label}`;
-      }
-      if (popoverStatusEl) {
-        const activeLabel = isFrontispiece ? effScene.label : bpScene.label;
-        popoverStatusEl.textContent = liveNow ? `${activeLabel} · 动态中` : activeLabel;
-      }
-      if (densityLabelEl) {
-        densityLabelEl.textContent = st.density === 'clear' ? '清晰' : '淡雅';
-      }
-      if (densityBtn) {
-        densityBtn.setAttribute('aria-pressed', String(st.density === 'clear'));
-        densityBtn.title =
-          st.density === 'clear' ? '当前：清晰（点击切至淡雅）' : '当前：淡雅（点击切至清晰）';
-      }
-
-      const activeSceneForBtns = isFrontispiece ? st.effectiveSceneId : st.activeSceneId;
-      document.querySelectorAll<HTMLButtonElement>('[data-rem-set-style]').forEach((btn) => {
-        const active = btn.dataset.remSetStyle === st.style;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
-      document.querySelectorAll<HTMLButtonElement>('[data-rem-set-scene]').forEach((btn) => {
-        const active = btn.dataset.remSetScene === activeSceneForBtns;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
-      document.querySelectorAll<HTMLButtonElement>('[data-rem-set-motion]').forEach((btn) => {
-        const active = btn.dataset.remSetMotion === st.motion;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
-      document.querySelectorAll<HTMLButtonElement>('[data-rem-set-clarity]').forEach((btn) => {
-        const active = btn.dataset.remSetClarity === st.clarity;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
-      document.querySelectorAll<HTMLButtonElement>('[data-rem-set-density]').forEach((btn) => {
-        const active = btn.dataset.remSetDensity === st.density;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
-
-      syncParticles();
-    } finally {
-      isSyncing = false;
-    }
-  }
-
-  function setStyle(next: RemStyleMode) {
-    root.dataset.remStyle = next;
-    try {
-      localStorage.setItem(config.storageKeys.style, next);
-    } catch {}
-    syncAll();
-  }
-
-  function setScene(next: RemSceneId) {
-    const target = sceneMap.get(next);
-    if (!target) return;
-
-    if (target.album === 'night') {
-      root.dataset.remNightScene = next;
-      try {
-        localStorage.setItem(config.storageKeys.nightScene, next);
-      } catch {}
-    } else {
-      root.dataset.remDayScene = next;
-      try {
-        localStorage.setItem(config.storageKeys.dayScene, next);
-      } catch {}
-    }
-
-    // 仅在昼间非赏图态下，若在开屏画境选中了藏书票独享「官图」，自动切至藏书票形态
-    const st = readState();
-    if (st.gallery === 'off' && !st.isDark && st.style === 'frontispiece' && target.bookplateOnly) {
-      root.dataset.remStyle = 'bookplate';
-      try {
-        localStorage.setItem(config.storageKeys.style, 'bookplate');
-      } catch {}
-    }
-    syncAll();
-  }
-
-  function shuffleScene() {
-    const st = readState();
-    const album = st.isDark ? 'night' : 'day';
-    const currentId = st.style === 'frontispiece' ? st.effectiveSceneId : st.activeSceneId;
-    const pool = config.scenes.filter((s) => {
-      if (s.album !== album) return false;
-      if (st.style === 'frontispiece' && s.bookplateOnly) return false;
-      return s.id !== currentId;
-    });
-    if (pool.length === 0) return;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    setScene(pick.id);
-  }
-
-  function setMotion(next: RemMotionMode) {
-    root.dataset.remMotion = next;
-    try {
-      localStorage.setItem(config.storageKeys.motion, next);
-    } catch {}
-    syncAll();
-  }
-
-  function setClarity(next: RemClarityMode) {
-    root.dataset.remClarity = next;
-    try {
-      localStorage.setItem(config.storageKeys.clarity, next);
-    } catch {}
-    syncAll();
-  }
-
-  function setDensity(next: RemDensityMode) {
-    root.dataset.remDensity = next;
-    try {
-      localStorage.setItem(config.storageKeys.density, next);
-    } catch {}
-    syncAll();
-  }
-
-  function setGallery(next: RemGalleryMode) {
-    if (next === 'on') {
-      setPopoverOpen(false);
-    }
-    root.dataset.remGallery = next;
-    syncAll();
-  }
-
-  function toggleTheme() {
-    const nextDark = !root.classList.contains('dark');
-    root.classList.toggle('dark', nextDark);
-    try {
-      localStorage.setItem('theme', nextDark ? 'dark' : 'light');
-    } catch {}
-    syncAll();
-  }
-
-  // 事件绑定
-  controlTrigger?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    setPopoverOpen(Boolean(controlPopover?.hidden));
-  });
-
-  document.addEventListener('click', (e) => {
-    if (!controlPopover || controlPopover.hidden) return;
-    if (controlRoot && e.target instanceof Node && !controlRoot.contains(e.target)) {
-      setPopoverOpen(false);
-    }
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-rem-set-style]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const val = btn.dataset.remSetStyle;
-      if (val === 'frontispiece' || val === 'bookplate') setStyle(val);
-    });
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-rem-set-scene]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const val = btn.dataset.remSetScene as RemSceneId | undefined;
-      if (val && sceneMap.has(val)) setScene(val);
-    });
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-rem-shuffle-scene]').forEach((btn) => {
-    btn.addEventListener('click', () => shuffleScene());
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-rem-set-motion]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const val = btn.dataset.remSetMotion;
-      if (val === 'live' || val === 'still') setMotion(val);
-    });
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-rem-set-clarity]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const val = btn.dataset.remSetClarity;
-      if (val === 'airy' || val === 'comfort') setClarity(val);
-    });
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-rem-set-density]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const val = btn.dataset.remSetDensity;
-      if (val === 'clear' || val === 'subtle') setDensity(val);
-    });
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-rem-toggle-density]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setDensity(readState().density === 'clear' ? 'subtle' : 'clear');
-    });
-  });
-
-  document.querySelectorAll<HTMLElement>('[data-rem-open-gallery]').forEach((el) => {
-    el.addEventListener('click', () => setGallery('on'));
-  });
-
-  document.querySelectorAll<HTMLElement>('[data-rem-close-gallery]').forEach((el) => {
-    el.addEventListener('click', () => setGallery('off'));
-  });
-
-  showcaseDismiss?.addEventListener('click', () => setGallery('off'));
-
-  document.querySelectorAll<HTMLElement>('[data-rem-toggle-theme]').forEach((el) => {
-    el.addEventListener('click', toggleTheme);
-  });
-
-  // 搜索打开时收起面板并退出全屏赏图
-  document.querySelectorAll('[data-open-search]').forEach((el) => {
-    el.addEventListener('click', () => {
-      setPopoverOpen(false);
-      if (readState().gallery === 'on') setGallery('off');
-    });
-  });
-
-  // Esc 优先级分层：SearchModal / 文章灯箱优先，其次控制面板，最后全屏赏图
-  window.addEventListener('keydown', (e) => {
-    const target = e.target as HTMLElement | null;
-    const isTyping = Boolean(
-      target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-    );
-
-    if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !isTyping)) {
-      setPopoverOpen(false);
-      if (readState().gallery === 'on') setGallery('off');
-      return;
-    }
-
-    if (e.key !== 'Escape') return;
-    const searchModal = document.getElementById('search-modal');
-    const proseLightbox = document.getElementById('image-lightbox');
-    if (searchModal && !searchModal.classList.contains('hidden')) return;
-    if (proseLightbox && proseLightbox.classList.contains('open')) return;
-
-    if (controlPopover && !controlPopover.hidden) {
-      e.preventDefault();
-      setPopoverOpen(false);
-      return;
-    }
-    if (readState().gallery === 'on') {
-      e.preventDefault();
-      setGallery('off');
-    }
-  });
-
-  const observer = new MutationObserver(() => syncAll());
-  observer.observe(root, {
-    attributes: true,
-    attributeFilter: [
-      'class',
+    const REM_PERSISTED_HTML_ATTRS = [
       'data-rem-style',
       'data-rem-day-scene',
       'data-rem-night-scene',
+      'data-rem-active-scene',
+      'data-rem-effective-scene',
       'data-rem-motion',
       'data-rem-clarity',
       'data-rem-density',
-      'data-rem-gallery',
-    ],
-  });
+      'data-rem-bookplate-render',
+      'data-rem-live-active',
+    ] as const;
 
-  let resizeTimer: number | undefined;
-  window.addEventListener(
-    'resize',
-    () => {
-      if (config.particles.enabled) resizeCanvas();
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(syncAll, 140);
-    },
-    { passive: true }
-  );
+    function isSaveDataEnabled(): boolean {
+      const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+      return Boolean(nav.connection && nav.connection.saveData);
+    }
 
-  document.addEventListener('visibilitychange', () => syncAll());
+    function isValidDayScene(id: string | undefined | null): id is RemDaySceneId {
+      if (!id) return false;
+      const hit = sceneMap.get(id as RemSceneId);
+      return Boolean(hit && hit.album === 'day');
+    }
 
-  if (typeof reducedMotionMq.addEventListener === 'function') {
-    reducedMotionMq.addEventListener('change', () => syncAll());
-  }
+    function isValidNightScene(id: string | undefined | null): id is RemNightSceneId {
+      if (!id) return false;
+      const hit = sceneMap.get(id as RemSceneId);
+      return Boolean(hit && hit.album === 'night');
+    }
 
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'theme') {
-      root.classList.toggle('dark', e.newValue === 'dark');
-      syncAll();
-    } else if (e.key === config.storageKeys.style) {
-      if (e.newValue === 'frontispiece' || e.newValue === 'bookplate') {
-        root.dataset.remStyle = e.newValue;
+    // 动态 DOM 句柄（随页面切换刷新，持久化元素保持同一实例）
+    let controlRoot: HTMLElement | null = null;
+    let controlTrigger: HTMLButtonElement | null = null;
+    let controlPopover: HTMLElement | null = null;
+    let navStatusLabel: HTMLElement | null = null;
+    let popoverStatusEl: HTMLElement | null = null;
+
+    let fsScenes: HTMLElement[] = [];
+    let fsVideos: HTMLVideoElement[] = [];
+    let fsCaptionEls: HTMLElement[] = [];
+    let showcaseDismiss: HTMLButtonElement | null = null;
+    let showcaseHud: HTMLElement | null = null;
+
+    let cornerImg: HTMLImageElement | null = null;
+    let cornerVideo: HTMLVideoElement | null = null;
+    let plateImg: HTMLImageElement | null = null;
+    let plateVideo: HTMLVideoElement | null = null;
+    let plateNoEl: HTMLElement | null = null;
+    let plateTitleEl: HTMLElement | null = null;
+    let colophonImg: HTMLImageElement | null = null;
+    let colophonPlateEl: HTMLElement | null = null;
+    let colophonTitleEl: HTMLElement | null = null;
+    let densityBtn: HTMLButtonElement | null = null;
+    let densityLabelEl: HTMLElement | null = null;
+
+    let galleryLightbox: HTMLElement | null = null;
+    let galleryStage: HTMLElement | null = null;
+    let galleryImg: HTMLImageElement | null = null;
+    let galleryVideo: HTMLVideoElement | null = null;
+    let galleryPlateEl: HTMLElement | null = null;
+    let galleryCreditEl: HTMLElement | null = null;
+    let galleryTitleEl: HTMLElement | null = null;
+
+    let styleBtns: HTMLButtonElement[] = [];
+    let sceneBtns: HTMLButtonElement[] = [];
+    let motionBtns: HTMLButtonElement[] = [];
+    let clarityBtns: HTMLButtonElement[] = [];
+    let densityBtns: HTMLButtonElement[] = [];
+
+    let canvas: HTMLCanvasElement | null = null;
+    let swapResumeUntil = 0;
+
+    function bindVideoGuards(video: HTMLVideoElement) {
+      if (video.dataset.remVideoBound === '1') return;
+      video.dataset.remVideoBound = '1';
+
+      video.addEventListener('pause', () => {
+        if (
+          performance.now() < swapResumeUntil &&
+          video.dataset.remShouldPlay === 'true' &&
+          !document.hidden
+        ) {
+          const p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      });
+
+      video.addEventListener('error', () => {
+        const sid = video.dataset.videoScene;
+        if (!sid) return;
+        videoFailedScenes.add(sid);
+        const sceneEl = video.closest<HTMLElement>('.backdrop-scene');
+        const fallbackImg = sceneEl?.querySelector<HTMLImageElement>('img.backdrop-media--static');
+        if (fallbackImg) {
+          ensureStaticImgLoaded(sceneEl, true);
+          fallbackImg.style.opacity = '1';
+        }
+        syncAll(true);
+      });
+
+      video.addEventListener('playing', () => {
+        const sid = video.dataset.videoScene;
+        if (sid) videoFailedScenes.delete(sid);
+        const sceneEl = video.closest<HTMLElement>('.backdrop-scene');
+        const fallbackImg = sceneEl?.querySelector<HTMLImageElement>('img.backdrop-media--static');
+        if (fallbackImg && fallbackImg.style.opacity === '1') {
+          fallbackImg.style.opacity = '';
+        }
+      });
+    }
+
+    function refreshDomHandles() {
+      controlRoot = document.getElementById('rem-control-root');
+      controlTrigger = document.getElementById('rem-control-trigger') as HTMLButtonElement | null;
+      controlPopover = document.getElementById('rem-control-popover');
+      navStatusLabel = document.querySelector<HTMLElement>('[data-rem-nav-status]');
+      popoverStatusEl = document.querySelector<HTMLElement>('[data-rem-popover-status]');
+
+      fsScenes = Array.from(document.querySelectorAll<HTMLElement>('.backdrop-scene[data-fs-scene-id]'));
+      fsVideos = Array.from(document.querySelectorAll<HTMLVideoElement>('[data-fs-video]'));
+      for (const v of fsVideos) bindVideoGuards(v);
+
+      fsCaptionEls = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-rem-fs-caption], [data-frontispiece-caption]')
+      );
+      showcaseDismiss = document.getElementById('rem-showcase-dismiss') as HTMLButtonElement | null;
+      showcaseHud = document.getElementById('rem-showcase-hud');
+
+      cornerImg = document.querySelector<HTMLImageElement>('[data-rem-corner-img]');
+      cornerVideo = document.querySelector<HTMLVideoElement>('[data-rem-corner-video]');
+      if (cornerVideo) bindVideoGuards(cornerVideo);
+
+      plateImg = document.querySelector<HTMLImageElement>('[data-rem-plate-img]');
+      plateVideo = document.querySelector<HTMLVideoElement>('[data-rem-plate-video]');
+      plateNoEl = document.querySelector<HTMLElement>('[data-rem-plate-no]');
+      plateTitleEl = document.querySelector<HTMLElement>('[data-rem-plate-title]');
+      colophonImg = document.querySelector<HTMLImageElement>('[data-rem-colophon-img]');
+      colophonPlateEl = document.querySelector<HTMLElement>('[data-rem-colophon-plate]');
+      colophonTitleEl = document.querySelector<HTMLElement>('[data-rem-colophon-title]');
+      densityBtn = document.getElementById('bookplate-density-toggle') as HTMLButtonElement | null;
+      densityLabelEl = document.querySelector<HTMLElement>('[data-rem-density-label]');
+
+      galleryLightbox = document.getElementById('rem-gallery-lightbox');
+      galleryStage = document.getElementById('rem-gallery-stage');
+      galleryImg = document.getElementById('rem-gallery-img') as HTMLImageElement | null;
+      galleryVideo = document.getElementById('rem-gallery-video') as HTMLVideoElement | null;
+      galleryPlateEl = document.querySelector<HTMLElement>('[data-gallery-plate]');
+      galleryCreditEl = document.querySelector<HTMLElement>('[data-gallery-credit]');
+      galleryTitleEl = document.querySelector<HTMLElement>('[data-gallery-title]');
+
+      styleBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-rem-set-style]'));
+      sceneBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-rem-set-scene]'));
+      motionBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-rem-set-motion]'));
+      clarityBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-rem-set-clarity]'));
+      densityBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-rem-set-density]'));
+
+      canvas = document.getElementById('rem-particle-canvas') as HTMLCanvasElement | null;
+    }
+
+    function readState() {
+      const rawStyle = root.dataset.remStyle;
+      const style: RemStyleMode =
+        rawStyle === 'frontispiece' || rawStyle === 'bookplate' ? rawStyle : defaults.style;
+
+      const rawDay = root.dataset.remDayScene;
+      const dayScene: RemDaySceneId = isValidDayScene(rawDay) ? rawDay : defaults.dayScene;
+
+      const rawNight = root.dataset.remNightScene;
+      const nightScene: RemNightSceneId = isValidNightScene(rawNight) ? rawNight : defaults.nightScene;
+
+      const rawMotion = root.dataset.remMotion;
+      const motion: RemMotionMode =
+        rawMotion === 'live' || rawMotion === 'still'
+          ? rawMotion
+          : isSaveDataEnabled()
+            ? 'still'
+            : defaults.motion;
+
+      const rawClarity = root.dataset.remClarity;
+      const clarity: RemClarityMode =
+        rawClarity === 'airy' || rawClarity === 'comfort' ? rawClarity : defaults.clarity;
+
+      const rawDensity = root.dataset.remDensity;
+      const density: RemDensityMode =
+        rawDensity === 'clear' || rawDensity === 'subtle' ? rawDensity : defaults.density;
+
+      const gallery: RemGalleryMode = root.dataset.remGallery === 'on' ? 'on' : 'off';
+      const isDark = root.classList.contains('dark');
+      const reduced = reducedMotionMq.matches;
+
+      const activeSceneId: RemSceneId = isDark ? nightScene : dayScene;
+      const activeScene = sceneMap.get(activeSceneId) ?? ALL_SCENES[0];
+
+      const effectiveSceneId: RemSceneId =
+        style === 'frontispiece' && activeScene.bookplateOnly
+          ? defaults.fallbackDayFrontispiece
+          : activeSceneId;
+      const effectiveScene = sceneMap.get(effectiveSceneId) ?? activeScene;
+
+      return {
+        style,
+        dayScene,
+        nightScene,
+        activeSceneId,
+        activeScene,
+        effectiveSceneId,
+        effectiveScene,
+        motion,
+        clarity,
+        density,
+        gallery,
+        isDark,
+        reduced,
+      };
+    }
+
+    function setPopoverOpen(open: boolean) {
+      if (!controlPopover || !controlTrigger) return;
+      controlPopover.hidden = !open;
+      controlTrigger.setAttribute('aria-expanded', String(open));
+    }
+
+    function ensureStaticImgLoaded(sceneEl: HTMLElement | null, highPriority: boolean) {
+      if (!sceneEl) return;
+      const img = sceneEl.querySelector<HTMLImageElement>('img.backdrop-media--static');
+      if (!img) return;
+      const targetSrc = img.dataset.src;
+      if (targetSrc && img.getAttribute('src') !== targetSrc) {
+        if (highPriority) img.fetchPriority = 'high';
+        img.setAttribute('src', targetSrc);
+      }
+    }
+
+    function syncImg(img: HTMLImageElement | null, src: string, pos?: string, alt?: string) {
+      if (!img || !src) return;
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      if (pos && img.style.objectPosition !== pos) img.style.objectPosition = pos;
+      if (typeof alt === 'string' && img.alt !== alt) img.alt = alt;
+    }
+
+    function syncDynamicVideo(
+      video: HTMLVideoElement | null,
+      active: boolean,
+      src: string,
+      poster: string,
+      pos?: string
+    ) {
+      if (!video) return;
+      video.muted = true;
+      video.defaultMuted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.dataset.remShouldPlay = active && Boolean(src) ? 'true' : 'false';
+
+      if (active && src) {
+        if (pos && video.style.objectPosition !== pos) video.style.objectPosition = pos;
+        if (poster && video.getAttribute('poster') !== poster) {
+          video.setAttribute('poster', poster);
+        }
+        if (video.getAttribute('src') !== src) {
+          video.setAttribute('src', src);
+          video.load();
+        }
+        video.classList.add('is-active');
+        if (video.paused) {
+          const playPromise = video.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {});
+          }
+        }
       } else {
-        root.dataset.remStyle = config.defaults.style;
-        if (e.newValue !== null) {
-          try {
-            localStorage.setItem(config.storageKeys.style, config.defaults.style);
-          } catch {}
+        video.classList.remove('is-active');
+        if (!video.paused) video.pause();
+      }
+    }
+
+    function setBtnState(btn: HTMLButtonElement, active: boolean) {
+      btn.classList.toggle('is-active', active);
+      const val = String(active);
+      if (btn.getAttribute('aria-pressed') !== val) btn.setAttribute('aria-pressed', val);
+    }
+
+    // =====================================================
+    // 开屏画境微光/花瓣粒子画布（dpr=1 + 闲置 0x0 释放显存 + 离屏 Sprite）
+    // =====================================================
+    let rafId = 0;
+    let ctx: CanvasRenderingContext2D | null = null;
+    let width = 0;
+    let height = 0;
+    let particles: Particle[] = [];
+    let cachedShouldRunParticles = false;
+    let cachedAlphaScale = 0.86;
+    let cachedSprites: ToneSprites | null = null;
+    const spriteCache = new Map<ParticleTone, ToneSprites>();
+
+    function makeGlowSprite(rgb: string): HTMLCanvasElement {
+      const c = document.createElement('canvas');
+      c.width = 32;
+      c.height = 32;
+      const g = c.getContext('2d');
+      if (g) {
+        const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+        grad.addColorStop(0, `rgba(${rgb}, 1)`);
+        grad.addColorStop(0.45, `rgba(${rgb}, 0.35)`);
+        grad.addColorStop(1, `rgba(${rgb}, 0)`);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 32, 32);
+      }
+      return c;
+    }
+
+    function makeStarSprite(rgb: string): HTMLCanvasElement {
+      const c = makeGlowSprite(rgb);
+      const g = c.getContext('2d');
+      if (g) {
+        g.strokeStyle = `rgba(${rgb}, 0.72)`;
+        g.lineWidth = 1.25;
+        g.beginPath();
+        g.moveTo(5.5, 16);
+        g.lineTo(26.5, 16);
+        g.moveTo(16, 5.5);
+        g.lineTo(16, 26.5);
+        g.stroke();
+      }
+      return c;
+    }
+
+    function makePetalSprite(rgb: string): HTMLCanvasElement {
+      const c = document.createElement('canvas');
+      c.width = 24;
+      c.height = 24;
+      const g = c.getContext('2d');
+      if (g) {
+        g.fillStyle = `rgba(${rgb}, 0.86)`;
+        g.beginPath();
+        g.ellipse(12, 12, 9.5, 4.8, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      return c;
+    }
+
+    function getToneSprites(tone: ParticleTone): ToneSprites {
+      const cached = spriteCache.get(tone);
+      if (cached) return cached;
+
+      let sprites: ToneSprites;
+      if (tone === 'sakura') {
+        sprites = {
+          glow: makeGlowSprite('245, 210, 220'),
+          star: makeStarSprite('245, 210, 220'),
+          petal: makePetalSprite('235, 168, 184'),
+        };
+      } else if (tone === 'petal') {
+        sprites = {
+          glow: makeGlowSprite('242, 198, 206'),
+          star: makeStarSprite('242, 198, 206'),
+          petal: makePetalSprite('242, 198, 206'),
+        };
+      } else if (tone === 'frost') {
+        sprites = {
+          glow: makeGlowSprite('255, 244, 224'),
+          star: makeStarSprite('122, 184, 232'),
+          petal: null,
+        };
+      } else if (tone === 'rose') {
+        sprites = {
+          glow: makeGlowSprite('192, 168, 238'),
+          star: makeStarSprite('232, 240, 255'),
+          petal: makePetalSprite('208, 182, 246'),
+        };
+      } else if (tone === 'moon') {
+        sprites = {
+          glow: makeGlowSprite('242, 230, 204'),
+          star: makeStarSprite('158, 208, 250'),
+          petal: null,
+        };
+      } else {
+        sprites = {
+          glow: makeGlowSprite('218, 234, 252'),
+          star: makeStarSprite('218, 234, 252'),
+          petal: null,
+        };
+      }
+      spriteCache.set(tone, sprites);
+      return sprites;
+    }
+
+    function createParticle(randomY: boolean): Particle {
+      const roll = Math.random();
+      const kind: Particle['kind'] = roll < 0.28 ? 'petal' : roll < 0.52 ? 'star' : 'glow';
+      const r = kind === 'petal' ? 2.1 + Math.random() * 1.9 : 1.0 + Math.random() * 1.65;
+      return {
+        x: Math.random() * Math.max(width, 1),
+        y: randomY ? Math.random() * Math.max(height, 1) : -14 - Math.random() * 26,
+        r,
+        speedY: 0.15 + Math.random() * particleCfg.maxSpeedY,
+        drift: (Math.random() - 0.45) * 0.24,
+        phase: Math.random() * Math.PI * 2,
+        phaseStep: 0.006 + Math.random() * 0.01,
+        alpha: 0.2 + Math.random() * 0.34,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.016,
+        kind,
+      };
+    }
+
+    function resizeCanvas() {
+      if (!canvas) return;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      if (width <= 0 || height <= 0) return;
+
+      // 柔焦光斑固定 dpr = 1，像素填充量减少 75%，避免高分屏吃满 GPU
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx = canvas.getContext('2d');
+
+      const count = width < 768 ? particleCfg.mobileCount : particleCfg.desktopCount;
+      if (particles.length !== count) {
+        particles = Array.from({ length: count }, () => createParticle(true));
+      }
+    }
+
+    function releaseCanvas() {
+      if (!canvas) return;
+      if (canvas.width !== 0) canvas.width = 0;
+      if (canvas.height !== 0) canvas.height = 0;
+      if (canvas.style.width !== '0px') canvas.style.width = '0px';
+      if (canvas.style.height !== '0px') canvas.style.height = '0px';
+      ctx = null;
+      width = 0;
+      height = 0;
+    }
+
+    function stopParticles() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      releaseCanvas();
+    }
+
+    function drawParticles() {
+      if (!cachedShouldRunParticles || !ctx || !cachedSprites) {
+        stopParticles();
+        return;
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      const sprites = cachedSprites;
+      const alphaScale = cachedAlphaScale;
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.phase += p.phaseStep;
+        p.y += p.speedY;
+        p.x += p.drift + Math.sin(p.phase) * 0.24;
+        p.rot += p.rotSpeed;
+
+        if (p.y > height + 18) {
+          p.y = -14;
+          p.x = Math.random() * width;
+        } else if (p.x < -18) {
+          p.x = width + 14;
+        } else if (p.x > width + 18) {
+          p.x = -14;
+        }
+
+        const twinkle = 0.72 + 0.28 * Math.sin(p.phase * 1.8);
+        const a = Math.min(0.72, p.alpha * twinkle * alphaScale);
+        ctx.globalAlpha = a;
+
+        if (p.kind === 'petal' && sprites.petal) {
+          const sz = p.r * 3.35;
+          const half = sz * 0.5;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.drawImage(sprites.petal, -half, -half, sz, sz);
+          ctx.restore();
+        } else {
+          const sprite = p.kind === 'star' ? sprites.star : sprites.glow;
+          const sz = p.r * 5.3;
+          const half = sz * 0.5;
+          ctx.drawImage(sprite, p.x - half, p.y - half, sz, sz);
         }
       }
-      syncAll();
-    } else if (e.key === config.storageKeys.dayScene && isValidDayScene(e.newValue)) {
-      root.dataset.remDayScene = e.newValue;
-      syncAll();
-    } else if (e.key === config.storageKeys.nightScene && isValidNightScene(e.newValue)) {
-      root.dataset.remNightScene = e.newValue;
-      syncAll();
-    } else if (e.key === config.storageKeys.motion && (e.newValue === 'live' || e.newValue === 'still')) {
-      root.dataset.remMotion = e.newValue;
-      syncAll();
-    } else if (e.key === config.storageKeys.clarity && (e.newValue === 'airy' || e.newValue === 'comfort')) {
-      root.dataset.remClarity = e.newValue;
-      syncAll();
-    } else if (e.key === config.storageKeys.density && (e.newValue === 'clear' || e.newValue === 'subtle')) {
-      root.dataset.remDensity = e.newValue;
-      syncAll();
-    }
-  });
 
-  // 初始化时兜底清理可能残留的旧缓存值（如 'pure' 或非法画作 ID）
-  try {
-    const savedStyle = localStorage.getItem(config.storageKeys.style);
-    if (savedStyle !== null && savedStyle !== 'frontispiece' && savedStyle !== 'bookplate') {
-      root.dataset.remStyle = config.defaults.style;
-      localStorage.setItem(config.storageKeys.style, config.defaults.style);
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(drawParticles);
     }
-    const savedDay = localStorage.getItem(config.storageKeys.dayScene);
-    if (savedDay !== null && !isValidDayScene(savedDay)) {
-      root.dataset.remDayScene = config.defaults.dayScene;
-      localStorage.setItem(config.storageKeys.dayScene, config.defaults.dayScene);
-    }
-    const savedNight = localStorage.getItem(config.storageKeys.nightScene);
-    if (savedNight !== null && !isValidNightScene(savedNight)) {
-      root.dataset.remNightScene = config.defaults.nightScene;
-      localStorage.setItem(config.storageKeys.nightScene, config.defaults.nightScene);
-    }
-    const savedClarity = localStorage.getItem(config.storageKeys.clarity);
-    if (savedClarity !== null && savedClarity !== 'airy' && savedClarity !== 'comfort') {
-      root.dataset.remClarity = config.defaults.clarity;
-      localStorage.setItem(config.storageKeys.clarity, config.defaults.clarity);
-    }
-  } catch {}
 
-  if (config.particles.enabled) resizeCanvas();
-  syncAll();
+    function startParticles() {
+      if (!canvas) return;
+      if (!ctx || canvas.width === 0 || canvas.height === 0) {
+        resizeCanvas();
+      }
+      if (ctx && !rafId) {
+        rafId = requestAnimationFrame(drawParticles);
+      }
+    }
+
+    // =====================================================
+    // 核心状态同步（快照去重 + takeRecords 杜绝 MutationObserver 双跑）
+    // =====================================================
+    let isSyncing = false;
+    let lastSnapshot = '';
+
+    const observer = new MutationObserver(() => {
+      if (isSyncing) return;
+      syncAll();
+    });
+
+    function syncAll(force = false) {
+      if (isSyncing) return;
+
+      const st = readState();
+      const isDesktop = window.innerWidth >= 1024;
+      const snapshot = [
+        st.isDark ? '1' : '0',
+        st.style,
+        st.dayScene,
+        st.nightScene,
+        st.motion,
+        st.clarity,
+        st.density,
+        st.gallery,
+        st.reduced ? '1' : '0',
+        document.hidden ? '1' : '0',
+        isDesktop ? '1' : '0',
+        root.dataset.pageType || '',
+        videoFailedScenes.size,
+      ].join('|');
+
+      if (!force && snapshot === lastSnapshot) return;
+
+      isSyncing = true;
+      win.__remSyncCount = (win.__remSyncCount ?? 0) + 1;
+
+      try {
+        const effScene = st.effectiveScene;
+        const bpScene = st.activeScene;
+        const canLive = st.motion === 'live' && !st.reduced && !document.hidden;
+        const effHasVideo = Boolean(
+          effScene.hasLiveVideo && effScene.liveVideoSrc && !videoFailedScenes.has(effScene.id)
+        );
+        const bpHasVideo = Boolean(bpScene.hasLiveVideo && bpScene.liveVideoSrc);
+
+        const isFrontispiece = st.style === 'frontispiece';
+        const isBookplate = st.style === 'bookplate';
+        const liveNow = canLive && (isFrontispiece ? effHasVideo : bpHasVideo);
+
+        // 1. 同步根元素派生属性
+        if (root.dataset.remStyle !== st.style) root.dataset.remStyle = st.style;
+        if (root.dataset.remDayScene !== st.dayScene) root.dataset.remDayScene = st.dayScene;
+        if (root.dataset.remNightScene !== st.nightScene) root.dataset.remNightScene = st.nightScene;
+        if (root.dataset.remActiveScene !== st.activeSceneId) {
+          root.dataset.remActiveScene = st.activeSceneId;
+        }
+        if (root.dataset.remEffectiveScene !== st.effectiveSceneId) {
+          root.dataset.remEffectiveScene = st.effectiveSceneId;
+        }
+        if (root.dataset.remMotion !== st.motion) root.dataset.remMotion = st.motion;
+        if (root.dataset.remClarity !== st.clarity) root.dataset.remClarity = st.clarity;
+        if (root.dataset.remDensity !== st.density) root.dataset.remDensity = st.density;
+        if (root.dataset.remGallery !== st.gallery) root.dataset.remGallery = st.gallery;
+        if (root.dataset.remBookplateRender !== bpScene.bookplateStyle) {
+          root.dataset.remBookplateRender = bpScene.bookplateStyle;
+        }
+        const nextLiveAttr = liveNow ? 'true' : 'false';
+        if (root.dataset.remLiveActive !== nextLiveAttr) {
+          root.dataset.remLiveActive = nextLiveAttr;
+        }
+
+        // 2. 开屏画境激活态标记、按需静态图赋值与全屏视频严格互斥调度
+        const activeAlbumKey = st.isDark ? 'night' : 'day';
+        for (const sceneEl of fsScenes) {
+          const isMatch =
+            isFrontispiece &&
+            sceneEl.dataset.fsAlbum === activeAlbumKey &&
+            sceneEl.dataset.fsSceneId === st.effectiveSceneId;
+          sceneEl.classList.toggle('is-active', isMatch);
+          // 仅在真正需要展示该静态图时按需赋值 src（视频播放中绝不预拉隐藏静图）
+          if (isMatch && !(canLive && effHasVideo)) {
+            ensureStaticImgLoaded(sceneEl, true);
+          }
+        }
+
+        for (const video of fsVideos) {
+          video.muted = true;
+          video.defaultMuted = true;
+          video.playsInline = true;
+          const vScene = video.dataset.videoScene || '';
+          const matchScene = vScene === st.effectiveSceneId;
+          const matchAlbum = (video.dataset.videoAlbum === 'night') === st.isDark;
+          const shouldPlayFs =
+            isFrontispiece && canLive && matchScene && matchAlbum && !videoFailedScenes.has(vScene);
+          video.dataset.remShouldPlay = shouldPlayFs ? 'true' : 'false';
+
+          if (shouldPlayFs) {
+            const poster = video.dataset.poster;
+            if (poster && video.getAttribute('poster') !== poster) {
+              video.setAttribute('poster', poster);
+            }
+            const src = video.dataset.src;
+            if (src && video.getAttribute('src') !== src) {
+              video.preload = 'auto';
+              video.setAttribute('src', src);
+              video.load();
+            }
+            if (video.paused) {
+              const p = video.play();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            }
+          } else {
+            if (!video.paused) video.pause();
+          }
+        }
+
+        // 3. 藏书票双位画幅与卷末尾花（仅在 bookplate 形态按视口按需赋值 src，frontispiece 零提前下载）
+        const bpLivePlaying = isBookplate && st.gallery === 'off' && canLive && bpHasVideo;
+        const bpVideoSrc = bpScene.liveVideoSrc || '';
+        const bpPosterSrc = bpScene.livePosterSrc || bpScene.staticSrc;
+        const bpVideoPos = bpScene.videoPos || bpScene.cornerPos;
+
+        if (isBookplate) {
+          if (isDesktop) {
+            syncImg(cornerImg, bpScene.staticSrc, bpScene.cornerPos);
+          }
+          syncImg(plateImg, bpScene.staticSrc, bpScene.platePos, bpScene.title);
+          if (!isDesktop) {
+            syncImg(colophonImg, bpScene.staticSrc, bpScene.platePos);
+          }
+        }
+        syncDynamicVideo(cornerVideo, bpLivePlaying && isDesktop, bpVideoSrc, bpPosterSrc, bpVideoPos);
+        syncDynamicVideo(plateVideo, bpLivePlaying, bpVideoSrc, bpPosterSrc, bpVideoPos);
+
+        if (plateNoEl && plateNoEl.textContent !== bpScene.plateNo) {
+          plateNoEl.textContent = bpScene.plateNo;
+        }
+        if (plateTitleEl && plateTitleEl.textContent !== bpScene.label) {
+          plateTitleEl.textContent = bpScene.label;
+        }
+        if (colophonPlateEl && colophonPlateEl.textContent !== bpScene.plateNo) {
+          colophonPlateEl.textContent = bpScene.plateNo;
+        }
+        if (colophonTitleEl && colophonTitleEl.textContent !== bpScene.title) {
+          colophonTitleEl.textContent = bpScene.title;
+        }
+
+        // 4. 开屏画窗与赏图 HUD 文案与显隐
+        const fsCaption =
+          st.motion === 'live' && !st.reduced ? effScene.liveCaption || effScene.caption : effScene.caption;
+        for (const el of fsCaptionEls) {
+          if (el.textContent !== fsCaption) el.textContent = fsCaption;
+        }
+        const inFsShowcase = isFrontispiece && st.gallery === 'on';
+        if (showcaseHud) {
+          const nextHidden = String(!inFsShowcase);
+          if (showcaseHud.getAttribute('aria-hidden') !== nextHidden) {
+            showcaseHud.setAttribute('aria-hidden', nextHidden);
+          }
+        }
+        if (showcaseDismiss) showcaseDismiss.tabIndex = inFsShowcase ? 0 : -1;
+
+        // 5. 藏书票全屏灯箱（仅打开时按需赋值 src，绝不提前下载）
+        const inLightbox = isBookplate && st.gallery === 'on';
+        if (galleryLightbox) {
+          const wasHidden = galleryLightbox.hidden;
+          galleryLightbox.hidden = !inLightbox;
+          if (inLightbox) {
+            if (wasHidden) document.body.style.overflow = 'hidden';
+            const galleryVideoActive = canLive && bpHasVideo;
+            syncImg(galleryImg, bpScene.staticSrc, 'center center', bpScene.title);
+            galleryStage?.classList.toggle('is-video-active', galleryVideoActive);
+            galleryImg?.classList.toggle('is-hidden', galleryVideoActive);
+            syncDynamicVideo(galleryVideo, galleryVideoActive, bpVideoSrc, bpPosterSrc, 'center center');
+            if (galleryPlateEl && galleryPlateEl.textContent !== bpScene.plateNo) {
+              galleryPlateEl.textContent = bpScene.plateNo;
+            }
+            const nextCredit = galleryVideoActive ? `${bpScene.credit} · 动态循环` : bpScene.credit;
+            if (galleryCreditEl && galleryCreditEl.textContent !== nextCredit) {
+              galleryCreditEl.textContent = nextCredit;
+            }
+            if (galleryTitleEl && galleryTitleEl.textContent !== bpScene.title) {
+              galleryTitleEl.textContent = bpScene.title;
+            }
+          } else {
+            if (!wasHidden) document.body.style.overflow = '';
+            galleryStage?.classList.remove('is-video-active');
+            galleryImg?.classList.remove('is-hidden');
+            syncDynamicVideo(galleryVideo, false, '', '');
+          }
+        }
+
+        // 6. 顶栏触发器、弹出面板与落款按钮文案/激活态同步（全部使用缓存数组，零全树 DOM 扫描）
+        const nextNavStatus = isBookplate ? `藏书 · ${bpScene.label}` : `画境 · ${effScene.label}`;
+        if (navStatusLabel && navStatusLabel.textContent !== nextNavStatus) {
+          navStatusLabel.textContent = nextNavStatus;
+        }
+        if (popoverStatusEl) {
+          const activeLabel = isFrontispiece ? effScene.label : bpScene.label;
+          const nextSub = liveNow ? `${activeLabel} · 动态中` : activeLabel;
+          if (popoverStatusEl.textContent !== nextSub) popoverStatusEl.textContent = nextSub;
+        }
+        if (densityLabelEl) {
+          const nextDensityText = st.density === 'clear' ? '清晰' : '淡雅';
+          if (densityLabelEl.textContent !== nextDensityText) {
+            densityLabelEl.textContent = nextDensityText;
+          }
+        }
+        if (densityBtn) {
+          densityBtn.setAttribute('aria-pressed', String(st.density === 'clear'));
+          densityBtn.title =
+            st.density === 'clear' ? '当前：清晰（点击切至淡雅）' : '当前：淡雅（点击切至清晰）';
+        }
+
+        const activeSceneForBtns = isFrontispiece ? st.effectiveSceneId : st.activeSceneId;
+        for (const btn of styleBtns) setBtnState(btn, btn.dataset.remSetStyle === st.style);
+        for (const btn of sceneBtns) setBtnState(btn, btn.dataset.remSetScene === activeSceneForBtns);
+        for (const btn of motionBtns) setBtnState(btn, btn.dataset.remSetMotion === st.motion);
+        for (const btn of clarityBtns) setBtnState(btn, btn.dataset.remSetClarity === st.clarity);
+        for (const btn of densityBtns) setBtnState(btn, btn.dataset.remSetDensity === st.density);
+
+        // 7. 粒子画布状态更新（视频态 / 静图态 / 藏书票态立即 0x0 释放显存）
+        const nextShouldRunParticles = Boolean(
+          particleCfg.enabled &&
+            canvas &&
+            !document.hidden &&
+            !st.reduced &&
+            isFrontispiece &&
+            st.motion === 'live' &&
+            !effHasVideo
+        );
+        cachedShouldRunParticles = nextShouldRunParticles;
+        cachedAlphaScale = st.gallery === 'on' ? 1.08 : 0.86;
+        if (nextShouldRunParticles) {
+          cachedSprites = getToneSprites(effScene.particleTone);
+          startParticles();
+        } else {
+          stopParticles();
+        }
+
+        lastSnapshot = snapshot;
+        // 消费掉本次写入 root 属性产生的所有 MutationRecord，彻底杜绝异步微任务双跑 syncAll()
+        observer.takeRecords();
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function setStyle(next: RemStyleMode) {
+      root.dataset.remStyle = next;
+      try {
+        localStorage.setItem(storageKeys.style, next);
+      } catch {}
+      syncAll();
+    }
+
+    function setScene(next: RemSceneId) {
+      const target = sceneMap.get(next);
+      if (!target) return;
+
+      if (target.album === 'night') {
+        root.dataset.remNightScene = next;
+        try {
+          localStorage.setItem(storageKeys.nightScene, next);
+        } catch {}
+      } else {
+        root.dataset.remDayScene = next;
+        try {
+          localStorage.setItem(storageKeys.dayScene, next);
+        } catch {}
+      }
+
+      const st = readState();
+      if (st.gallery === 'off' && !st.isDark && st.style === 'frontispiece' && target.bookplateOnly) {
+        root.dataset.remStyle = 'bookplate';
+        try {
+          localStorage.setItem(storageKeys.style, 'bookplate');
+        } catch {}
+      }
+      syncAll();
+    }
+
+    function shuffleScene() {
+      const st = readState();
+      const album = st.isDark ? 'night' : 'day';
+      const currentId = st.style === 'frontispiece' ? st.effectiveSceneId : st.activeSceneId;
+      const pool = ALL_SCENES.filter((s) => {
+        if (s.album !== album) return false;
+        if (st.style === 'frontispiece' && s.bookplateOnly) return false;
+        return s.id !== currentId;
+      });
+      if (pool.length === 0) return;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      setScene(pick.id);
+    }
+
+    function setMotion(next: RemMotionMode) {
+      root.dataset.remMotion = next;
+      try {
+        localStorage.setItem(storageKeys.motion, next);
+      } catch {}
+      syncAll();
+    }
+
+    function setClarity(next: RemClarityMode) {
+      root.dataset.remClarity = next;
+      try {
+        localStorage.setItem(storageKeys.clarity, next);
+      } catch {}
+      syncAll();
+    }
+
+    function setDensity(next: RemDensityMode) {
+      root.dataset.remDensity = next;
+      try {
+        localStorage.setItem(storageKeys.density, next);
+      } catch {}
+      syncAll();
+    }
+
+    function setGallery(next: RemGalleryMode) {
+      if (next === 'on') {
+        setPopoverOpen(false);
+      }
+      root.dataset.remGallery = next;
+      syncAll();
+    }
+
+    function toggleTheme() {
+      const nextDark = !root.classList.contains('dark');
+      root.classList.toggle('dark', nextDark);
+      try {
+        localStorage.setItem('theme', nextDark ? 'dark' : 'light');
+      } catch {}
+      syncAll();
+    }
+
+    // 全局唯一事件委托（天然适配 ClientRouter 跨页切换，零重复绑定、零内存泄漏）
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+
+      if (target.closest('#rem-control-trigger')) {
+        e.stopPropagation();
+        setPopoverOpen(Boolean(controlPopover?.hidden));
+        return;
+      }
+
+      if (controlPopover && !controlPopover.hidden && controlRoot && !controlRoot.contains(target)) {
+        setPopoverOpen(false);
+      }
+
+      const styleBtn = target.closest<HTMLElement>('[data-rem-set-style]');
+      if (styleBtn) {
+        const val = styleBtn.dataset.remSetStyle;
+        if (val === 'frontispiece' || val === 'bookplate') setStyle(val);
+        return;
+      }
+
+      const sceneBtn = target.closest<HTMLElement>('[data-rem-set-scene]');
+      if (sceneBtn) {
+        const val = sceneBtn.dataset.remSetScene as RemSceneId | undefined;
+        if (val && sceneMap.has(val)) setScene(val);
+        return;
+      }
+
+      if (target.closest('[data-rem-shuffle-scene]')) {
+        shuffleScene();
+        return;
+      }
+
+      const motionBtn = target.closest<HTMLElement>('[data-rem-set-motion]');
+      if (motionBtn) {
+        const val = motionBtn.dataset.remSetMotion;
+        if (val === 'live' || val === 'still') setMotion(val);
+        return;
+      }
+
+      const clarityBtn = target.closest<HTMLElement>('[data-rem-set-clarity]');
+      if (clarityBtn) {
+        const val = clarityBtn.dataset.remSetClarity;
+        if (val === 'airy' || val === 'comfort') setClarity(val);
+        return;
+      }
+
+      const densityBtnTarget = target.closest<HTMLElement>('[data-rem-set-density]');
+      if (densityBtnTarget) {
+        const val = densityBtnTarget.dataset.remSetDensity;
+        if (val === 'clear' || val === 'subtle') setDensity(val);
+        return;
+      }
+
+      if (target.closest('[data-rem-toggle-density]')) {
+        setDensity(readState().density === 'clear' ? 'subtle' : 'clear');
+        return;
+      }
+
+      if (target.closest('[data-rem-open-gallery]')) {
+        setGallery('on');
+        return;
+      }
+
+      if (target.closest('[data-rem-close-gallery]') || target.closest('#rem-showcase-dismiss')) {
+        setGallery('off');
+        return;
+      }
+
+      if (target.closest('[data-rem-toggle-theme]')) {
+        toggleTheme();
+        return;
+      }
+
+      if (target.closest('[data-open-search]')) {
+        setPopoverOpen(false);
+        if (readState().gallery === 'on') setGallery('off');
+      }
+    });
+
+    // Esc 优先级分层：SearchModal（data-open="true"） / 文章灯箱（.open）优先，其次控制面板，最后全屏赏图
+    window.addEventListener('keydown', (e) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping = Boolean(
+        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      );
+
+      if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !isTyping)) {
+        setPopoverOpen(false);
+        if (readState().gallery === 'on') setGallery('off');
+        return;
+      }
+
+      if (e.key !== 'Escape') return;
+      const searchModal = document.getElementById('search-modal');
+      const proseLightbox = document.getElementById('image-lightbox');
+      const isSearchOpen = Boolean(
+        searchModal &&
+          (searchModal.dataset.open !== undefined
+            ? searchModal.dataset.open === 'true'
+            : !searchModal.classList.contains('hidden'))
+      );
+      if (isSearchOpen) return;
+      if (proseLightbox && proseLightbox.classList.contains('open')) return;
+
+      if (controlPopover && !controlPopover.hidden) {
+        e.preventDefault();
+        setPopoverOpen(false);
+        return;
+      }
+      if (readState().gallery === 'on') {
+        e.preventDefault();
+        setGallery('off');
+      }
+    });
+
+    // =====================================================
+    // Astro ClientRouter 跨页零白闪 + 背景视频原地保活不断流
+    // =====================================================
+    document.addEventListener('astro:before-swap', (rawEvent) => {
+      const ev = rawEvent as TransitionBeforeSwapEvent;
+      const doc = ev.newDocument;
+      if (!doc?.documentElement) return;
+
+      swapResumeUntil = performance.now() + 700;
+      document.body.style.overflow = '';
+
+      // 1. 将当前昼夜与全部 data-rem-* 写入新文档，同时完整保留新页面自身的 data-page-type
+      const nextRoot = doc.documentElement;
+      nextRoot.classList.toggle('dark', root.classList.contains('dark'));
+      for (const attr of REM_PERSISTED_HTML_ATTRS) {
+        const val = root.getAttribute(attr);
+        if (val !== null) nextRoot.setAttribute(attr, val);
+      }
+      nextRoot.setAttribute('data-rem-gallery', 'off');
+
+      // 2. 预同步新页面顶栏与画窗文案，避免切页瞬间回闪默认文本
+      const st = readState();
+      const effScene = st.effectiveScene;
+      const bpScene = st.activeScene;
+      const isFrontispiece = st.style === 'frontispiece';
+      const nextNav = doc.querySelector<HTMLElement>('[data-rem-nav-status]');
+      if (nextNav) {
+        nextNav.textContent = isFrontispiece ? `画境 · ${effScene.label}` : `藏书 · ${bpScene.label}`;
+      }
+      const nextSub = doc.querySelector<HTMLElement>('[data-rem-popover-status]');
+      if (nextSub) {
+        const liveNow =
+          st.motion === 'live' &&
+          !st.reduced &&
+          Boolean((isFrontispiece ? effScene : bpScene).hasLiveVideo);
+        const lbl = isFrontispiece ? effScene.label : bpScene.label;
+        nextSub.textContent = liveNow ? `${lbl} · 动态中` : lbl;
+      }
+      const nextCaption = doc.querySelector<HTMLElement>('[data-frontispiece-caption]');
+      if (nextCaption) {
+        nextCaption.textContent =
+          st.motion === 'live' && !st.reduced ? effScene.liveCaption || effScene.caption : effScene.caption;
+      }
+
+      // 3. 同步持久化藏书票舞台的布局属性（首页 standard / 文章页 article | article-3col）
+      const curStage = document.querySelector<HTMLElement>('.rem-bookplate-stage');
+      const nextStage = doc.querySelector<HTMLElement>('.rem-bookplate-stage');
+      if (curStage && nextStage) {
+        const nextLayout = nextStage.getAttribute('data-bookplate-layout');
+        if (nextLayout) curStage.setAttribute('data-bookplate-layout', nextLayout);
+      }
+
+      // 4. 原地保活替换 body 内容：保证 #rem-fullscreen-backdrop 与 .rem-bookplate-stage 从不脱离 DOM 树，
+      //    彻底规避 Chromium 移出文档触发 media element pause，实现 100% 硬件级视频不断流！
+      ev.swap = () => {
+        swapFunctions.deselectScripts(doc);
+        swapFunctions.swapRootAttributes(doc);
+        swapFunctions.swapHeadElements(doc);
+        const restoreFocus = swapFunctions.saveFocus();
+
+        const persistedMap = new Map<string, Element>();
+        for (const child of Array.from(document.body.children)) {
+          const pid = child.getAttribute('data-astro-transition-persist');
+          if (pid) persistedMap.set(pid, child);
+        }
+
+        const newPlaceholders: Element[] = [];
+        let canInPlaceSwap = persistedMap.size > 0;
+        if (canInPlaceSwap) {
+          for (const pid of persistedMap.keys()) {
+            const match = doc.body.querySelector(`[data-astro-transition-persist="${pid}"]`);
+            if (!match) {
+              canInPlaceSwap = false;
+              break;
+            }
+            newPlaceholders.push(match);
+          }
+        }
+
+        if (!canInPlaceSwap) {
+          swapFunctions.swapBodyElement(doc.body, document.body);
+        } else {
+          for (const attr of Array.from(document.body.attributes)) {
+            if (!doc.body.hasAttribute(attr.name)) {
+              document.body.removeAttribute(attr.name);
+            }
+          }
+          for (const attr of Array.from(doc.body.attributes)) {
+            if (document.body.getAttribute(attr.name) !== attr.value) {
+              document.body.setAttribute(attr.name, attr.value);
+            }
+          }
+
+          for (const placeholder of newPlaceholders) {
+            placeholder.remove();
+          }
+
+          const keepSet = new Set<Node>(persistedMap.values());
+          for (const node of Array.from(document.body.childNodes)) {
+            if (!keepSet.has(node)) {
+              node.remove();
+            }
+          }
+
+          document.body.append(...Array.from(doc.body.childNodes));
+        }
+
+        restoreFocus();
+      };
+    });
+
+    document.addEventListener('astro:after-swap', () => {
+      refreshDomHandles();
+      syncAll(true);
+    });
+
+    document.addEventListener('astro:page-load', () => {
+      refreshDomHandles();
+      // 仅在有尚未同步的变化或视频需要续播时触发，避免与初始化 / after-swap 重复双跑
+      for (const v of fsVideos) {
+        if (v.dataset.remShouldPlay === 'true' && v.paused && !document.hidden) {
+          const p = v.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      }
+      syncAll(false);
+    });
+
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: [
+        'class',
+        'data-rem-style',
+        'data-rem-day-scene',
+        'data-rem-night-scene',
+        'data-rem-motion',
+        'data-rem-clarity',
+        'data-rem-density',
+        'data-rem-gallery',
+      ],
+    });
+
+    let resizeTimer: number | undefined;
+    window.addEventListener(
+      'resize',
+      () => {
+        if (cachedShouldRunParticles && canvas) resizeCanvas();
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => syncAll(), 140);
+      },
+      { passive: true }
+    );
+
+    document.addEventListener('visibilitychange', () => syncAll());
+
+    if (typeof reducedMotionMq.addEventListener === 'function') {
+      reducedMotionMq.addEventListener('change', () => syncAll());
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'theme') {
+        root.classList.toggle('dark', e.newValue === 'dark');
+        syncAll();
+      } else if (e.key === storageKeys.style) {
+        if (e.newValue === 'frontispiece' || e.newValue === 'bookplate') {
+          root.dataset.remStyle = e.newValue;
+        } else {
+          root.dataset.remStyle = defaults.style;
+          if (e.newValue !== null) {
+            try {
+              localStorage.setItem(storageKeys.style, defaults.style);
+            } catch {}
+          }
+        }
+        syncAll();
+      } else if (e.key === storageKeys.dayScene && isValidDayScene(e.newValue)) {
+        root.dataset.remDayScene = e.newValue;
+        syncAll();
+      } else if (e.key === storageKeys.nightScene && isValidNightScene(e.newValue)) {
+        root.dataset.remNightScene = e.newValue;
+        syncAll();
+      } else if (e.key === storageKeys.motion && (e.newValue === 'live' || e.newValue === 'still')) {
+        root.dataset.remMotion = e.newValue;
+        syncAll();
+      } else if (e.key === storageKeys.clarity && (e.newValue === 'airy' || e.newValue === 'comfort')) {
+        root.dataset.remClarity = e.newValue;
+        syncAll();
+      } else if (e.key === storageKeys.density && (e.newValue === 'clear' || e.newValue === 'subtle')) {
+        root.dataset.remDensity = e.newValue;
+        syncAll();
+      }
+    });
+
+    // 初始化兜底清理非法缓存值
+    try {
+      const savedStyle = localStorage.getItem(storageKeys.style);
+      if (savedStyle !== null && savedStyle !== 'frontispiece' && savedStyle !== 'bookplate') {
+        root.dataset.remStyle = defaults.style;
+        localStorage.setItem(storageKeys.style, defaults.style);
+      }
+      const savedDay = localStorage.getItem(storageKeys.dayScene);
+      if (savedDay !== null && !isValidDayScene(savedDay)) {
+        root.dataset.remDayScene = defaults.dayScene;
+        localStorage.setItem(storageKeys.dayScene, defaults.dayScene);
+      }
+      const savedNight = localStorage.getItem(storageKeys.nightScene);
+      if (savedNight !== null && !isValidNightScene(savedNight)) {
+        root.dataset.remNightScene = defaults.nightScene;
+        localStorage.setItem(storageKeys.nightScene, defaults.nightScene);
+      }
+      const savedClarity = localStorage.getItem(storageKeys.clarity);
+      if (savedClarity !== null && savedClarity !== 'airy' && savedClarity !== 'comfort') {
+        root.dataset.remClarity = defaults.clarity;
+        localStorage.setItem(storageKeys.clarity, defaults.clarity);
+      }
+    } catch {}
+
+    refreshDomHandles();
+    syncAll(true);
+  }
 </script>
