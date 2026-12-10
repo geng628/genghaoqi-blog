@@ -48,6 +48,8 @@
   --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ease-crisp: cubic-bezier(0.2, 0.85, 0.25, 1);
+  --ease-spring: linear(0, 0.011, 0.044, 0.098, 0.172, 0.264, 0.371, 0.487, 0.606, 0.722, 0.827, 0.916, 0.985, 1.028, 1.045, 1.041, 1.028, 1.013, 1.002, 0.996, 0.996, 0.998, 1);
 
   /* Archival Cotton Paper (Light) */
   --bg: #f8f5ef;
@@ -189,7 +191,6 @@ html.dark[data-rem-style="frontispiece"] {
 html {
   font-family: var(--font-sans);
   font-size: 16px;
-  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   background-color: var(--bg);
   color: var(--body);
@@ -201,10 +202,9 @@ body {
   background-color: var(--bg);
   color: var(--body);
   position: relative;
-  transition: background-color 0.22s ease, color 0.22s ease;
 }
 
-/* Real subtle archival paper grain texture */
+/* Subtle static seamless archival paper grain texture (replaces runtime SVG feTurbulence) */
 body::before {
   content: "";
   position: fixed;
@@ -212,7 +212,10 @@ body::before {
   pointer-events: none;
   z-index: 90;
   opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url("/images/paper-grain.webp");
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  contain: strict;
 }
 
 .font-serif {
@@ -243,13 +246,13 @@ code, pre, kbd, .font-mono {
   color: var(--accent);
 }
 
-/* Editorial index row micro-interaction */
+/* Editorial index row micro-interaction (GPU-only transform, zero layout shift) */
 .editorial-row {
-  transition: padding-left 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease;
+  transition: transform 0.18s var(--ease-crisp), border-color 0.18s ease;
 }
 
 .editorial-row:hover {
-  padding-left: 8px;
+  transform: translateX(8px);
 }
 
 /* Shiki dual theme support driven by html.dark */
@@ -265,16 +268,44 @@ code, pre, kbd, .font-mono {
   background-color: transparent !important;
 }
 
-/* Thin Vermilion Reading Progress Line */
+/* Thin Vermilion Reading Progress Line (GPU scaleX + CSS Scroll-Driven Animation) */
+@keyframes reading-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 #reading-progress {
   position: fixed;
   top: 0;
   left: 0;
   height: 2px;
-  width: 0%;
+  width: 100%;
   background-color: var(--accent);
   z-index: 70;
-  transition: width 0.08s linear;
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+@supports (animation-timeline: scroll()) {
+  #reading-progress {
+    animation: reading-progress-fill linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+#back-to-top-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 360px;
+  opacity: 0;
   pointer-events: none;
 }
 
@@ -444,6 +475,8 @@ code, pre, kbd, .font-mono {
   background-color: var(--code-bg);
   overflow: hidden;
   font-family: var(--font-sans);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
 }
 
 .prose blockquote .code-frame {
@@ -574,22 +607,69 @@ code, pre, kbd, .font-mono {
   font-weight: 600;
 }
 
+/* Search Modal (smooth opacity + transform transition, zero display:none jump) */
+.search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh 1rem 1rem;
+  background-color: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s var(--ease-crisp), visibility 0.18s step-end;
+}
+
+.search-modal[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.18s var(--ease-crisp), visibility 0s;
+}
+
+.search-modal-panel {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.985);
+  transform-origin: top center;
+  transition:
+    opacity 0.18s var(--ease-crisp),
+    transform 0.2s var(--ease-spring);
+}
+
+.search-modal[data-open="true"] .search-modal-panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
 /* Image Lightbox */
 #image-lightbox {
   position: fixed;
   inset: 0;
   z-index: 95;
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
   background: rgba(20, 18, 16, 0.88);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   cursor: zoom-out;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s var(--ease-crisp), visibility 0.18s step-end;
 }
 
 #image-lightbox.open {
-  display: flex;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.18s var(--ease-crisp), visibility 0s;
 }
 
 #image-lightbox img {
@@ -597,6 +677,16 @@ code, pre, kbd, .font-mono {
   max-height: 90vh;
   border: 1px solid var(--rule);
   background: var(--paper-raised);
+  opacity: 0;
+  transform: scale(0.98);
+  transition:
+    opacity 0.18s var(--ease-crisp),
+    transform 0.2s var(--ease-spring);
+}
+
+#image-lightbox.open img {
+  opacity: 1;
+  transform: scale(1);
 }
 
 :root.dark #image-lightbox {
@@ -792,6 +882,13 @@ html[data-rem-live-active="true"] .rem-trigger-dot {
   background-color: #fdfbf7;
   color: var(--body);
   box-shadow: 0 14px 32px rgba(20, 18, 16, 0.18);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transform-origin: top center;
+  transition:
+    opacity 0.18s var(--ease-crisp),
+    transform 0.2s var(--ease-spring),
+    display 0.18s allow-discrete;
 }
 
 @media (min-width: 640px) {
@@ -802,6 +899,14 @@ html[data-rem-live-active="true"] .rem-trigger-dot {
     width: 276px;
     max-width: none;
     margin-inline: 0;
+    transform-origin: top right;
+  }
+}
+
+@starting-style {
+  .rem-popover {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
   }
 }
 
@@ -813,6 +918,9 @@ html[data-rem-live-active="true"] .rem-trigger-dot {
 
 .rem-popover[hidden] {
   display: none;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.985);
+  pointer-events: none;
 }
 
 .rem-popover-head {
@@ -1107,7 +1215,7 @@ html[data-rem-style="bookplate"] .rem-gallery-trigger:hover {
   background-color: var(--bg);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.38s ease, visibility 0.38s ease;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
 }
 
 html[data-rem-style="frontispiece"] #rem-fullscreen-backdrop {
@@ -1118,7 +1226,7 @@ html[data-rem-style="frontispiece"] #rem-fullscreen-backdrop {
 .backdrop-album {
   position: absolute;
   inset: 0;
-  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.52s ease;
+  transition: opacity 0.32s var(--ease-crisp), visibility 0.32s ease;
 }
 
 .backdrop-album--day {
@@ -1146,7 +1254,7 @@ html[data-rem-style="frontispiece"] #rem-fullscreen-backdrop {
   inset: 0;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.52s ease;
+  transition: opacity 0.32s var(--ease-crisp), visibility 0.32s ease;
 }
 
 html[data-rem-effective-scene="cathedral"] .backdrop-scene[data-fs-scene-id="cathedral"],
@@ -1165,7 +1273,7 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
 .backdrop-layer {
   position: absolute;
   inset: 0;
-  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.32s var(--ease-crisp);
 }
 
 :root:not(.dark) .backdrop-layer--multiply {
@@ -1183,13 +1291,17 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
   object-position: var(--pos-mobile, 50% 18%);
   user-select: none;
   -webkit-user-drag: none;
-  transition: opacity 0.48s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+  transition: opacity 0.3s ease, transform 0.36s var(--ease-crisp);
 }
 
 @media (max-width: 767px) {
   html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-media {
     height: min(52vh, 430px);
     top: -18px;
+  }
+
+  /* 仅对静图使用 mask-image；30fps <video> 保持零 mask/零 filter 直出硬件层，羽化由上方静态 .backdrop-veil 承接 */
+  html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-media--static {
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
   }
@@ -1211,7 +1323,6 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
     height: min(49vh, 405px);
     top: -10px;
     object-position: 32% 24%;
-    filter: brightness(0.91) contrast(1.02);
   }
 }
 
@@ -1229,12 +1340,11 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
     mask-image: linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
   }
 
+  /* 30fps 视频零 mask-image / 零 filter，底缘羽化交由静态 .backdrop-veil 渲染 */
   html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="cathedral"] .backdrop-media--video {
     height: 90vh;
     top: -4.5vh;
     object-position: 55% 60%;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
   }
 
   /* 夜间紫薇 / 花原 / 暮霞 & 昼间花影 / 暮霞：完整满屏延展并在极底缘轻羽化，让高通透书页后隐现柔美画境 */
@@ -1259,13 +1369,11 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
     mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, #000 10%, #000 76%, transparent 100%);
   }
 
+  /* 30fps 冬雪视频零 filter / 零 mask-image 直出硬件平面，顶/底柔化与轻压光由静态 .backdrop-veil 承接 */
   html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="winter"] .backdrop-media--video {
     height: 84vh;
     top: -1vh;
     object-position: 28% 52%;
-    filter: brightness(0.92) contrast(1.02);
-    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, #000 10%, #000 74%, transparent 100%);
-    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, #000 10%, #000 74%, transparent 100%);
   }
 }
 
@@ -1305,13 +1413,18 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] .backdrop-media {
   }
 }
 
-html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="sakura"] .backdrop-media--static,
-html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="sunset"] .backdrop-media--static,
-html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="blossom"] .backdrop-media--static,
-html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="twilight"] .backdrop-media--static,
-html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="rose"] .backdrop-media--static,
-html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="moonlit"] .backdrop-media--static,
-html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"] .backdrop-scene[data-fs-scene-id="night-twilight"] .backdrop-media--static {
+/* 严控仅对当前画册处于激活态且可见的那 1 张静态背景图运行呼吸动画，隐藏态强制 animation: none */
+.backdrop-media--static {
+  animation: none;
+}
+
+html:not(.dark)[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="sakura"] .backdrop-album--day .backdrop-scene[data-fs-scene-id="sakura"] .backdrop-media--static,
+html:not(.dark)[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="sunset"] .backdrop-album--day .backdrop-scene[data-fs-scene-id="sunset"] .backdrop-media--static,
+html:not(.dark)[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="blossom"] .backdrop-album--day .backdrop-scene[data-fs-scene-id="blossom"] .backdrop-media--static,
+html:not(.dark)[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="twilight"] .backdrop-album--day .backdrop-scene[data-fs-scene-id="twilight"] .backdrop-media--static,
+html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="rose"] .backdrop-album--night .backdrop-scene[data-fs-scene-id="rose"] .backdrop-media--static,
+html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="moonlit"] .backdrop-album--night .backdrop-scene[data-fs-scene-id="moonlit"] .backdrop-media--static,
+html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="night-twilight"] .backdrop-album--night .backdrop-scene[data-fs-scene-id="night-twilight"] .backdrop-media--static {
   animation: rem-gentle-breathe 24s ease-in-out infinite;
 }
 
@@ -1320,7 +1433,61 @@ html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="liv
   inset: 0;
   background: var(--backdrop-veil);
   opacity: 1;
-  transition: opacity 0.42s ease;
+  transition: opacity 0.3s ease;
+}
+
+/* 静态 .backdrop-veil 承接 30fps 开屏视频（圣堂/冬雪）边缘羽化与微调光，保留硬件视频直出 */
+@media (max-width: 767px) {
+  html:not(.dark)[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="cathedral"] .backdrop-veil {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(248, 245, 239, 0) 0%,
+        rgba(248, 245, 239, 0) calc(min(50vh, 410px) * 0.7 - 28px),
+        #f8f5ef calc(min(50vh, 410px) - 28px),
+        #f8f5ef 100%
+      ),
+      var(--backdrop-veil);
+  }
+
+  html.dark[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="winter"] .backdrop-veil {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(17, 19, 24, 0.12) 0%,
+        rgba(17, 19, 24, 0.08) calc(min(49vh, 405px) * 0.7 - 10px),
+        #111318 calc(min(49vh, 405px) - 10px),
+        #111318 100%
+      ),
+      var(--backdrop-veil);
+  }
+}
+
+@media (min-width: 768px) {
+  html:not(.dark)[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="cathedral"] .backdrop-veil {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(248, 245, 239, 0) 0%,
+        rgba(248, 245, 239, 0) 69vh,
+        #f8f5ef 85.5vh,
+        #f8f5ef 100%
+      ),
+      var(--backdrop-veil);
+  }
+
+  html.dark[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="winter"] .backdrop-veil {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(17, 19, 24, 0.14) 0%,
+        rgba(17, 19, 24, 0.07) 9vh,
+        rgba(17, 19, 24, 0.07) 61vh,
+        #111318 83vh,
+        #111318 100%
+      ),
+      var(--backdrop-veil);
+  }
 }
 
 /* 深色内页 / 长文页采用轻柔均暗罩层：清透档保留夜景通透光感，护眼档略加深防累眼 */
@@ -1386,7 +1553,7 @@ html[data-rem-style="frontispiece"] .home-frontispiece {
   justify-content: flex-end;
   height: clamp(224px, 30vh, 264px);
   padding: 0 0.125rem 0.65rem;
-  transition: height 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease;
+  transition: height 0.3s var(--ease-crisp), opacity 0.28s ease;
 }
 
 @media (min-width: 768px) {
@@ -1466,8 +1633,8 @@ html[data-rem-live-active="true"] .frontispiece-dot {
 /* 书页容器宽度与内边距：bookplate 严守原生 900px/1140px，frontispiece 收紧为 860px/1100px */
 .paper-sheet {
   position: relative;
-  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.3s var(--ease-crisp),
+    transform 0.3s var(--ease-crisp);
 }
 
 .paper-sheet--standard {
@@ -1569,7 +1736,7 @@ html[data-rem-style="frontispiece"] .paper-sheet::before {
     var(--paper-sheet-shadow);
   -webkit-backdrop-filter: blur(var(--paper-blur)) saturate(1.06);
   backdrop-filter: blur(var(--paper-blur)) saturate(1.06);
-  transition: opacity 0.32s ease, background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, backdrop-filter 0.28s ease;
+  transition: opacity 0.28s ease, background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
 }
 
 /* 首页开屏画窗与书页顶缘 26px 光学羽化衔接（昼间暖宣纸光雾 / 夜间月岩冷银微光） */
@@ -1899,7 +2066,7 @@ html:not(.dark)[data-rem-active-scene="official"] .rem-frontispiece-viewport {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, filter 0.35s ease;
+  transition: transform 0.36s var(--ease-crisp), opacity 0.28s ease;
 }
 
 .rem-frontispiece-frame:hover .rem-frontispiece-img,
@@ -2053,9 +2220,9 @@ html[data-rem-style="bookplate"][data-rem-live-active="true"] .rem-frontispiece-
   pointer-events: none;
   user-select: none;
   overflow: visible;
-  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0.45s ease;
+  transition: opacity 0.32s var(--ease-crisp),
+    transform 0.36s var(--ease-crisp),
+    visibility 0.32s ease;
 }
 
 html[data-rem-density="subtle"] .rem-bookplate-stage {
@@ -2292,7 +2459,7 @@ html[data-rem-motion="still"] .rem-bookplate-float {
   width: 100%;
   height: 100%;
   opacity: calc(var(--rem-target-opacity) * var(--rem-viewport-scale));
-  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+  transition: opacity 0.32s var(--ease-crisp);
 }
 
 html[data-rem-bookplate-render="multiply-paper"] .rem-bookplate-artwork {
@@ -2349,7 +2516,7 @@ html[data-rem-bookplate-render="cutout-stand"] .rem-bookplate-artwork {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: opacity 0.4s ease, filter 0.35s ease;
+  transition: opacity 0.3s ease;
 }
 
 .rem-bookplate-video {
@@ -2593,10 +2760,22 @@ html.dark .rem-colophon-thumb img {
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
+  opacity: 1;
+  transition:
+    opacity 0.19s var(--ease-crisp),
+    display 0.19s allow-discrete;
+}
+
+@starting-style {
+  .rem-gallery-lightbox {
+    opacity: 0;
+  }
 }
 
 .rem-gallery-lightbox[hidden] {
   display: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .rem-gallery-backdrop {
@@ -2606,7 +2785,7 @@ html.dark .rem-colophon-thumb img {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   cursor: zoom-out;
-  transition: background-color 0.28s ease;
+  transition: background-color 0.24s ease;
 }
 
 :root.dark .rem-gallery-backdrop {
@@ -2627,7 +2806,26 @@ html.dark .rem-colophon-thumb img {
     inset 0 0 0 1px rgba(255, 254, 250, 0.82),
     0 28px 72px -12px rgba(10, 8, 6, 0.54);
   overflow: hidden;
-  transition: background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.19s var(--ease-crisp),
+    transform 0.21s var(--ease-spring),
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+@starting-style {
+  .rem-gallery-shell {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+.rem-gallery-lightbox[hidden] .rem-gallery-shell {
+  opacity: 0;
+  transform: translateY(4px) scale(0.985);
 }
 
 :root.dark .rem-gallery-shell {
@@ -2855,6 +3053,47 @@ html:not(.dark)[data-rem-active-scene="sakura"] .rem-gallery-media {
   color: #fff;
 }
 
+/* 克制的顶栏与面板按钮按下微反馈（0-2px 锐角书志手感） */
+.rem-nav-trigger,
+#theme-toggle,
+[data-open-search],
+#rem-header-gallery-btn,
+.rem-seg-btn,
+.rem-art-chip,
+.rem-gallery-trigger,
+.showcase-hud-chip,
+.showcase-hud-btn,
+.rem-gallery-btn,
+.rem-density-stamp,
+.prose .code-copy-btn,
+#back-to-top,
+#search-close {
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: 0.15s;
+  transition-timing-function: var(--ease-crisp);
+}
+
+.rem-nav-trigger:active,
+#theme-toggle:active,
+[data-open-search]:active,
+#rem-header-gallery-btn:active,
+.rem-seg-btn:active,
+.rem-art-chip:active,
+.rem-gallery-trigger:active,
+.showcase-hud-chip:active,
+.showcase-hud-btn:active,
+.rem-gallery-btn:active,
+.rem-density-stamp:active,
+.prose .code-copy-btn:active,
+#back-to-top:active,
+#search-close:active {
+  transform: scale(0.975);
+}
+
+.frontispiece-action:active {
+  transform: translateY(0) scale(0.975);
+}
+
 @keyframes rem-gentle-float {
   0%,
   100% {
@@ -2895,6 +3134,14 @@ html:not(.dark)[data-rem-active-scene="sakura"] .rem-gallery-media {
   .paper-sheet::before,
   .paper-sheet::after,
   #rem-showcase-hud,
+  .rem-popover,
+  .rem-gallery-lightbox,
+  .rem-gallery-shell,
+  .search-modal,
+  .search-modal-panel,
+  #image-lightbox,
+  #image-lightbox img,
+  .editorial-row,
   .rem-bookplate-stage,
   .rem-bookplate-artwork,
   .rem-bookplate-media,
@@ -2929,7 +3176,11 @@ html:not(.dark)[data-rem-active-scene="sakura"] .rem-gallery-media {
   }
 
   html[data-rem-style="frontispiece"][data-rem-gallery="on"] .paper-sheet,
-  #rem-showcase-hud {
+  #rem-showcase-hud,
+  .rem-popover,
+  .rem-gallery-shell,
+  .search-modal-panel,
+  #image-lightbox img {
     transform: none !important;
   }
 }

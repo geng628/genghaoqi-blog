@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { syncContent } from './scripts/sync-content.mjs';
+import { rehypeProseEnhance } from './src/lib/rehype-prose-enhance.mjs';
 
 function watchExternalBlogContent() {
   const sourceDir = process.env.BLOG_CONTENT_DIR || path.join(os.homedir(), 'blog-content');
@@ -42,7 +43,12 @@ function watchExternalBlogContent() {
 export default defineConfig({
   site: 'https://genghaoqi.com',
   trailingSlash: 'always',
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover',
+  },
   markdown: {
+    rehypePlugins: [rehypeProseEnhance],
     shikiConfig: {
       themes: {
         light: 'github-light',

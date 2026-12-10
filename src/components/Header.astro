@@ -25,7 +25,7 @@ function isActive(href: string): boolean {
 ---
 
 <header class="paper-header relative z-30 w-full">
-  <!-- Primary Masthead Row (2px Bookbinding Rule) -->
+  {/* Primary Masthead Row (2px Bookbinding Rule) */}
   <div class="relative flex flex-wrap items-baseline justify-between gap-x-5 gap-y-3 pb-3.5 border-b-2 border-[var(--rule-strong)]">
     <a
       href="/"
@@ -73,6 +73,7 @@ function isActive(href: string): boolean {
         <button
           type="button"
           id="theme-toggle"
+          data-rem-toggle-theme
           aria-label="切换昼间宣纸 / 夜间墨岩模式"
           title="切换昼间画册 / 夜间画册"
           class="inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0"
@@ -86,7 +87,7 @@ function isActive(href: string): boolean {
           </svg>
         </button>
 
-        <!-- 双栖书志风背景控制触发键 + 尖角弹出面板 -->
+        {/* 双栖书志风背景控制触发键 + 尖角弹出面板 */}
         <div class="sm:relative" id="rem-control-root">
           <button
             type="button"
@@ -120,7 +121,7 @@ function isActive(href: string): boolean {
               <span class="rem-popover-sub" data-rem-popover-status>{defaultDay.label}</span>
             </div>
 
-            <!-- 1. 展示形态：开屏画境 / 藏书票 -->
+            {/* 1. 展示形态：开屏画境 / 藏书票 */}
             <div class="rem-popover-section">
               <div class="rem-popover-label">展示形态</div>
               <div class="rem-seg-group" role="group" aria-label="选择展示形态">
@@ -129,7 +130,7 @@ function isActive(href: string): boolean {
               </div>
             </div>
 
-            <!-- 2. 画境选择：昼间 3x2（开屏 5 图 + 换一幅 ↻ / 藏书票 6 图含官图），夜间 2x2（紫薇/花原/冬雪/暮霞） -->
+            {/* 2. 画境选择：昼间 3x2 / 夜间 2x2 */}
             <div class="rem-popover-section">
               <div class="rem-popover-label">
                 <span class="inline dark:hidden">昼间画境</span>
@@ -179,7 +180,7 @@ function isActive(href: string): boolean {
               </div>
             </div>
 
-            <!-- 3. 动效与细节（开屏画境呈现书页透度：清透/护眼；藏书票呈现伴读浓度：清晰/淡雅） -->
+            {/* 3. 动效与细节 */}
             <div class="rem-popover-section rem-popover-details">
               <div>
                 <div class="rem-popover-label">画面动效</div>
@@ -216,7 +217,7 @@ function isActive(href: string): boolean {
           </div>
         </div>
 
-        <!-- 克制的赏图快捷图标按钮 -->
+        {/* 克制的赏图快捷图标按钮 */}
         <button
           type="button"
           id="rem-header-gallery-btn"
@@ -236,20 +237,9 @@ function isActive(href: string): boolean {
     </div>
   </div>
 
-  <!-- Archival Sub-Rule (纯粹对称出版物副刊线) -->
+  {/* Archival Sub-Rule */}
   <div class="flex items-center justify-between gap-3 py-2 border-b border-[var(--rule)] font-mono text-[11px] tracking-[0.08em] uppercase text-[var(--muted)]">
     <span>NOTEBOOK ARCHIVE · VOL. {year}</span>
     <span class="hidden sm:inline">OS · DATABASE · SYSTEMS</span>
   </div>
 </header>
-
-<script>
-  const toggleBtn = document.getElementById('theme-toggle');
-  toggleBtn?.addEventListener('click', () => {
-    const nextDark = !document.documentElement.classList.contains('dark');
-    document.documentElement.classList.toggle('dark', nextDark);
-    try {
-      localStorage.setItem('theme', nextDark ? 'dark' : 'light');
-    } catch {}
-  });
-</script>

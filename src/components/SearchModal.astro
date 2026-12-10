@@ -2,10 +2,12 @@
   id="search-modal"
   role="dialog"
   aria-modal="true"
+  aria-hidden="true"
   aria-label="检索手记"
-  class="fixed inset-0 z-80 hidden items-start justify-center pt-[10vh] px-4 bg-black/50 backdrop-blur-[2px]"
+  data-open="false"
+  class="search-modal"
 >
-  <div class="w-full max-w-xl rounded-[2px] border border-[var(--rule-strong)] bg-[var(--paper-raised)] shadow-2xl overflow-hidden">
+  <div class="search-modal-panel w-full max-w-xl rounded-[2px] border border-[var(--rule-strong)] bg-[var(--paper-raised)] shadow-2xl overflow-hidden">
     <div class="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--rule)]">
       <span class="font-mono text-xs text-[var(--accent)]">§</span>
       <input
@@ -18,7 +20,7 @@
       <button
         type="button"
         id="search-close"
-        class="font-mono text-[11px] px-1.5 py-0.5 border border-[var(--rule)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--ink)] cursor-pointer bg-transparent"
+        class="font-mono text-[11px] px-1.5 py-0.5 border border-[var(--rule)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--ink)] cursor-pointer bg-transparent transition-colors"
       >
         ESC
       </button>
@@ -45,15 +47,51 @@
     body: string;
   }
 
-  const modal = document.getElementById('search-modal');
-  const input = document.getElementById('search-input') as HTMLInputElement | null;
-  const resultsEl = document.getElementById('search-results');
-  const statusEl = document.getElementById('search-status');
-  const closeBtn = document.getElementById('search-close');
+  interface IndexedSearchDoc extends SearchDoc {
+    titleLower: string;
+    tagsLower: string;
+    bodyLower: string;
+  }
 
-  let docs: SearchDoc[] | null = null;
-  let activeIdx = 0;
-  let renderedHits: SearchDoc[] = [];
+  interface SearchGlobalState {
+    bound: boolean;
+    docs: IndexedSearchDoc[] | null;
+    fetchPromise: Promise<IndexedSearchDoc[]> | null;
+    activeIdx: number;
+    renderedHits: IndexedSearchDoc[];
+    debounceTimer: number;
+    focusTimer: number;
+    idleScheduled: boolean;
+  }
+
+  const SEARCH_GLOBAL_KEY = '__blogSearchModalState';
+  const win = window as unknown as Record<string, SearchGlobalState | undefined>;
+  const state: SearchGlobalState =
+    win[SEARCH_GLOBAL_KEY] ??
+    (win[SEARCH_GLOBAL_KEY] = {
+      bound: false,
+      docs: null,
+      fetchPromise: null,
+      activeIdx: 0,
+      renderedHits: [],
+      debounceTimer: 0,
+      focusTimer: 0,
+      idleScheduled: false,
+    });
+
+  function getEls() {
+    return {
+      modal: document.getElementById('search-modal'),
+      input: document.getElementById('search-input') as HTMLInputElement | null,
+      resultsEl: document.getElementById('search-results'),
+      statusEl: document.getElementById('search-status'),
+    };
+  }
+
+  function isModalOpen(): boolean {
+    const modal = document.getElementById('search-modal');
+    return Boolean(modal && modal.dataset.open === 'true');
+  }
 
   function escapeHtml(str: string): string {
     return str
@@ -73,9 +111,9 @@
     return escapedText.replace(regex, '<mark class="search-mark">$1</mark>');
   }
 
-  function makeSnippet(doc: SearchDoc, terms: string[]): string {
+  function makeSnippet(doc: IndexedSearchDoc, terms: string[]): string {
     if (terms.length === 0) return doc.excerpt;
-    const lowerBody = doc.body.toLowerCase();
+    const lowerBody = doc.bodyLower;
     let hitPos = -1;
     for (const t of terms) {
       const idx = lowerBody.indexOf(t);
@@ -89,16 +127,68 @@
     return `${prefix}${doc.body.slice(start, end)}${suffix}`;
   }
 
-  async function ensureIndex() {
-    if (docs) return docs;
-    if (statusEl) statusEl.textContent = '正在加载全文索引…';
-    const res = await fetch('/search-index.json');
-    docs = (await res.json()) as SearchDoc[];
-    return docs;
+  function ensureIndex(showLoadingStatus = false): Promise<IndexedSearchDoc[]> {
+    if (state.docs) return Promise.resolve(state.docs);
+    if (state.fetchPromise) {
+      if (showLoadingStatus) {
+        const { statusEl } = getEls();
+        if (statusEl) statusEl.textContent = '正在加载全文索引…';
+      }
+      return state.fetchPromise;
+    }
+
+    if (showLoadingStatus) {
+      const { statusEl } = getEls();
+      if (statusEl) statusEl.textContent = '正在加载全文索引…';
+    }
+
+    state.fetchPromise = fetch('/search-index.json')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<SearchDoc[]>;
+      })
+      .then((rawDocs) => {
+        state.docs = rawDocs.map((doc) => ({
+          ...doc,
+          titleLower: doc.title.toLowerCase(),
+          tagsLower: doc.tags.join(' ').toLowerCase(),
+          bodyLower: doc.body.toLowerCase(),
+        }));
+        return state.docs;
+      })
+      .catch((err) => {
+        state.fetchPromise = null;
+        throw err;
+      });
+
+    return state.fetchPromise;
+  }
+
+  function warmIndex() {
+    if (state.docs || state.fetchPromise) return;
+    ensureIndex(false).catch(() => {
+      // 静默忽略预热失败，正式打开检索框时会再次重试
+    });
+  }
+
+  function scheduleIdleWarmup() {
+    if (state.idleScheduled || state.docs || state.fetchPromise) return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+
+    state.idleScheduled = true;
+    const run = () => warmIndex();
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(run, { timeout: 2500 });
+    } else {
+      window.setTimeout(run, 1500);
+    }
   }
 
   function renderResults(query: string) {
-    if (!docs || !resultsEl || !statusEl) return;
+    const { resultsEl, statusEl } = getEls();
+    if (!state.docs || !resultsEl || !statusEl) return;
+
     const terms = query
       .trim()
       .toLowerCase()
@@ -106,41 +196,42 @@
       .filter(Boolean);
 
     if (terms.length === 0) {
-      renderedHits = docs.slice(0, 8);
-      statusEl.textContent = `共收录 ${docs.length} 篇手记（最近更新）`;
+      state.renderedHits = state.docs.slice(0, 8);
+      statusEl.textContent = `共收录 ${state.docs.length} 篇手记（最近更新）`;
     } else {
-      const scored = docs
-        .map((doc) => {
-          const titleL = doc.title.toLowerCase();
-          const tagsL = doc.tags.join(' ').toLowerCase();
-          const bodyL = doc.body.toLowerCase();
-          let score = 0;
-          for (const t of terms) {
-            const inTitle = titleL.includes(t);
-            const inTag = tagsL.includes(t);
-            const inBody = bodyL.includes(t);
-            if (!inTitle && !inTag && !inBody) return { doc, score: 0 };
-            if (inTitle) score += 6;
-            if (inTag) score += 4;
-            if (inBody) score += 1;
+      const scored: Array<{ doc: IndexedSearchDoc; score: number }> = [];
+      for (const doc of state.docs) {
+        let score = 0;
+        let matchedAll = true;
+        for (const t of terms) {
+          const inTitle = doc.titleLower.includes(t);
+          const inTag = doc.tagsLower.includes(t);
+          const inBody = doc.bodyLower.includes(t);
+          if (!inTitle && !inTag && !inBody) {
+            matchedAll = false;
+            break;
           }
-          return { doc, score };
-        })
-        .filter((x) => x.score > 0)
-        .sort((a, b) => b.score - a.score || b.doc.date.localeCompare(a.doc.date));
-
-      renderedHits = scored.map((x) => x.doc);
-      statusEl.textContent = `找到 ${renderedHits.length} 篇匹配手记`;
+          if (inTitle) score += 6;
+          if (inTag) score += 4;
+          if (inBody) score += 1;
+        }
+        if (matchedAll && score > 0) {
+          scored.push({ doc, score });
+        }
+      }
+      scored.sort((a, b) => b.score - a.score || b.doc.date.localeCompare(a.doc.date));
+      state.renderedHits = scored.map((x) => x.doc);
+      statusEl.textContent = `找到 ${state.renderedHits.length} 篇匹配手记`;
     }
 
-    activeIdx = 0;
+    state.activeIdx = 0;
 
-    if (renderedHits.length === 0) {
+    if (state.renderedHits.length === 0) {
       resultsEl.innerHTML = `<div class="py-10 text-center text-xs text-[var(--muted)]">未检索到与「${escapeHtml(query)}」相关的内容</div>`;
       return;
     }
 
-    resultsEl.innerHTML = renderedHits
+    resultsEl.innerHTML = state.renderedHits
       .map((doc, idx) => {
         const snippet = makeSnippet(doc, terms);
         const tagLine = doc.tags.length > 0 ? ` · ${doc.tags.map((t) => `#${t}`).join(' ')}` : '';
@@ -164,79 +255,177 @@
   }
 
   function updateActiveHighlight() {
+    const { resultsEl } = getEls();
     if (!resultsEl) return;
     const items = resultsEl.querySelectorAll<HTMLAnchorElement>('.search-hit');
     items.forEach((el, idx) => {
-      el.classList.toggle('bg-[var(--code-bg)]', idx === activeIdx);
-      if (idx === activeIdx) el.scrollIntoView({ block: 'nearest' });
+      el.classList.toggle('bg-[var(--code-bg)]', idx === state.activeIdx);
+      if (idx === state.activeIdx) el.scrollIntoView({ block: 'nearest' });
     });
   }
 
   async function openModal() {
+    const { modal, input, statusEl } = getEls();
     if (!modal || !input) return;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+
+    window.clearTimeout(state.debounceTimer);
+    window.clearTimeout(state.focusTimer);
+
+    modal.dataset.open = 'true';
+    modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
     input.value = '';
-    setTimeout(() => input.focus(), 15);
-    await ensureIndex();
-    renderResults('');
+    state.focusTimer = window.setTimeout(() => {
+      input.focus();
+    }, 20);
+
+    try {
+      await ensureIndex(true);
+      if (isModalOpen()) {
+        renderResults(input.value);
+      }
+    } catch {
+      if (statusEl) statusEl.textContent = '全文索引加载失败，请稍后重试';
+    }
   }
 
   function closeModal() {
-    if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
+    const { modal } = getEls();
+    window.clearTimeout(state.debounceTimer);
+    window.clearTimeout(state.focusTimer);
+    if (modal) {
+      modal.dataset.open = 'false';
+      modal.setAttribute('aria-hidden', 'true');
+    }
     document.body.style.overflow = '';
   }
 
-  document.querySelectorAll('[data-open-search]').forEach((btn) => {
-    btn.addEventListener('click', openModal);
-  });
+  function bindGlobalOnce() {
+    if (state.bound) return;
+    state.bound = true;
 
-  closeBtn?.addEventListener('click', closeModal);
-  modal?.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
-  });
+    // 悬停或键盘聚焦搜索按钮时提前预拉索引，做到点击即搜
+    document.addEventListener(
+      'pointerover',
+      (e) => {
+        const target = e.target as Element | null;
+        if (target?.closest('[data-open-search]')) {
+          warmIndex();
+        }
+      },
+      { passive: true }
+    );
 
-  input?.addEventListener('input', () => {
-    renderResults(input.value);
-  });
+    document.addEventListener('focusin', (e) => {
+      const target = e.target as Element | null;
+      if (target?.closest('[data-open-search]')) {
+        warmIndex();
+      }
+    });
 
-  window.addEventListener('keydown', (e) => {
-    const isOpen = modal && !modal.classList.contains('hidden');
-    const target = e.target as HTMLElement | null;
-    const isTyping = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+    // 统一点击委托（跨页导航零重复绑定）
+    document.addEventListener('click', (e) => {
+      const target = e.target as Element | null;
+      if (!target) return;
 
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      if (isOpen) closeModal();
-      else openModal();
-      return;
-    }
+      if (target.closest('[data-open-search]')) {
+        void openModal();
+        return;
+      }
 
-    if (!isOpen && e.key === '/' && !isTyping) {
-      e.preventDefault();
-      openModal();
-      return;
-    }
+      if (target.closest('#search-close')) {
+        closeModal();
+        return;
+      }
 
-    if (!isOpen) return;
+      const modal = document.getElementById('search-modal');
+      if (modal && e.target === modal) {
+        closeModal();
+        return;
+      }
 
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      closeModal();
-    } else if (e.key === 'ArrowDown' && renderedHits.length > 0) {
-      e.preventDefault();
-      activeIdx = (activeIdx + 1) % renderedHits.length;
-      updateActiveHighlight();
-    } else if (e.key === 'ArrowUp' && renderedHits.length > 0) {
-      e.preventDefault();
-      activeIdx = (activeIdx - 1 + renderedHits.length) % renderedHits.length;
-      updateActiveHighlight();
-    } else if (e.key === 'Enter' && renderedHits[activeIdx]) {
-      e.preventDefault();
-      window.location.href = encodeURI(renderedHits[activeIdx].url);
-    }
-  });
+      if (target.closest('#search-results .search-hit')) {
+        closeModal();
+      }
+    });
+
+    // 输入检索 80ms 轻量防抖（清空输入时立即响应）
+    document.addEventListener('input', (e) => {
+      const target = e.target as HTMLInputElement | null;
+      if (!target || target.id !== 'search-input') return;
+
+      window.clearTimeout(state.debounceTimer);
+      const val = target.value;
+      if (!val.trim()) {
+        renderResults('');
+        return;
+      }
+      state.debounceTimer = window.setTimeout(() => {
+        renderResults(target.value);
+      }, 80);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const open = isModalOpen();
+      const target = e.target as HTMLElement | null;
+      const isTyping = Boolean(
+        target &&
+          (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      );
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (open) closeModal();
+        else void openModal();
+        return;
+      }
+
+      if (!open && e.key === '/' && !isTyping) {
+        e.preventDefault();
+        void openModal();
+        return;
+      }
+
+      if (!open) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeModal();
+      } else if (e.key === 'ArrowDown' && state.renderedHits.length > 0) {
+        e.preventDefault();
+        state.activeIdx = (state.activeIdx + 1) % state.renderedHits.length;
+        updateActiveHighlight();
+      } else if (e.key === 'ArrowUp' && state.renderedHits.length > 0) {
+        e.preventDefault();
+        state.activeIdx = (state.activeIdx - 1 + state.renderedHits.length) % state.renderedHits.length;
+        updateActiveHighlight();
+      } else if (e.key === 'Enter' && state.renderedHits[state.activeIdx]) {
+        e.preventDefault();
+        const { resultsEl } = getEls();
+        const activeLink = resultsEl?.querySelector<HTMLAnchorElement>(
+          `.search-hit[data-hit-idx="${state.activeIdx}"]`
+        );
+        const fallbackUrl = encodeURI(state.renderedHits[state.activeIdx].url);
+        closeModal();
+        if (activeLink) {
+          // 通过模拟点击 <a> 触发 Astro ClientRouter 跨页平滑过渡，保持背景视频不断流
+          activeLink.click();
+        } else {
+          window.location.href = fallbackUrl;
+        }
+      }
+    });
+
+    document.addEventListener('astro:before-swap', () => {
+      if (isModalOpen()) closeModal();
+    });
+
+    document.addEventListener('astro:page-load', () => {
+      scheduleIdleWarmup();
+    });
+  }
+
+  bindGlobalOnce();
+  scheduleIdleWarmup();
 </script>
