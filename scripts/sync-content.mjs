@@ -96,7 +96,7 @@ function walkAndSync(srcDir, dstDir, expectedFiles, stats) {
           '---',
           `title: "${escapeYamlString(fallbackTitle)}"`,
           `date: ${fallbackDate}`,
-          'draft: false',
+          'draft: true',
           'tags: []',
           '---',
           '',
@@ -162,7 +162,7 @@ export function syncContent({ quiet = false } = {}) {
       console.log(`[sync-content] skipped empty files: ${stats.skippedEmpty.join(', ')}`);
     }
     if (stats.synthesized.length > 0) {
-      console.log(`[sync-content] synthesized fallback frontmatter: ${stats.synthesized.join(', ')}`);
+      console.log(`[sync-content] synthesized draft frontmatter (excluded in prod build): ${stats.synthesized.join(', ')}`);
     }
   }
 
