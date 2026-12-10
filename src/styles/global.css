@@ -1818,12 +1818,23 @@ html[data-rem-style="bookplate"][data-rem-live-active="true"] .rem-frontispiece-
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.075em;
   text-transform: uppercase;
   color: var(--rem-aqua);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.rem-kicker-exlibris {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* 深色 NOCTURNE I~III 自身已具完整夜曲图版号，省略冗余 EX LIBRIS 后缀以杜绝窄左栏截断 */
+:root.dark .rem-kicker-exlibris {
+  display: none;
 }
 
 .rem-kicker-mark {
