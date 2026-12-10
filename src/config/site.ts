@@ -26,6 +26,14 @@ export const NAV_ITEMS = [
 ];
 
 export const SERIES_MAP: Record<string, SeriesMeta> = {
+  wheels: {
+    id: 'wheels',
+    title: '拆解经典轮子',
+    shortTitle: '造轮子',
+    badge: 'BUILD YOUR OWN X',
+    description: '不一定逐行手写，但要把 Git、Docker、数据库与编译器这些经典轮子的底层原理拆透。',
+    accent: 'terracotta',
+  },
   rcore: {
     id: 'rcore',
     title: 'rCore 学习笔记',

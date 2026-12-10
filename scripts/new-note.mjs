@@ -24,7 +24,7 @@ for (let i = 0; i < args.length; i += 1) {
 }
 
 if (!title) {
-  console.error('用法: npm run new -- "文章标题" [--series posts|rcore] [--slug my-slug] [--tags "OS,Rust"]');
+  console.error('用法: npm run new -- "文章标题" [--series posts|rcore|wheels] [--slug my-slug] [--tags "OS,Rust"]');
   process.exit(1);
 }
 
