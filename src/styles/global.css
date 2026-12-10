@@ -691,7 +691,7 @@ code, pre, kbd, .font-mono {
 }
 
 /* =====================================================
-   Rem Dual-Mode Backdrop System (Frontispiece + Bookplate + Pure)
+   Rem Dual-Mode Backdrop System (Frontispiece + Bookplate)
    ===================================================== */
 
 /* --- 顶栏控制触发器、赏图图标与 0-2px 书志风弹出面板 --- */
@@ -720,10 +720,6 @@ html[data-rem-live-active="true"] .rem-trigger-dot {
   background-color: #6bc6f5;
   box-shadow: 0 0 6px rgba(107, 198, 245, 0.85);
   opacity: 1;
-}
-
-html[data-rem-style="pure"] .rem-header-gallery-btn {
-  display: none;
 }
 
 .rem-popover {
@@ -794,10 +790,6 @@ html[data-rem-style="bookplate"] .rem-popover-kicker {
   border: 1px solid var(--rule);
   border-radius: 2px;
   overflow: hidden;
-}
-
-.rem-seg-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .rem-seg-btn {
@@ -1162,7 +1154,7 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] .backdrop-veil {
   pointer-events: none;
 }
 
-/* --- 统一书页外框容器（frontispiece 下呈硫酸纸装帧；bookplate / pure 下 100% 回归原生无框） --- */
+/* --- 统一书页外框容器（frontispiece 下呈硫酸纸装帧；bookplate 下 100% 回归原生无框） --- */
 .paper-stage {
   padding: 0;
   transition: padding 0.3s ease;
@@ -1182,7 +1174,7 @@ html[data-rem-style="frontispiece"] .paper-stage {
   }
 }
 
-/* 首页开屏透窗视野（仅 frontispiece 显现；bookplate / pure 彻底消失） */
+/* 首页开屏透窗视野（仅 frontispiece 显现；bookplate 彻底消失） */
 .home-frontispiece {
   display: none;
 }
@@ -1238,7 +1230,7 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] .home-frontispiece {
   color: var(--accent);
 }
 
-/* 书页容器宽度与内边距：bookplate/pure 严守原生 900px/1140px，frontispiece 收紧为 860px/1100px */
+/* 书页容器宽度与内边距：bookplate 严守原生 900px/1140px，frontispiece 收紧为 860px/1100px */
 .paper-sheet {
   position: relative;
   transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
@@ -1322,7 +1314,7 @@ html[data-rem-style="frontispiece"] .paper-footer {
   }
 }
 
-/* 仅 frontispiece 渲染硫酸纸薄纱背板，bookplate 与 pure 零外框零投影零模糊 */
+/* 仅 frontispiece 渲染硫酸纸薄纱背板，bookplate 零外框零投影零模糊 */
 .paper-sheet::before {
   content: "";
   display: none;
@@ -2263,7 +2255,7 @@ html.dark .rem-colophon-thumb img {
   line-height: 1.4;
 }
 
-/* 藏书票 / 通用全屏高清赏图灯箱（100% 无裁切原画 / 15s 动态循环视频鉴赏） */
+/* 藏书票全屏高清赏图灯箱（100% 无裁切原画 / 15s 动态循环视频鉴赏） */
 .rem-gallery-lightbox {
   position: fixed;
   inset: 0;

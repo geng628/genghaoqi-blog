@@ -1,10 +1,9 @@
 /**
- * 雷姆双栖书志背景配置（开屏画境 · 藏书票 · 纯净三态统一配置）
+ * 雷姆双栖书志背景配置（开屏画境 · 藏书票双态统一配置）
  *
  * 收录 3 套真实画师宽幅原画（含圣堂同源 15s 动态视频 + 深色冬夜飘雪动态）及 1 套官方全身透明立绘：
  * - 形态一 `frontispiece`（开屏画境，默认）：首页透明开屏画窗 + 硫酸纸/薄纱半透明装帧书页
  * - 形态二 `bookplate`（藏书票）：回归原生无框宣纸/深布 + 首页左侧贴入插页 + 右下角羽化浮景/官图立绘
- * - 形态三 `pure`（纯净）：隐藏全部背景、插页、动效与边框，100% 回归原站纯净排版
  *
  * 【如何替换为自己收藏的静态图或动态循环视频？】
  * 1. 将图片（.webp / .png / .jpg / .gif）或无音轨静音循环视频（.webm / .mp4）放入 `public/images/bg/`。
@@ -14,7 +13,7 @@
  * 3. 可按需微调 `frontispiecePos`（开屏画境焦点）及 `platePos` / `cornerPos`（藏书票插页与右下角焦点）。
  */
 
-export type RemStyleMode = 'frontispiece' | 'bookplate' | 'pure';
+export type RemStyleMode = 'frontispiece' | 'bookplate';
 export type RemSceneId = 'cathedral' | 'sakura' | 'sunset' | 'official';
 export type RemFrontispieceSceneId = 'cathedral' | 'sakura' | 'sunset';
 export type RemMotionMode = 'live' | 'still';

@@ -105,8 +105,12 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
 
         try {
           const sStyle = localStorage.getItem(keys.style);
-          if (sStyle === 'frontispiece' || sStyle === 'bookplate' || sStyle === 'pure') {
+          if (sStyle === 'frontispiece' || sStyle === 'bookplate') {
             style = sStyle;
+          } else if (sStyle !== null) {
+            // 兼容历史残留的 'pure' 或非法缓存值，自动回退并覆写为默认形态
+            style = defaults.style;
+            localStorage.setItem(keys.style, style);
           }
           const sScene = localStorage.getItem(keys.scene);
           if (sScene && Object.prototype.hasOwnProperty.call(sceneBootTable, sScene)) {
@@ -140,7 +144,7 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
         root.dataset.remGallery = 'off';
         root.dataset.remBookplateRender = isDark ? meta.darkBpStyle : meta.lightBpStyle;
         root.dataset.remLiveActive =
-          style !== 'pure' && motion === 'live' && !reduced && activeMeta && activeMeta.hasLiveVideo
+          motion === 'live' && !reduced && activeMeta && activeMeta.hasLiveVideo
             ? 'true'
             : 'false';
       })();

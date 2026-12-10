@@ -301,7 +301,7 @@ const clientPayload = {
   </button>
 </div>
 
-<!-- 藏书票形态（及纯净态）全屏高清赏图灯箱（100% 无裁切原画 / 15s 动态循环视频） -->
+<!-- 藏书票形态全屏高清赏图灯箱（100% 无裁切原画 / 15s 动态循环视频） -->
 <div
   id="rem-gallery-lightbox"
   class="rem-gallery-lightbox"
@@ -382,7 +382,7 @@ const clientPayload = {
 </div>
 
 <script>
-  type RemStyleMode = 'frontispiece' | 'bookplate' | 'pure';
+  type RemStyleMode = 'frontispiece' | 'bookplate';
   type RemSceneId = 'cathedral' | 'sakura' | 'sunset' | 'official';
   type RemMotionMode = 'live' | 'still';
   type RemDensityMode = 'clear' | 'subtle';
@@ -493,7 +493,7 @@ const clientPayload = {
   function readState() {
     const rawStyle = root.dataset.remStyle;
     const style: RemStyleMode =
-      rawStyle === 'frontispiece' || rawStyle === 'bookplate' || rawStyle === 'pure'
+      rawStyle === 'frontispiece' || rawStyle === 'bookplate'
         ? rawStyle
         : config.defaults.style;
 
@@ -754,8 +754,7 @@ const clientPayload = {
 
       const isFrontispiece = st.style === 'frontispiece';
       const isBookplate = st.style === 'bookplate';
-      const isPure = st.style === 'pure';
-      const liveNow = !isPure && canLive && (isFrontispiece ? effHasVideo : bpHasVideo);
+      const liveNow = canLive && (isFrontispiece ? effHasVideo : bpHasVideo);
 
       // 1. 同步根元素派生属性
       if (root.dataset.remStyle !== st.style) root.dataset.remStyle = st.style;
@@ -829,8 +828,8 @@ const clientPayload = {
       if (showcaseHud) showcaseHud.setAttribute('aria-hidden', String(!inFsShowcase));
       if (showcaseDismiss) showcaseDismiss.tabIndex = inFsShowcase ? 0 : -1;
 
-      // 5. 藏书票 / 通用全屏灯箱（非 frontispiece 形态开赏图时启用）
-      const inLightbox = !isFrontispiece && st.gallery === 'on';
+      // 5. 藏书票全屏灯箱（bookplate 形态开赏图时启用）
+      const inLightbox = isBookplate && st.gallery === 'on';
       if (galleryLightbox) {
         const wasHidden = galleryLightbox.hidden;
         galleryLightbox.hidden = !inLightbox;
@@ -858,18 +857,13 @@ const clientPayload = {
 
       // 6. 顶栏触发器、弹出面板与落款按钮文案/激活态同步
       if (navStatusLabel) {
-        navStatusLabel.textContent = isPure
-          ? '纯净'
-          : isBookplate
-            ? `藏书 · ${st.sceneCfg.label}`
-            : `画境 · ${st.effectiveScene.label}`;
+        navStatusLabel.textContent = isBookplate
+          ? `藏书 · ${st.sceneCfg.label}`
+          : `画境 · ${st.effectiveScene.label}`;
       }
       if (popoverStatusEl) {
-        popoverStatusEl.textContent = isPure
-          ? '纯净书志'
-          : liveNow
-            ? `${isFrontispiece ? st.effectiveScene.label : st.sceneCfg.label} · 动态中`
-            : `${isFrontispiece ? st.effectiveScene.label : st.sceneCfg.label}`;
+        const activeLabel = isFrontispiece ? st.effectiveScene.label : st.sceneCfg.label;
+        popoverStatusEl.textContent = liveNow ? `${activeLabel} · 动态中` : activeLabel;
       }
       if (densityLabelEl) {
         densityLabelEl.textContent = st.density === 'clear' ? '清晰' : '淡雅';
@@ -910,9 +904,6 @@ const clientPayload = {
 
   function setStyle(next: RemStyleMode) {
     root.dataset.remStyle = next;
-    if (next === 'pure' && root.dataset.remGallery === 'on') {
-      root.dataset.remGallery = 'off';
-    }
     try {
       localStorage.setItem(config.storageKeys.style, next);
     } catch {}
@@ -927,21 +918,13 @@ const clientPayload = {
       localStorage.setItem(config.storageKeys.scene, next);
     } catch {}
 
-    // 仅在非赏图灯箱态下，纯净态点画作才自动切回可用形态；赏图灯箱内切换画作保持原形态不发生界面跳变
+    // 仅在非赏图态下，若在开屏画境选中了仅藏书票支持的「官图」，自动切至藏书票形态
     const st = readState();
-    if (st.gallery === 'off') {
-      if (st.style === 'pure') {
-        const autoStyle: RemStyleMode = target.bookplateOnly ? 'bookplate' : 'frontispiece';
-        root.dataset.remStyle = autoStyle;
-        try {
-          localStorage.setItem(config.storageKeys.style, autoStyle);
-        } catch {}
-      } else if (st.style === 'frontispiece' && target.bookplateOnly) {
-        root.dataset.remStyle = 'bookplate';
-        try {
-          localStorage.setItem(config.storageKeys.style, 'bookplate');
-        } catch {}
-      }
+    if (st.gallery === 'off' && st.style === 'frontispiece' && target.bookplateOnly) {
+      root.dataset.remStyle = 'bookplate';
+      try {
+        localStorage.setItem(config.storageKeys.style, 'bookplate');
+      } catch {}
     }
     syncAll();
   }
@@ -995,7 +978,7 @@ const clientPayload = {
   document.querySelectorAll<HTMLButtonElement>('[data-rem-set-style]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const val = btn.dataset.remSetStyle;
-      if (val === 'frontispiece' || val === 'bookplate' || val === 'pure') setStyle(val);
+      if (val === 'frontispiece' || val === 'bookplate') setStyle(val);
     });
   });
 
@@ -1102,8 +1085,17 @@ const clientPayload = {
   }
 
   window.addEventListener('storage', (e) => {
-    if (e.key === config.storageKeys.style && (e.newValue === 'frontispiece' || e.newValue === 'bookplate' || e.newValue === 'pure')) {
-      root.dataset.remStyle = e.newValue;
+    if (e.key === config.storageKeys.style) {
+      if (e.newValue === 'frontispiece' || e.newValue === 'bookplate') {
+        root.dataset.remStyle = e.newValue;
+      } else {
+        root.dataset.remStyle = config.defaults.style;
+        if (e.newValue !== null) {
+          try {
+            localStorage.setItem(config.storageKeys.style, config.defaults.style);
+          } catch {}
+        }
+      }
       syncAll();
     } else if (e.key === config.storageKeys.scene && e.newValue && sceneMap.has(e.newValue as RemSceneId)) {
       root.dataset.remScene = e.newValue;
@@ -1116,6 +1108,15 @@ const clientPayload = {
       syncAll();
     }
   });
+
+  // 初始化时兜底清理可能残留的旧缓存值（如 'pure' 或非法值）
+  try {
+    const savedStyle = localStorage.getItem(config.storageKeys.style);
+    if (savedStyle !== null && savedStyle !== 'frontispiece' && savedStyle !== 'bookplate') {
+      root.dataset.remStyle = config.defaults.style;
+      localStorage.setItem(config.storageKeys.style, config.defaults.style);
+    }
+  } catch {}
 
   if (config.particles.enabled) resizeCanvas();
   syncAll();
