@@ -20,6 +20,7 @@ export type RemDaySceneId = 'cathedral' | 'sakura' | 'sunset' | 'official';
 export type RemNightSceneId = 'rose' | 'moonlit' | 'winter';
 export type RemSceneId = RemDaySceneId | RemNightSceneId;
 export type RemMotionMode = 'live' | 'still';
+export type RemClarityMode = 'airy' | 'comfort';
 export type RemDensityMode = 'clear' | 'subtle';
 export type RemGalleryMode = 'off' | 'on';
 export type BookplateRenderStyle = 'multiply-paper' | 'feathered-plate' | 'cutout-stand';
@@ -75,6 +76,7 @@ export interface RemThemeConfig {
     dayScene: string;
     nightScene: string;
     motion: string;
+    clarity: string;
     density: string;
   };
   defaults: {
@@ -83,6 +85,7 @@ export interface RemThemeConfig {
     fallbackDayFrontispiece: 'cathedral' | 'sakura' | 'sunset';
     nightScene: RemNightSceneId;
     motion: RemMotionMode;
+    clarity: RemClarityMode;
     density: RemDensityMode;
   };
   exLibris: {
@@ -247,6 +250,7 @@ export const REM_THEME: RemThemeConfig = {
     dayScene: 'rem-day-scene',
     nightScene: 'rem-night-scene',
     motion: 'rem-motion',
+    clarity: 'rem-clarity',
     density: 'rem-density',
   },
   defaults: {
@@ -255,14 +259,15 @@ export const REM_THEME: RemThemeConfig = {
     fallbackDayFrontispiece: 'cathedral',
     nightScene: 'rose',
     motion: 'live',
+    clarity: 'airy',
     density: 'clear',
   },
   exLibris: {
     latin: 'EX LIBRIS · REM',
   },
   bookplateOpacity: {
-    light: { subtle: 0.52, clear: 0.92 },
-    dark: { subtle: 0.46, clear: 0.86 },
+    light: { subtle: 0.56, clear: 0.96 },
+    dark: { subtle: 0.50, clear: 0.92 },
   },
   particles: {
     enabled: true,

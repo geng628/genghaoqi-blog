@@ -328,27 +328,30 @@ const clientPayload = {
   <div class="rem-gallery-backdrop" data-rem-close-gallery></div>
 
   <div class="rem-gallery-shell">
-    <div class="rem-gallery-stage">
-      <img
-        id="rem-gallery-img"
-        class="rem-gallery-media"
-        src={initDayScene.staticSrc}
-        alt={initDayScene.title}
-        decoding="async"
-      />
-      <video
-        id="rem-gallery-video"
-        class="rem-gallery-media rem-gallery-video"
-        muted
-        loop
-        playsinline
-        preload="none"
-      />
+    <div class="rem-gallery-mat">
+      <div class="rem-gallery-stage" id="rem-gallery-stage">
+        <img
+          id="rem-gallery-img"
+          class="rem-gallery-media"
+          src={initDayScene.staticSrc}
+          alt={initDayScene.title}
+          decoding="async"
+        />
+        <video
+          id="rem-gallery-video"
+          class="rem-gallery-media rem-gallery-video"
+          muted
+          loop
+          playsinline
+          preload="none"
+        />
+      </div>
     </div>
 
     <div class="rem-gallery-bar">
       <div class="rem-gallery-info">
         <div class="rem-gallery-kicker">
+          <span class="rem-gallery-diamond" aria-hidden="true">◇</span>
           <span data-gallery-plate>{initDayScene.plateNo}</span>
           <span class="opacity-45">·</span>
           <span data-gallery-credit>{initDayScene.credit}</span>
@@ -417,6 +420,7 @@ const clientPayload = {
   type RemNightSceneId = 'rose' | 'moonlit' | 'winter';
   type RemSceneId = RemDaySceneId | RemNightSceneId;
   type RemMotionMode = 'live' | 'still';
+  type RemClarityMode = 'airy' | 'comfort';
   type RemDensityMode = 'clear' | 'subtle';
   type RemGalleryMode = 'off' | 'on';
 
@@ -447,6 +451,7 @@ const clientPayload = {
       dayScene: string;
       nightScene: string;
       motion: string;
+      clarity: string;
       density: string;
     };
     defaults: {
@@ -455,6 +460,7 @@ const clientPayload = {
       fallbackDayFrontispiece: 'cathedral' | 'sakura' | 'sunset';
       nightScene: RemNightSceneId;
       motion: RemMotionMode;
+      clarity: RemClarityMode;
       density: RemDensityMode;
     };
     particles: {
@@ -529,6 +535,7 @@ const clientPayload = {
   const densityLabelEl = document.querySelector<HTMLElement>('[data-rem-density-label]');
 
   const galleryLightbox = document.getElementById('rem-gallery-lightbox');
+  const galleryStage = document.getElementById('rem-gallery-stage');
   const galleryImg = document.getElementById('rem-gallery-img') as HTMLImageElement | null;
   const galleryVideo = document.getElementById('rem-gallery-video') as HTMLVideoElement | null;
   const galleryPlateEl = document.querySelector<HTMLElement>('[data-gallery-plate]');
@@ -556,6 +563,10 @@ const clientPayload = {
     const motion: RemMotionMode =
       rawMotion === 'live' || rawMotion === 'still' ? rawMotion : config.defaults.motion;
 
+    const rawClarity = root.dataset.remClarity;
+    const clarity: RemClarityMode =
+      rawClarity === 'airy' || rawClarity === 'comfort' ? rawClarity : config.defaults.clarity;
+
     const rawDensity = root.dataset.remDensity;
     const density: RemDensityMode =
       rawDensity === 'clear' || rawDensity === 'subtle' ? rawDensity : config.defaults.density;
@@ -582,6 +593,7 @@ const clientPayload = {
       effectiveSceneId,
       effectiveScene,
       motion,
+      clarity,
       density,
       gallery,
       isDark,
@@ -816,6 +828,7 @@ const clientPayload = {
         root.dataset.remEffectiveScene = st.effectiveSceneId;
       }
       if (root.dataset.remMotion !== st.motion) root.dataset.remMotion = st.motion;
+      if (root.dataset.remClarity !== st.clarity) root.dataset.remClarity = st.clarity;
       if (root.dataset.remDensity !== st.density) root.dataset.remDensity = st.density;
       if (root.dataset.remGallery !== st.gallery) root.dataset.remGallery = st.gallery;
       if (root.dataset.remBookplateRender !== bpScene.bookplateStyle) {
@@ -890,6 +903,7 @@ const clientPayload = {
           if (wasHidden) document.body.style.overflow = 'hidden';
           const galleryVideoActive = canLive && bpHasVideo;
           syncImg(galleryImg, bpScene.staticSrc, 'center center', bpScene.title);
+          galleryStage?.classList.toggle('is-video-active', galleryVideoActive);
           galleryImg?.classList.toggle('is-hidden', galleryVideoActive);
           syncDynamicVideo(
             galleryVideo,
@@ -906,6 +920,7 @@ const clientPayload = {
           if (galleryTitleEl) galleryTitleEl.textContent = bpScene.title;
         } else {
           if (!wasHidden) document.body.style.overflow = '';
+          galleryStage?.classList.remove('is-video-active');
           galleryImg?.classList.remove('is-hidden');
           syncDynamicVideo(galleryVideo, false, '', '');
         }
@@ -943,6 +958,11 @@ const clientPayload = {
       });
       document.querySelectorAll<HTMLButtonElement>('[data-rem-set-motion]').forEach((btn) => {
         const active = btn.dataset.remSetMotion === st.motion;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll<HTMLButtonElement>('[data-rem-set-clarity]').forEach((btn) => {
+        const active = btn.dataset.remSetClarity === st.clarity;
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-pressed', String(active));
       });
@@ -997,6 +1017,14 @@ const clientPayload = {
     root.dataset.remMotion = next;
     try {
       localStorage.setItem(config.storageKeys.motion, next);
+    } catch {}
+    syncAll();
+  }
+
+  function setClarity(next: RemClarityMode) {
+    root.dataset.remClarity = next;
+    try {
+      localStorage.setItem(config.storageKeys.clarity, next);
     } catch {}
     syncAll();
   }
@@ -1057,6 +1085,13 @@ const clientPayload = {
     btn.addEventListener('click', () => {
       const val = btn.dataset.remSetMotion;
       if (val === 'live' || val === 'still') setMotion(val);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-rem-set-clarity]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.remSetClarity;
+      if (val === 'airy' || val === 'comfort') setClarity(val);
     });
   });
 
@@ -1134,6 +1169,7 @@ const clientPayload = {
       'data-rem-day-scene',
       'data-rem-night-scene',
       'data-rem-motion',
+      'data-rem-clarity',
       'data-rem-density',
       'data-rem-gallery',
     ],
@@ -1181,6 +1217,9 @@ const clientPayload = {
     } else if (e.key === config.storageKeys.motion && (e.newValue === 'live' || e.newValue === 'still')) {
       root.dataset.remMotion = e.newValue;
       syncAll();
+    } else if (e.key === config.storageKeys.clarity && (e.newValue === 'airy' || e.newValue === 'comfort')) {
+      root.dataset.remClarity = e.newValue;
+      syncAll();
     } else if (e.key === config.storageKeys.density && (e.newValue === 'clear' || e.newValue === 'subtle')) {
       root.dataset.remDensity = e.newValue;
       syncAll();
@@ -1203,6 +1242,11 @@ const clientPayload = {
     if (savedNight !== null && !isValidNightScene(savedNight)) {
       root.dataset.remNightScene = config.defaults.nightScene;
       localStorage.setItem(config.storageKeys.nightScene, config.defaults.nightScene);
+    }
+    const savedClarity = localStorage.getItem(config.storageKeys.clarity);
+    if (savedClarity !== null && savedClarity !== 'airy' && savedClarity !== 'comfort') {
+      root.dataset.remClarity = config.defaults.clarity;
+      localStorage.setItem(config.storageKeys.clarity, config.defaults.clarity);
     }
   } catch {}
 

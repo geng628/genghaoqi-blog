@@ -61,6 +61,7 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
   data-rem-active-scene={defaults.dayScene}
   data-rem-effective-scene={initEffectiveScene}
   data-rem-motion={defaults.motion}
+  data-rem-clarity={defaults.clarity}
   data-rem-density={defaults.density}
   data-rem-gallery="off"
   data-rem-bookplate-render={initDayScene.bookplateStyle}
@@ -103,6 +104,7 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
         let dayScene = defaults.dayScene;
         let nightScene = defaults.nightScene;
         let motion = defaults.motion;
+        let clarity = defaults.clarity;
         let density = defaults.density;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -144,6 +146,13 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
             motion = sMotion;
           }
 
+          const sClarity = localStorage.getItem(keys.clarity);
+          if (sClarity === 'airy' || sClarity === 'comfort') {
+            clarity = sClarity;
+          } else if (sClarity !== null) {
+            localStorage.setItem(keys.clarity, clarity);
+          }
+
           const sDensity = localStorage.getItem(keys.density);
           if (sDensity === 'clear' || sDensity === 'subtle') {
             density = sDensity;
@@ -165,6 +174,7 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
         root.dataset.remActiveScene = activeScene;
         root.dataset.remEffectiveScene = effectiveScene;
         root.dataset.remMotion = motion;
+        root.dataset.remClarity = clarity;
         root.dataset.remDensity = density;
         root.dataset.remGallery = 'off';
         root.dataset.remBookplateRender = activeMeta.bookplateStyle;

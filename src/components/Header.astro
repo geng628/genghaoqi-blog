@@ -169,13 +169,21 @@ function isActive(href: string): boolean {
               </div>
             </div>
 
-            <!-- 3. 动效与细节（藏书票下同步显示清晰 / 淡雅） -->
+            <!-- 3. 动效与细节（开屏画境呈现书页透度：清透/护眼；藏书票呈现伴读浓度：清晰/淡雅） -->
             <div class="rem-popover-section rem-popover-details">
               <div>
                 <div class="rem-popover-label">画面动效</div>
                 <div class="rem-seg-group" role="group" aria-label="静图或动态切换">
                   <button type="button" class="rem-seg-btn" data-rem-set-motion="still">静图</button>
                   <button type="button" class="rem-seg-btn" data-rem-set-motion="live">动态</button>
+                </div>
+              </div>
+
+              <div class="rem-popover-clarity-box">
+                <div class="rem-popover-label">书页透度</div>
+                <div class="rem-seg-group" role="group" aria-label="书页通透度（清透或护眼）">
+                  <button type="button" class="rem-seg-btn" data-rem-set-clarity="airy">清透</button>
+                  <button type="button" class="rem-seg-btn" data-rem-set-clarity="comfort">护眼</button>
                 </div>
               </div>
 

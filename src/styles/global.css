@@ -68,36 +68,53 @@
   --rem-ice-glow: rgba(142, 194, 224, 0.75);
   --grain-opacity: 0.038;
 
-  /* Translucent Archival Vellum Sheet (Frontispiece Mode - Light) */
-  --paper-sheet-bg: rgba(248, 245, 239, 0.68);
-  --paper-sheet-bg-wide: rgba(248, 245, 239, 0.74);
-  --paper-sheet-bg-mobile: rgba(248, 245, 239, 0.80);
-  --paper-sheet-border: rgba(26, 24, 22, 0.11);
-  --paper-sheet-inner: rgba(255, 253, 248, 0.52);
-  --paper-sheet-top-glint: rgba(255, 254, 250, 0.76);
+  /* Translucent Archival Vellum Sheet (Frontispiece Mode - Light, Default: Airy 清透) */
+  --paper-sheet-bg: rgba(248, 245, 239, 0.56);
+  --paper-sheet-bg-wide: rgba(248, 245, 239, 0.64);
+  --paper-sheet-bg-mobile: rgba(248, 245, 239, 0.68);
+  --paper-sheet-border: rgba(26, 24, 22, 0.13);
+  --paper-sheet-inner: rgba(255, 253, 248, 0.56);
+  --paper-sheet-top-glint: rgba(255, 254, 250, 0.86);
   --paper-sheet-shadow: 0 18px 46px -24px rgba(26, 24, 22, 0.16), 0 1px 8px -2px rgba(26, 24, 22, 0.05);
-  --paper-blur: 9px;
+  --paper-blur: 6px;
+  --paper-blur-wide: 7px;
+  --backdrop-veil: linear-gradient(
+    180deg,
+    rgba(248, 245, 239, 0) 0%,
+    rgba(248, 245, 239, 0) 54%,
+    rgba(248, 245, 239, 0.04) 78%,
+    rgba(248, 245, 239, 0.08) 100%
+  );
+  --hud-bg: rgba(248, 245, 239, 0.86);
+  --hud-border: rgba(26, 24, 22, 0.16);
+  --frontispiece-chip-bg: rgba(248, 245, 239, 0.76);
+  --frontispiece-chip-border: rgba(26, 24, 22, 0.13);
+}
+
+/* 昼间「护眼」档（data-rem-clarity="comfort"）：略稳重不透字，适合长时间深度精读源码 */
+html:not(.dark)[data-rem-clarity="comfort"] {
+  --paper-sheet-bg: rgba(248, 245, 239, 0.72);
+  --paper-sheet-bg-wide: rgba(248, 245, 239, 0.78);
+  --paper-sheet-bg-mobile: rgba(248, 245, 239, 0.82);
+  --paper-blur: 10px;
   --paper-blur-wide: 11px;
   --backdrop-veil: linear-gradient(
     180deg,
     rgba(248, 245, 239, 0) 0%,
-    rgba(248, 245, 239, 0) 44%,
-    rgba(248, 245, 239, 0.08) 70%,
-    rgba(248, 245, 239, 0.16) 100%
+    rgba(248, 245, 239, 0) 46%,
+    rgba(248, 245, 239, 0.08) 72%,
+    rgba(248, 245, 239, 0.15) 100%
   );
-  --hud-bg: rgba(248, 245, 239, 0.84);
-  --hud-border: rgba(26, 24, 22, 0.16);
-  --frontispiece-chip-bg: rgba(248, 245, 239, 0.74);
-  --frontispiece-chip-border: rgba(26, 24, 22, 0.12);
 }
 
-/* 开屏画境硫酸纸通透态微深正文/次要元信息/代码块底色，保障晚霞与长文代码锐利好读 */
-html[data-rem-style="frontispiece"] {
-  --body: #27231f;
-  --muted: #5c554d;
-  --rule: rgba(26, 24, 22, 0.15);
-  --code-bg: rgba(239, 234, 224, 0.88);
-  --paper-raised: rgba(253, 251, 247, 0.90);
+/* 昼间开屏画境高通透态加深字色与微透扎实代码块底色，确保晚霞 0.56 薄纱上文字与代码依然锋利 */
+html:not(.dark)[data-rem-style="frontispiece"] {
+  --ink: #141210;
+  --body: #221f1b;
+  --muted: #4f4941;
+  --rule: rgba(20, 18, 16, 0.18);
+  --code-bg: rgba(244, 239, 229, 0.84);
+  --paper-raised: rgba(253, 251, 247, 0.88);
 }
 
 :root.dark {
@@ -118,37 +135,55 @@ html[data-rem-style="frontispiece"] {
   --rem-aqua-wash: rgba(122, 167, 212, 0.08);
   --rem-aqua-line: rgba(122, 167, 212, 0.36);
   --rem-ice-glow: rgba(176, 214, 248, 0.86);
-  --grain-opacity: 0.026;
+  --grain-opacity: 0.024;
 
-  /* Translucent Obsidian Sheet (Frontispiece Mode - Dark) */
-  --paper-sheet-bg: rgba(17, 19, 24, 0.78);
-  --paper-sheet-bg-wide: rgba(17, 19, 24, 0.90);
-  --paper-sheet-bg-mobile: rgba(17, 19, 24, 0.86);
-  --paper-sheet-border: rgba(226, 232, 246, 0.12);
-  --paper-sheet-inner: rgba(226, 232, 246, 0.045);
-  --paper-sheet-top-glint: rgba(226, 232, 246, 0.16);
+  /* Translucent Obsidian Sheet (Frontispiece Mode - Dark, Default: Airy 清透) */
+  --paper-sheet-bg: rgba(17, 19, 24, 0.62);
+  --paper-sheet-bg-wide: rgba(17, 19, 24, 0.78);
+  --paper-sheet-bg-mobile: rgba(17, 19, 24, 0.74);
+  --paper-sheet-border: rgba(226, 232, 246, 0.14);
+  --paper-sheet-inner: rgba(226, 232, 246, 0.05);
+  --paper-sheet-top-glint: rgba(226, 232, 246, 0.20);
   --paper-sheet-shadow: 0 24px 58px -22px rgba(0, 0, 0, 0.64), 0 2px 12px -2px rgba(0, 0, 0, 0.36);
-  --paper-blur: 12px;
-  --paper-blur-wide: 16px;
+  --paper-blur: 7px;
+  --paper-blur-wide: 10px;
   --backdrop-veil: linear-gradient(
     180deg,
     rgba(17, 19, 24, 0) 0%,
-    rgba(17, 19, 24, 0) 42%,
-    rgba(17, 19, 24, 0.14) 68%,
-    rgba(17, 19, 24, 0.30) 100%
+    rgba(17, 19, 24, 0) 52%,
+    rgba(17, 19, 24, 0.08) 76%,
+    rgba(17, 19, 24, 0.18) 100%
   );
   --hud-bg: rgba(17, 19, 24, 0.86);
-  --hud-border: rgba(226, 232, 246, 0.16);
+  --hud-border: rgba(226, 232, 246, 0.18);
   --frontispiece-chip-bg: rgba(17, 19, 24, 0.72);
-  --frontispiece-chip-border: rgba(226, 232, 246, 0.16);
+  --frontispiece-chip-border: rgba(226, 232, 246, 0.18);
 }
 
+/* 夜间「护眼」档（data-rem-clarity="comfort"）：稳重深月岩防累眼 */
+html.dark[data-rem-clarity="comfort"] {
+  --paper-sheet-bg: rgba(17, 19, 24, 0.78);
+  --paper-sheet-bg-wide: rgba(17, 19, 24, 0.88);
+  --paper-sheet-bg-mobile: rgba(17, 19, 24, 0.86);
+  --paper-blur: 12px;
+  --paper-blur-wide: 15px;
+  --backdrop-veil: linear-gradient(
+    180deg,
+    rgba(17, 19, 24, 0) 0%,
+    rgba(17, 19, 24, 0) 44%,
+    rgba(17, 19, 24, 0.14) 70%,
+    rgba(17, 19, 24, 0.28) 100%
+  );
+}
+
+/* 夜间开屏画境高通透态提亮清澈字色与扎实代码底色，紫薇/花原/冬雪通透伴读且绝不发脏 */
 html.dark[data-rem-style="frontispiece"] {
-  --body: #d8d6d0;
-  --muted: #9da2ae;
-  --rule: rgba(226, 232, 246, 0.13);
-  --code-bg: rgba(24, 27, 34, 0.94);
-  --paper-raised: rgba(24, 27, 34, 0.95);
+  --ink: #f3f1ec;
+  --body: #dcdad5;
+  --muted: #a3a8b5;
+  --rule: rgba(226, 232, 246, 0.16);
+  --code-bg: rgba(21, 24, 32, 0.86);
+  --paper-raised: rgba(22, 25, 34, 0.90);
 }
 
 html {
@@ -513,6 +548,18 @@ code, pre, kbd, .font-mono {
   font-weight: 600;
   border-bottom: 1.5px solid var(--rule-strong);
   background-color: transparent;
+}
+
+.prose tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.prose tbody tr:hover {
+  background-color: rgba(85, 137, 163, 0.05);
+}
+
+:root.dark .prose tbody tr:hover {
+  background-color: rgba(122, 167, 212, 0.065);
 }
 
 .prose tbody tr:last-child td {
@@ -960,12 +1007,16 @@ html[data-rem-style="bookplate"] .rem-chip-tag {
 
 .rem-popover-details {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.55rem;
 }
 
-html[data-rem-style="bookplate"] .rem-popover-details {
-  grid-template-columns: 1fr 1fr;
+.rem-popover-clarity-box {
+  display: block;
+}
+
+html[data-rem-style="bookplate"] .rem-popover-clarity-box {
+  display: none;
 }
 
 .rem-popover-density-box {
@@ -1140,49 +1191,49 @@ html[data-rem-effective-scene="winter"] .backdrop-scene[data-fs-scene-id="winter
     object-position: var(--pos-desktop, 50% 18%);
   }
 
-  /* 昼间圣堂：精细抬升人物与花瓣焦点，底缘柔羽化汇入宣纸 */
+  /* 昼间圣堂：精细抬升人物与捧花焦点，底缘拉长柔和羽化使高通透宣纸后仍隐约可见 */
   html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="cathedral"] .backdrop-media--static {
-    height: 84vh;
-    top: -5vh;
+    height: 90vh;
+    top: -4vh;
     object-position: 55% 22%;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 74%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 74%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
   }
 
   html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="cathedral"] .backdrop-media--video {
-    height: 83vh;
-    top: -5.5vh;
-    object-position: 55% 68%;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 74%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 74%, transparent 100%);
+    height: 90vh;
+    top: -4.5vh;
+    object-position: 55% 60%;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
   }
 
-  /* 夜间紫薇 / 花原：自然夜幕延展并在底缘柔和融入 #111318 月岩底色 */
+  /* 夜间紫薇 / 花原：完整满屏延展并在极底缘轻羽化，让高通透月岩纸后隐现柔美夜境 */
   html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="rose"] .backdrop-media--static,
   html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="moonlit"] .backdrop-media--static {
-    height: 92vh;
+    height: 100vh;
     top: 0;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
   }
 
-  /* 夜间冬雪（2K 静图 + 15s 动态）：适度收拢高度 + 柔和上下暗夜羽化，缓解左上特写压迫感 */
+  /* 夜间冬雪（2K 静图 + 15s 动态）：既舒展呈现头顶发丝/眼眸/暖围巾，又让飘雪与围巾尾端温柔透入书页 */
   html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="winter"] .backdrop-media--static {
-    height: 78vh;
+    height: 85vh;
     top: -1vh;
     object-position: 24% 34%;
-    filter: brightness(0.92) contrast(1.02);
-    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.90) 0%, #000 10%, #000 66%, transparent 100%);
-    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.90) 0%, #000 10%, #000 66%, transparent 100%);
+    filter: brightness(0.93) contrast(1.02);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, #000 10%, #000 76%, transparent 100%);
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, #000 10%, #000 76%, transparent 100%);
   }
 
   html[data-page-type="home"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="winter"] .backdrop-media--video {
-    height: 78vh;
+    height: 84vh;
     top: -1vh;
-    object-position: 28% 54%;
-    filter: brightness(0.91) contrast(1.02);
-    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.90) 0%, #000 10%, #000 64%, transparent 100%);
-    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.90) 0%, #000 10%, #000 64%, transparent 100%);
+    object-position: 28% 52%;
+    filter: brightness(0.92) contrast(1.02);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, #000 10%, #000 74%, transparent 100%);
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, #000 10%, #000 74%, transparent 100%);
   }
 }
 
@@ -1232,12 +1283,20 @@ html[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="liv
   transition: opacity 0.42s ease;
 }
 
-/* 深色内页 / 长文页采用温和均暗罩层，左右留白仍见夜画意境，中央纸面彻底隔绝高亮围巾/亮块发脏 */
+/* 深色内页 / 长文页采用轻柔均暗罩层：清透档保留夜景通透光感，护眼档略加深防累眼 */
 html.dark[data-page-type="inner"][data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-veil {
   background: linear-gradient(
     180deg,
-    rgba(13, 15, 20, 0.34) 0%,
-    rgba(13, 15, 20, 0.44) 100%
+    rgba(13, 15, 20, 0.16) 0%,
+    rgba(13, 15, 20, 0.24) 100%
+  );
+}
+
+html.dark[data-page-type="inner"][data-rem-style="frontispiece"][data-rem-clarity="comfort"][data-rem-gallery="off"] .backdrop-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(13, 15, 20, 0.30) 0%,
+    rgba(13, 15, 20, 0.38) 100%
   );
 }
 
@@ -1281,42 +1340,25 @@ html[data-rem-style="frontispiece"] .paper-stage {
 
 html[data-rem-style="frontispiece"] .home-frontispiece {
   position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  height: clamp(218px, 29vh, 255px);
-  padding: 0 0.125rem 0.6rem;
+  height: clamp(224px, 30vh, 264px);
+  padding: 0 0.125rem 0.65rem;
   transition: height 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease;
 }
 
 @media (min-width: 768px) {
   html[data-rem-style="frontispiece"] .home-frontispiece {
-    height: clamp(330px, 44.5vh, 412px);
-    padding: 0 0 0.7rem;
+    height: clamp(360px, 47vh, 438px);
+    padding: 0 0 0.78rem;
   }
 }
 
 .frontispiece-bar {
   position: relative;
   z-index: 2;
-}
-
-/* 开屏画窗底缘衔接书页顶缘的柔和光晕过渡（极克制纸气韵） */
-html[data-rem-style="frontispiece"] .home-frontispiece::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 36px;
-  pointer-events: none;
-  z-index: 1;
-  background: linear-gradient(180deg, transparent 0%, rgba(248, 245, 239, 0.22) 100%);
-  transition: opacity 0.34s ease;
-}
-
-html.dark[data-rem-style="frontispiece"] .home-frontispiece::after {
-  background: linear-gradient(180deg, transparent 0%, rgba(17, 19, 24, 0.32) 100%);
 }
 
 html[data-rem-style="frontispiece"][data-rem-gallery="on"] .home-frontispiece {
@@ -1327,18 +1369,26 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] .home-frontispiece {
 .frontispiece-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.28rem 0.62rem;
+  gap: 0.42rem;
+  padding: 0.3rem 0.66rem;
   border-radius: 2px;
   border: 1px solid var(--frontispiece-chip-border);
   background-color: var(--frontispiece-chip-bg);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(10px) saturate(1.06);
+  backdrop-filter: blur(10px) saturate(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    0 4px 14px -6px rgba(26, 24, 22, 0.14);
   font-size: 11px;
-  line-height: 1.1;
+  line-height: 1.15;
   color: var(--ink);
-  box-shadow: 0 2px 10px -4px rgba(15, 17, 22, 0.14);
-  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.2s ease, transform 0.16s ease;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.2s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+:root.dark .frontispiece-chip {
+  box-shadow:
+    inset 0 1px 0 rgba(226, 232, 246, 0.16),
+    0 6px 18px -6px rgba(0, 0, 0, 0.44);
 }
 
 .frontispiece-dot {
@@ -1346,13 +1396,31 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] .home-frontispiece {
   height: 5px;
   border-radius: 1px;
   background-color: var(--accent);
-  opacity: 0.85;
+  opacity: 0.88;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+html[data-rem-live-active="true"] .frontispiece-dot {
+  border-radius: 9999px;
+  background-color: #6bc6f5;
+  box-shadow: 0 0 6px rgba(107, 198, 245, 0.85);
 }
 
 .frontispiece-action:hover {
   border-color: var(--accent);
+  background-color: rgba(253, 251, 247, 0.92);
   color: var(--accent);
   transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 6px 16px -6px rgba(168, 60, 36, 0.18);
+}
+
+:root.dark .frontispiece-action:hover {
+  background-color: rgba(24, 27, 34, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 232, 246, 0.22),
+    0 8px 18px -6px rgba(0, 0, 0, 0.55);
 }
 
 /* 书页容器宽度与内边距：bookplate 严守原生 900px/1140px，frontispiece 收紧为 860px/1100px */
@@ -1439,8 +1507,9 @@ html[data-rem-style="frontispiece"] .paper-footer {
   }
 }
 
-/* 仅 frontispiece 渲染硫酸纸薄纱背板，bookplate 零外框零投影零模糊 */
-.paper-sheet::before {
+/* 仅 frontispiece 渲染手工硫酸纸/月岩薄纱背板，并增加顶部 26px 光学书脊衔接；bookplate 零外框零投影零模糊 */
+.paper-sheet::before,
+.paper-sheet::after {
   content: "";
   display: none;
 }
@@ -1460,14 +1529,42 @@ html[data-rem-style="frontispiece"] .paper-sheet::before {
     var(--paper-sheet-shadow);
   -webkit-backdrop-filter: blur(var(--paper-blur)) saturate(1.06);
   backdrop-filter: blur(var(--paper-blur)) saturate(1.06);
-  transition: opacity 0.32s ease, background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+  transition: opacity 0.32s ease, background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, backdrop-filter 0.28s ease;
 }
 
-/* 深色长文宽页强化哑光月岩防脏质感（含移动端与桌面端），确保 SVG 图解与代码锐利通透 */
+/* 首页开屏画窗与书页顶缘 26px 光学羽化衔接（昼间暖宣纸光雾 / 夜间月岩冷银微光） */
+html[data-page-type="home"][data-rem-style="frontispiece"] .paper-sheet::after {
+  display: block;
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: -26px;
+  height: 26px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 245, 239, 0) 0%,
+    rgba(248, 245, 239, 0.14) 55%,
+    rgba(248, 245, 239, 0.30) 100%
+  );
+  transition: opacity 0.32s ease;
+}
+
+html.dark[data-page-type="home"][data-rem-style="frontispiece"] .paper-sheet::after {
+  background: linear-gradient(
+    180deg,
+    rgba(17, 19, 24, 0) 0%,
+    rgba(17, 19, 24, 0.18) 55%,
+    rgba(17, 19, 24, 0.38) 100%
+  );
+}
+
+/* 深色长文宽页由变量驱动透度（清透 0.78 / 10px ｜ 护眼 0.88 / 15px），兼顾夜景伴读与零发脏 */
 html.dark[data-rem-style="frontispiece"] .paper-sheet--wide::before {
-  background-color: rgba(17, 19, 24, 0.91);
-  -webkit-backdrop-filter: blur(var(--paper-blur-wide, 16px)) saturate(1.06);
-  backdrop-filter: blur(var(--paper-blur-wide, 16px)) saturate(1.06);
+  background-color: var(--paper-sheet-bg-wide);
+  -webkit-backdrop-filter: blur(var(--paper-blur-wide)) saturate(1.06);
+  backdrop-filter: blur(var(--paper-blur-wide)) saturate(1.06);
 }
 
 @media (min-width: 768px) {
@@ -1477,9 +1574,38 @@ html.dark[data-rem-style="frontispiece"] .paper-sheet--wide::before {
 
   html[data-rem-style="frontispiece"] .paper-sheet--wide::before {
     background-color: var(--paper-sheet-bg-wide);
-    -webkit-backdrop-filter: blur(var(--paper-blur-wide, 11px)) saturate(1.06);
-    backdrop-filter: blur(var(--paper-blur-wide, 11px)) saturate(1.06);
+    -webkit-backdrop-filter: blur(var(--paper-blur-wide)) saturate(1.06);
+    backdrop-filter: blur(var(--paper-blur-wide)) saturate(1.06);
   }
+}
+
+/* 高通透书页文字微衬光 / 暗衬影：确保 0.56 晚霞薄纱与 0.62 夜景月岩上正文和元信息极度锐利（代码片段排除防毛刺） */
+html:not(.dark)[data-rem-style="frontispiece"] .paper-header,
+html:not(.dark)[data-rem-style="frontispiece"] .paper-main,
+html:not(.dark)[data-rem-style="frontispiece"] .paper-footer {
+  text-shadow: 0 1px 0 rgba(255, 253, 248, 0.50);
+}
+
+html.dark[data-rem-style="frontispiece"] .paper-header,
+html.dark[data-rem-style="frontispiece"] .paper-main,
+html.dark[data-rem-style="frontispiece"] .paper-footer {
+  text-shadow: 0 1px 2px rgba(7, 9, 14, 0.55);
+}
+
+html[data-rem-style="frontispiece"] pre,
+html[data-rem-style="frontispiece"] code,
+html[data-rem-style="frontispiece"] .astro-code,
+html[data-rem-style="frontispiece"] .rem-popover,
+html[data-rem-style="frontispiece"] figure.diagram {
+  text-shadow: none;
+}
+
+html:not(.dark)[data-rem-style="frontispiece"] .prose blockquote {
+  background-color: rgba(244, 239, 229, 0.72);
+}
+
+html.dark[data-rem-style="frontispiece"] .prose blockquote {
+  background-color: rgba(21, 24, 32, 0.72);
 }
 
 /* 开屏画境赏图模式：柔和淡出中央书页与进度条 */
@@ -1668,28 +1794,40 @@ html[data-rem-style="bookplate"] .rem-bookplate-plate-slot {
   border: 1px solid var(--rule);
   border-radius: 2px;
   background-color: var(--paper-raised);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.72),
+    0 2px 8px -4px rgba(26, 24, 22, 0.08);
   cursor: zoom-in;
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+  transition: border-color 0.22s ease, box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .rem-frontispiece-frame:hover {
   border-color: var(--rem-aqua);
-  box-shadow: 0 8px 22px rgba(20, 18, 16, 0.08);
+  transform: translateY(-1.5px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+    0 12px 24px -12px rgba(26, 24, 22, 0.16),
+    0 2px 6px -2px rgba(85, 137, 163, 0.14);
 }
 
 :root.dark .rem-frontispiece-frame {
   border-color: rgba(226, 232, 246, 0.16);
   background-color: #181b22;
-  box-shadow: 0 8px 24px rgba(4, 7, 14, 0.36);
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 232, 246, 0.05),
+    0 8px 24px rgba(4, 7, 14, 0.36);
 }
 
 :root.dark .rem-frontispiece-frame:hover {
   border-color: var(--rem-aqua);
-  box-shadow: 0 12px 30px rgba(4, 7, 14, 0.56);
+  transform: translateY(-1.5px);
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 232, 246, 0.08),
+    0 14px 32px rgba(4, 7, 14, 0.58);
 }
 
 .rem-frontispiece-mat {
-  padding: 5px 5px 0;
+  padding: 6px 6px 0;
 }
 
 .rem-frontispiece-viewport {
@@ -1974,8 +2112,8 @@ html:not(.dark)[data-rem-style="bookplate"][data-rem-bookplate-render="multiply-
   html[data-rem-style="bookplate"] .rem-bookplate-stage[data-bookplate-layout="standard"] {
     right: 8px;
     bottom: 44px;
-    width: clamp(244px, calc((100vw - 900px) * 0.5 - 6px), 318px);
-    height: clamp(232px, 29vh, 300px);
+    width: clamp(252px, calc((100vw - 900px) * 0.5 - 4px), 332px);
+    height: clamp(242px, 31vh, 314px);
     --rem-viewport-scale: 1;
     --rem-rule-offset: 8px;
   }
@@ -2399,7 +2537,7 @@ html.dark .rem-colophon-thumb img {
   line-height: 1.4;
 }
 
-/* 藏书票全屏高清赏图灯箱（100% 无裁切原画 / 15s 动态循环视频鉴赏） */
+/* --- 昼夜双馆藏博物馆装裱全屏赏图灯箱（昼间暖宣纸双线卡纸 / 夜间月岩双细银线装裱） --- */
 .rem-gallery-lightbox {
   position: fixed;
   inset: 0;
@@ -2417,10 +2555,15 @@ html.dark .rem-colophon-thumb img {
 .rem-gallery-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(11, 13, 18, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(24, 21, 18, 0.80);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   cursor: zoom-out;
+  transition: background-color 0.28s ease;
+}
+
+:root.dark .rem-gallery-backdrop {
+  background: rgba(9, 11, 16, 0.90);
 }
 
 .rem-gallery-shell {
@@ -2428,13 +2571,34 @@ html.dark .rem-colophon-thumb img {
   z-index: 2;
   display: flex;
   flex-direction: column;
-  width: min(94vw, 1220px);
+  width: min(94vw, 1200px);
   max-height: 92vh;
-  border: 1px solid rgba(226, 232, 246, 0.18);
+  border: 1px solid rgba(26, 24, 22, 0.24);
   border-radius: 2px;
-  background-color: #111318;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
+  background-color: #f8f5ef;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 254, 250, 0.82),
+    0 28px 72px -12px rgba(10, 8, 6, 0.54);
   overflow: hidden;
+  transition: background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+:root.dark .rem-gallery-shell {
+  border-color: rgba(226, 232, 246, 0.20);
+  background-color: #111318;
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 232, 246, 0.06),
+    0 28px 72px -10px rgba(0, 0, 0, 0.72);
+}
+
+.rem-gallery-mat {
+  padding: 10px 10px 0;
+  background-color: #f8f5ef;
+  transition: background-color 0.28s ease;
+}
+
+:root.dark .rem-gallery-mat {
+  background-color: #151821;
 }
 
 .rem-gallery-stage {
@@ -2443,17 +2607,25 @@ html.dark .rem-colophon-thumb img {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: min(76vh, 760px);
-  background: radial-gradient(circle at 50% 48%, #1c202c 0%, #0e1015 86%);
+  height: min(74vh, 740px);
+  border: 1px solid #dcd5c9;
+  border-radius: 1px;
+  background: radial-gradient(circle at 50% 46%, #fcfaf6 0%, #f3eee4 90%);
   overflow: hidden;
+  transition: background 0.28s ease, border-color 0.28s ease;
 }
 
-html[data-rem-active-scene="sakura"]:not(.dark) .rem-gallery-stage {
+html:not(.dark)[data-rem-active-scene="sakura"] .rem-gallery-stage {
   background: #f8f5ef;
 }
 
-html[data-rem-active-scene="official"]:not(.dark) .rem-gallery-stage {
-  background: radial-gradient(circle at 50% 45%, #f2f5f7 0%, #ebe6dc 86%);
+html:not(.dark)[data-rem-active-scene="official"] .rem-gallery-stage {
+  background: radial-gradient(circle at 50% 45%, #f3f7f9 0%, #eee9df 88%);
+}
+
+:root.dark .rem-gallery-stage {
+  border-color: rgba(226, 232, 246, 0.22);
+  background: radial-gradient(circle at 50% 48%, #1c202c 0%, #0e1015 86%);
 }
 
 .rem-gallery-media {
@@ -2467,7 +2639,12 @@ html[data-rem-active-scene="official"]:not(.dark) .rem-gallery-stage {
   transition: opacity 0.25s ease;
 }
 
-.rem-gallery-media.is-hidden {
+html:not(.dark)[data-rem-active-scene="sakura"] .rem-gallery-media {
+  mix-blend-mode: multiply;
+}
+
+.rem-gallery-media.is-hidden,
+.rem-gallery-stage.is-video-active #rem-gallery-img {
   opacity: 0;
 }
 
@@ -2487,8 +2664,15 @@ html[data-rem-active-scene="official"]:not(.dark) .rem-gallery-stage {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
-  padding: 0.72rem 1rem;
-  border-top: 1px solid rgba(226, 232, 246, 0.14);
+  padding: 0.78rem 1.05rem;
+  border-top: 1px solid #dcd5c9;
+  background-color: #fdfbf7;
+  color: var(--ink);
+  transition: background-color 0.28s ease, border-color 0.28s ease, color 0.28s ease;
+}
+
+:root.dark .rem-gallery-bar {
+  border-top-color: rgba(226, 232, 246, 0.14);
   background-color: #151821;
   color: #ece9e2;
 }
@@ -2500,40 +2684,58 @@ html[data-rem-active-scene="official"]:not(.dark) .rem-gallery-stage {
 .rem-gallery-kicker {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.34rem;
   font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #7aa7d4;
+  color: var(--rem-aqua);
+}
+
+.rem-gallery-diamond {
+  font-size: 9px;
 }
 
 .rem-gallery-title {
   font-family: var(--font-serif);
   font-size: 14.5px;
   font-weight: 600;
+  color: var(--ink);
+  margin-top: 0.12rem;
+}
+
+:root.dark .rem-gallery-title {
   color: #ece9e2;
-  margin-top: 0.1rem;
 }
 
 .rem-gallery-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.48rem;
 }
 
 .rem-gallery-group {
   display: inline-flex;
-  border: 1px solid rgba(226, 232, 246, 0.2);
+  border: 1px solid var(--rule);
   border-radius: 2px;
   overflow: hidden;
+  background-color: var(--bg);
+}
+
+:root.dark .rem-gallery-group {
+  border-color: rgba(226, 232, 246, 0.20);
+  background-color: rgba(17, 19, 24, 0.65);
 }
 
 .rem-gallery-group .rem-gallery-btn {
   border: 0;
-  border-right: 1px solid rgba(226, 232, 246, 0.16);
+  border-right: 1px solid var(--rule);
   border-radius: 0;
+}
+
+:root.dark .rem-gallery-group .rem-gallery-btn {
+  border-right-color: rgba(226, 232, 246, 0.16);
 }
 
 .rem-gallery-group .rem-gallery-btn:last-child {
@@ -2541,11 +2743,11 @@ html[data-rem-active-scene="official"]:not(.dark) .rem-gallery-stage {
 }
 
 .rem-gallery-btn {
-  padding: 0.28rem 0.58rem;
-  border: 1px solid rgba(226, 232, 246, 0.2);
+  padding: 0.3rem 0.62rem;
+  border: 1px solid var(--rule);
   border-radius: 2px;
   background: transparent;
-  color: #a8aebc;
+  color: var(--muted);
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.2;
@@ -2554,23 +2756,51 @@ html[data-rem-active-scene="official"]:not(.dark) .rem-gallery-stage {
 }
 
 .rem-gallery-btn:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.rem-gallery-btn.is-active {
+  background-color: var(--rem-aqua-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+:root.dark .rem-gallery-btn {
+  border-color: rgba(226, 232, 246, 0.20);
+  color: #a8aebc;
+}
+
+:root.dark .rem-gallery-btn:hover {
   color: #f3f1ec;
   border-color: rgba(226, 232, 246, 0.45);
 }
 
-.rem-gallery-btn.is-active {
+:root.dark .rem-gallery-btn.is-active {
   background-color: rgba(122, 167, 212, 0.24);
   color: #f3f1ec;
-  font-weight: 600;
 }
 
 .rem-gallery-close {
-  border-color: rgba(216, 131, 91, 0.5);
-  color: #eba584;
+  border-color: rgba(168, 60, 36, 0.38);
+  background-color: var(--accent-soft);
+  color: var(--accent);
 }
 
 .rem-gallery-close:hover {
-  background-color: rgba(216, 131, 91, 0.18);
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #fdfbf7;
+}
+
+:root.dark .rem-gallery-close {
+  border-color: rgba(216, 131, 91, 0.50);
+  background-color: rgba(216, 131, 91, 0.12);
+  color: #eba584;
+}
+
+:root.dark .rem-gallery-close:hover {
+  background-color: rgba(216, 131, 91, 0.24);
   border-color: #d8835b;
   color: #fff;
 }
@@ -2611,9 +2841,9 @@ html[data-rem-active-scene="official"]:not(.dark) .rem-gallery-stage {
   .backdrop-veil,
   .paper-stage,
   .home-frontispiece,
-  .home-frontispiece::after,
   .paper-sheet,
   .paper-sheet::before,
+  .paper-sheet::after,
   #rem-showcase-hud,
   .rem-bookplate-stage,
   .rem-bookplate-artwork,
@@ -2643,7 +2873,8 @@ html[data-rem-active-scene="official"]:not(.dark) .rem-gallery-stage {
   }
 
   .backdrop-layer--has-video .backdrop-media--static,
-  #rem-gallery-img.is-hidden {
+  #rem-gallery-img.is-hidden,
+  .rem-gallery-stage.is-video-active #rem-gallery-img {
     opacity: 1 !important;
   }
 
