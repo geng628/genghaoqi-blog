@@ -1,0 +1,36 @@
+---
+import { REM_THEME, getDayScene } from '../config/theme-bg';
+
+const initScene = getDayScene(REM_THEME.defaults.dayScene);
+---
+
+<!-- 藏书票形态窄屏与移动端（< 1024px）：收起右下角浮景，化为文末居中卷末尾花藏书印 -->
+<aside class="rem-colophon-wrap relative w-full px-5 sm:px-8 pt-2 pb-1" aria-label="卷末藏书印">
+  <button
+    type="button"
+    class="rem-colophon-card group"
+    data-rem-open-gallery
+    aria-label="点击全屏赏析当前藏书票插画"
+  >
+    <div class="rem-colophon-thumb" aria-hidden="true">
+      <img
+        data-rem-colophon-img
+        src={initScene.staticSrc}
+        alt=""
+        style={`object-position:${initScene.platePos};`}
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+    <div class="rem-colophon-meta">
+      <div class="rem-colophon-kicker">
+        <span class="rem-colophon-diamond" aria-hidden="true">◇</span>
+        <span data-rem-colophon-plate>{initScene.plateNo}</span>
+        <span class="opacity-45">·</span>
+        <span>{REM_THEME.exLibris.latin}</span>
+      </div>
+      <div class="rem-colophon-title" data-rem-colophon-title>{initScene.title}</div>
+      <div class="rem-colophon-note">卷末尾花 · 点击可全屏赏图 ⤢</div>
+    </div>
+  </button>
+</aside>

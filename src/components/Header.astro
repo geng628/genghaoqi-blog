@@ -1,14 +1,16 @@
 ---
 import { NAV_ITEMS, SERIES_MAP } from '../config/site';
+import { REM_THEME, DAY_SCENES, NIGHT_SCENES, getDayScene } from '../config/theme-bg';
 
 interface Props {
   wide?: boolean;
 }
 
-const { wide = false } = Astro.props;
+const { wide: _wide = false } = Astro.props;
 const pathname = Astro.url.pathname;
 const seriesIds = Object.keys(SERIES_MAP);
 const year = new Date().getFullYear();
+const defaultDay = getDayScene(REM_THEME.defaults.dayScene);
 
 function isActive(href: string): boolean {
   if (href === '/') return pathname === '/';
@@ -22,9 +24,9 @@ function isActive(href: string): boolean {
 }
 ---
 
-<header class:list={['w-full mx-auto px-5 sm:px-8 pt-7 sm:pt-9', wide ? 'max-w-[1140px]' : 'max-w-[900px]']}>
+<header class="paper-header relative z-30 w-full">
   <!-- Primary Masthead Row (2px Bookbinding Rule) -->
-  <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 pb-3.5 border-b-2 border-[var(--rule-strong)]">
+  <div class="relative flex flex-wrap items-baseline justify-between gap-x-5 gap-y-3 pb-3.5 border-b-2 border-[var(--rule-strong)]">
     <a
       href="/"
       class="font-serif text-[22px] sm:text-[26px] font-semibold tracking-[-0.015em] text-[var(--ink)] hover:text-[var(--accent)] transition-colors leading-none"
@@ -32,8 +34,8 @@ function isActive(href: string): boolean {
       Geng Haoqi
     </a>
 
-    <div class="flex items-center gap-5 sm:gap-6">
-      <nav class="flex items-center gap-4 sm:gap-5 text-[13px] tracking-[0.06em]" aria-label="主导航">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-5">
+      <nav class="flex items-center gap-3.5 sm:gap-5 text-[13px] tracking-[0.06em]" aria-label="主导航">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.href);
           return (
@@ -53,7 +55,7 @@ function isActive(href: string): boolean {
         })}
       </nav>
 
-      <div class="flex items-center gap-3 pl-3 border-l border-[var(--rule)] text-xs text-[var(--muted)]">
+      <div class="flex items-center gap-2.5 sm:gap-3 pl-2.5 sm:pl-3 border-l border-[var(--rule)] text-xs text-[var(--muted)]">
         <button
           type="button"
           data-open-search
@@ -71,8 +73,8 @@ function isActive(href: string): boolean {
         <button
           type="button"
           id="theme-toggle"
-          aria-label="切换纸面/深色布面"
-          title="切换浅色宣纸 / 深色布面"
+          aria-label="切换昼间宣纸 / 夜间墨岩模式"
+          title="切换昼间画册 / 夜间画册"
           class="inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0"
         >
           <svg class="w-3.5 h-3.5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -83,11 +85,158 @@ function isActive(href: string): boolean {
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
           </svg>
         </button>
+
+        <!-- 双栖书志风背景控制触发键 + 尖角弹出面板 -->
+        <div class="sm:relative" id="rem-control-root">
+          <button
+            type="button"
+            id="rem-control-trigger"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="rem-control-popover"
+            aria-label="打开昼夜画册与藏书票控制面板"
+            title="切换展示形态 / 昼夜画册 / 静动模式"
+            class="rem-nav-trigger inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] border border-[var(--rule)] text-[11px] leading-none text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer bg-transparent whitespace-nowrap"
+          >
+            <span class="rem-trigger-dot" aria-hidden="true"></span>
+            <span class="font-sans" data-rem-nav-status>画境 · {defaultDay.label}</span>
+            <svg class="w-2.5 h-2.5 opacity-60 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M4 6l4 4 4-4"></path>
+            </svg>
+          </button>
+
+          <div
+            id="rem-control-popover"
+            role="dialog"
+            aria-label="雷姆昼夜画册控制面板"
+            class="rem-popover"
+            hidden
+          >
+            <div class="rem-popover-head">
+              <span class="rem-popover-kicker">
+                <span class="inline dark:hidden">§ 昼间画册 · 双栖</span>
+                <span class="hidden dark:inline">§ 夜间画册 · 双栖</span>
+              </span>
+              <span class="rem-popover-sub" data-rem-popover-status>{defaultDay.label}</span>
+            </div>
+
+            <!-- 1. 展示形态：开屏画境 / 藏书票 -->
+            <div class="rem-popover-section">
+              <div class="rem-popover-label">展示形态</div>
+              <div class="rem-seg-group" role="group" aria-label="选择展示形态">
+                <button type="button" class="rem-seg-btn" data-rem-set-style="frontispiece">开屏画境</button>
+                <button type="button" class="rem-seg-btn" data-rem-set-style="bookplate">藏书票</button>
+              </div>
+            </div>
+
+            <!-- 2. 画境选择：昼间 3x2（开屏 5 图 + 换一幅 ↻ / 藏书票 6 图含官图），夜间 2x2（紫薇/花原/冬雪/暮霞） -->
+            <div class="rem-popover-section">
+              <div class="rem-popover-label">
+                <span class="inline dark:hidden">昼间画境</span>
+                <span class="hidden dark:inline">夜间画境</span>
+              </div>
+
+              <div class="rem-art-grid rem-art-grid--day" role="group" aria-label="选择昼间画作">
+                {DAY_SCENES.map((scene) => (
+                  <button
+                    type="button"
+                    class:list={['rem-art-chip', scene.bookplateOnly && 'rem-art-chip--bookplate-only']}
+                    data-rem-set-scene={scene.id}
+                    data-rem-scene-album="day"
+                    aria-pressed={scene.id === REM_THEME.defaults.dayScene ? 'true' : 'false'}
+                    title={scene.title}
+                  >
+                    <span>{scene.label}</span>
+                    {scene.hasLiveVideo && <span class="rem-chip-tag">动态</span>}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  class="rem-art-chip rem-art-chip--shuffle"
+                  data-rem-shuffle-scene
+                  aria-label="随机切换另一幅昼间画作"
+                  title="随机切换当前画册的另一幅雷姆画作"
+                >
+                  <span>换一幅</span>
+                  <span class="rem-shuffle-glyph" aria-hidden="true">↻</span>
+                </button>
+              </div>
+
+              <div class="rem-art-grid rem-art-grid--night" role="group" aria-label="选择夜间画作">
+                {NIGHT_SCENES.map((scene) => (
+                  <button
+                    type="button"
+                    class="rem-art-chip"
+                    data-rem-set-scene={scene.id}
+                    data-rem-scene-album="night"
+                    aria-pressed={scene.id === REM_THEME.defaults.nightScene ? 'true' : 'false'}
+                    title={scene.title}
+                  >
+                    <span>{scene.label}</span>
+                    {scene.hasLiveVideo && <span class="rem-chip-tag">动态</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <!-- 3. 动效与细节（开屏画境呈现书页透度：清透/护眼；藏书票呈现伴读浓度：清晰/淡雅） -->
+            <div class="rem-popover-section rem-popover-details">
+              <div>
+                <div class="rem-popover-label">画面动效</div>
+                <div class="rem-seg-group" role="group" aria-label="静图或动态切换">
+                  <button type="button" class="rem-seg-btn" data-rem-set-motion="still">静图</button>
+                  <button type="button" class="rem-seg-btn" data-rem-set-motion="live">动态</button>
+                </div>
+              </div>
+
+              <div class="rem-popover-clarity-box">
+                <div class="rem-popover-label">书页透度</div>
+                <div class="rem-seg-group" role="group" aria-label="书页通透度（清透或护眼）">
+                  <button type="button" class="rem-seg-btn" data-rem-set-clarity="airy">清透</button>
+                  <button type="button" class="rem-seg-btn" data-rem-set-clarity="comfort">护眼</button>
+                </div>
+              </div>
+
+              <div class="rem-popover-density-box">
+                <div class="rem-popover-label">伴读浓度</div>
+                <div class="rem-seg-group" role="group" aria-label="藏书票边角插画浓度">
+                  <button type="button" class="rem-seg-btn" data-rem-set-density="clear">清晰</button>
+                  <button type="button" class="rem-seg-btn" data-rem-set-density="subtle">淡雅</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rem-popover-footer">
+              <span class="font-mono text-[10px] text-[var(--muted)] opacity-75">ESC 关闭</span>
+              <button type="button" class="rem-gallery-trigger" data-rem-open-gallery>
+                <span>全屏赏图</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 克制的赏图快捷图标按钮 -->
+        <button
+          type="button"
+          id="rem-header-gallery-btn"
+          data-rem-open-gallery
+          aria-label="全屏赏图"
+          title="全屏赏图 (Esc 返回)"
+          class="rem-header-gallery-btn inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Archival Sub-Rule -->
+  <!-- Archival Sub-Rule (纯粹对称出版物副刊线) -->
   <div class="flex items-center justify-between gap-3 py-2 border-b border-[var(--rule)] font-mono text-[11px] tracking-[0.08em] uppercase text-[var(--muted)]">
     <span>NOTEBOOK ARCHIVE · VOL. {year}</span>
     <span class="hidden sm:inline">OS · DATABASE · SYSTEMS</span>

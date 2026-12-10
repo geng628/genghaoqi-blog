@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NoteCard from '../components/NoteCard.astro';
 import SeriesCard from '../components/SeriesCard.astro';
+import ExLibrisBadge from '../components/ExLibrisBadge.astro';
 import { SERIES_MAP } from '../config/site';
 import { getAllNotes, getSiteStats } from '../lib/notes';
 
@@ -24,7 +25,7 @@ const wordsDisplay =
     : `${stats.totalWords.toLocaleString('zh-CN')} 字`;
 ---
 
-<BaseLayout>
+<BaseLayout isHome={true}>
   <div class="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-11 items-start">
     <!-- Left Monograph Column -->
     <aside class="md:col-span-4 space-y-8 md:border-r md:border-[var(--rule)] md:pr-8">
@@ -51,6 +52,10 @@ const wordsDisplay =
             </button>
             <a href="/tags/" class="hover:text-[var(--ink)] transition-colors">主题索引 →</a>
           </div>
+        </div>
+
+        <div class="rem-bookplate-plate-slot pt-2">
+          <ExLibrisBadge variant="frontispiece" />
         </div>
       </section>
 

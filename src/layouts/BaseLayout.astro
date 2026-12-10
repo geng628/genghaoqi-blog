@@ -1,6 +1,9 @@
 ---
 import '../styles/global.css';
 import { SITE } from '../config/site';
+import { REM_THEME, ALL_SCENES, getDayScene } from '../config/theme-bg';
+import RemDualBackdrop, { type BookplateLayout } from '../components/RemDualBackdrop.astro';
+import RemColophon from '../components/RemColophon.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SearchModal from '../components/SearchModal.astro';
@@ -10,6 +13,8 @@ interface Props {
   description?: string;
   showReadingProgress?: boolean;
   wide?: boolean;
+  isHome?: boolean;
+  bookplateLayout?: BookplateLayout;
 }
 
 const {
@@ -17,14 +22,51 @@ const {
   description = SITE.description,
   showReadingProgress = false,
   wide = false,
+  isHome = false,
+  bookplateLayout,
 } = Astro.props;
+
+const resolvedBookplateLayout: BookplateLayout =
+  bookplateLayout ?? (wide ? 'article' : 'standard');
+
+const { storageKeys, defaults } = REM_THEME;
+const initDayScene = getDayScene(defaults.dayScene);
+const initEffectiveScene = initDayScene.bookplateOnly
+  ? defaults.fallbackDayFrontispiece
+  : initDayScene.id;
+
+const sceneBootTable = Object.fromEntries(
+  ALL_SCENES.map((s) => [
+    s.id,
+    {
+      album: s.album,
+      bookplateOnly: Boolean(s.bookplateOnly),
+      hasLiveVideo: s.hasLiveVideo,
+      bookplateStyle: s.bookplateStyle,
+    },
+  ])
+);
 
 const pageTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · ${SITE.description}`;
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
 ---
 
 <!doctype html>
-<html lang={SITE.locale}>
+<html
+  lang={SITE.locale}
+  data-page-type={isHome ? 'home' : 'inner'}
+  data-rem-style={defaults.style}
+  data-rem-day-scene={defaults.dayScene}
+  data-rem-night-scene={defaults.nightScene}
+  data-rem-active-scene={defaults.dayScene}
+  data-rem-effective-scene={initEffectiveScene}
+  data-rem-motion={defaults.motion}
+  data-rem-clarity={defaults.clarity}
+  data-rem-density={defaults.density}
+  data-rem-gallery="off"
+  data-rem-bookplate-render={initDayScene.bookplateStyle}
+  data-rem-live-active={initDayScene.hasLiveVideo && defaults.motion === 'live' ? 'true' : 'false'}
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -40,27 +82,159 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:type" content="website" />
 
-    <script is:inline>
+    <script
+      is:inline
+      define:vars={{
+        keys: storageKeys,
+        defaults,
+        sceneBootTable,
+      }}
+    >
       (() => {
+        const root = document.documentElement;
+        let isDark = false;
         try {
           const saved = localStorage.getItem('theme');
           const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const isDark = saved ? saved === 'dark' : prefersDark;
-          document.documentElement.classList.toggle('dark', isDark);
+          isDark = saved ? saved === 'dark' : prefersDark;
+          root.classList.toggle('dark', isDark);
         } catch {}
+
+        let style = defaults.style;
+        let dayScene = defaults.dayScene;
+        let nightScene = defaults.nightScene;
+        let motion = defaults.motion;
+        let clarity = defaults.clarity;
+        let density = defaults.density;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        try {
+          const sStyle = localStorage.getItem(keys.style);
+          if (sStyle === 'frontispiece' || sStyle === 'bookplate') {
+            style = sStyle;
+          } else if (sStyle !== null) {
+            // 兼容历史残留的 'pure' 或非法缓存值，自动回退并覆写为默认形态
+            style = defaults.style;
+            localStorage.setItem(keys.style, style);
+          }
+
+          const sDay = localStorage.getItem(keys.dayScene);
+          if (sDay && sceneBootTable[sDay] && sceneBootTable[sDay].album === 'day') {
+            dayScene = sDay;
+          } else {
+            // 平滑迁移旧版单一 rem-scene 偏好到昼间画册
+            const legacyScene = localStorage.getItem('rem-scene');
+            if (legacyScene && sceneBootTable[legacyScene] && sceneBootTable[legacyScene].album === 'day') {
+              dayScene = legacyScene;
+              localStorage.setItem(keys.dayScene, dayScene);
+            } else if (sDay !== null) {
+              localStorage.setItem(keys.dayScene, dayScene);
+            }
+          }
+
+          const sNight = localStorage.getItem(keys.nightScene);
+          if (sNight && sceneBootTable[sNight] && sceneBootTable[sNight].album === 'night') {
+            nightScene = sNight;
+          } else if (sNight !== null) {
+            localStorage.setItem(keys.nightScene, nightScene);
+          }
+
+          const sMotion = localStorage.getItem(keys.motion);
+          if (reduced) {
+            motion = 'still';
+          } else if (sMotion === 'live' || sMotion === 'still') {
+            motion = sMotion;
+          }
+
+          const sClarity = localStorage.getItem(keys.clarity);
+          if (sClarity === 'airy' || sClarity === 'comfort') {
+            clarity = sClarity;
+          } else if (sClarity !== null) {
+            localStorage.setItem(keys.clarity, clarity);
+          }
+
+          const sDensity = localStorage.getItem(keys.density);
+          if (sDensity === 'clear' || sDensity === 'subtle') {
+            density = sDensity;
+          }
+        } catch {}
+
+        const activeScene = isDark ? nightScene : dayScene;
+        const activeMeta = sceneBootTable[activeScene] || sceneBootTable[isDark ? defaults.nightScene : defaults.dayScene];
+        const effectiveScene =
+          style === 'frontispiece' && activeMeta && activeMeta.bookplateOnly
+            ? defaults.fallbackDayFrontispiece
+            : activeScene;
+        const effMeta = sceneBootTable[effectiveScene] || activeMeta;
+        const liveMeta = style === 'frontispiece' ? effMeta : activeMeta;
+
+        root.dataset.remStyle = style;
+        root.dataset.remDayScene = dayScene;
+        root.dataset.remNightScene = nightScene;
+        root.dataset.remActiveScene = activeScene;
+        root.dataset.remEffectiveScene = effectiveScene;
+        root.dataset.remMotion = motion;
+        root.dataset.remClarity = clarity;
+        root.dataset.remDensity = density;
+        root.dataset.remGallery = 'off';
+        root.dataset.remBookplateRender = activeMeta.bookplateStyle;
+        root.dataset.remLiveActive =
+          motion === 'live' && !reduced && liveMeta && liveMeta.hasLiveVideo ? 'true' : 'false';
       })();
     </script>
   </head>
   <body class="min-h-screen flex flex-col">
+    <RemDualBackdrop bookplateLayout={resolvedBookplateLayout} />
     {showReadingProgress && <div id="reading-progress" aria-hidden="true"></div>}
 
-    <Header wide={wide} />
+    <div
+      class:list={[
+        'paper-stage flex-1 flex flex-col w-full',
+        wide ? 'paper-stage--wide' : 'paper-stage--standard',
+        isHome && 'paper-stage--home',
+      ]}
+    >
+      {isHome && (
+        <section class="home-frontispiece w-full max-w-[860px] mx-auto" aria-label="首页开屏画窗">
+          <div class="frontispiece-bar flex items-center justify-between gap-3">
+            <span class="frontispiece-chip font-mono">
+              <span class="frontispiece-dot" aria-hidden="true"></span>
+              <span class="uppercase tracking-[0.1em] opacity-75">FRONTISPIECE</span>
+              <span class="opacity-40">·</span>
+              <span class="font-serif tracking-normal" data-frontispiece-caption>圣堂飘瓣 · 动态</span>
+            </span>
 
-    <main class:list={['flex-1 w-full mx-auto px-5 sm:px-8 py-9 sm:py-12', wide ? 'max-w-[1140px]' : 'max-w-[900px]']}>
-      <slot />
-    </main>
+            <button
+              type="button"
+              data-rem-open-gallery
+              class="frontispiece-chip frontispiece-action font-mono cursor-pointer"
+              title="淡出书页，全屏欣赏完整原画（Esc 恢复）"
+            >
+              <span>全屏赏图</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </section>
+      )}
 
-    <Footer wide={wide} />
+      <div
+        class:list={[
+          'paper-sheet flex-1 flex flex-col w-full mx-auto',
+          wide ? 'paper-sheet--wide' : 'paper-sheet--standard',
+        ]}
+      >
+        <Header wide={wide} />
+
+        <main class="paper-main relative flex-1 w-full">
+          <slot />
+        </main>
+
+        <RemColophon />
+
+        <Footer wide={wide} />
+      </div>
+    </div>
+
     <SearchModal />
   </body>
 </html>
