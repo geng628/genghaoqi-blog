@@ -724,16 +724,30 @@ html[data-rem-live-active="true"] .rem-trigger-dot {
 
 .rem-popover {
   position: absolute;
+  left: 0;
   right: 0;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   z-index: 65;
-  width: min(264px, calc(100vw - 2rem));
+  width: 100%;
+  max-width: 312px;
+  margin-inline: auto;
   padding: 0.8rem 0.85rem;
   border: 1px solid var(--rule-strong);
   border-radius: 2px;
   background-color: #fdfbf7;
   color: var(--body);
   box-shadow: 0 14px 32px rgba(20, 18, 16, 0.18);
+}
+
+@media (min-width: 640px) {
+  .rem-popover {
+    left: auto;
+    right: 0;
+    top: calc(100% + 10px);
+    width: 264px;
+    max-width: none;
+    margin-inline: 0;
+  }
 }
 
 :root.dark .rem-popover {

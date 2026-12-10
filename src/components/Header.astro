@@ -26,7 +26,7 @@ function isActive(href: string): boolean {
 
 <header class="paper-header relative z-30 w-full">
   <!-- Primary Masthead Row (2px Bookbinding Rule) -->
-  <div class="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-3 pb-3.5 border-b-2 border-[var(--rule-strong)]">
+  <div class="relative flex flex-wrap items-baseline justify-between gap-x-5 gap-y-3 pb-3.5 border-b-2 border-[var(--rule-strong)]">
     <a
       href="/"
       class="font-serif text-[22px] sm:text-[26px] font-semibold tracking-[-0.015em] text-[var(--ink)] hover:text-[var(--accent)] transition-colors leading-none"
@@ -55,7 +55,7 @@ function isActive(href: string): boolean {
         })}
       </nav>
 
-      <div class="relative flex items-center gap-2.5 sm:gap-3 pl-2.5 sm:pl-3 border-l border-[var(--rule)] text-xs text-[var(--muted)]">
+      <div class="flex items-center gap-2.5 sm:gap-3 pl-2.5 sm:pl-3 border-l border-[var(--rule)] text-xs text-[var(--muted)]">
         <button
           type="button"
           data-open-search
@@ -87,7 +87,7 @@ function isActive(href: string): boolean {
         </button>
 
         <!-- 双栖书志风背景控制触发键 + 尖角弹出面板 -->
-        <div class="relative" id="rem-control-root">
+        <div class="sm:relative" id="rem-control-root">
           <button
             type="button"
             id="rem-control-trigger"
