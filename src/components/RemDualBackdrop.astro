@@ -1,0 +1,1120 @@
+---
+import { REM_THEME, FRONTISPIECE_SCENES, getRemScene } from '../config/theme-bg';
+
+export type BookplateLayout = 'standard' | 'article' | 'article-3col';
+
+interface Props {
+  bookplateLayout?: BookplateLayout;
+}
+
+const { bookplateLayout = 'standard' } = Astro.props;
+const { scenes, storageKeys, defaults, exLibris, bookplateOpacity, particles } = REM_THEME;
+const initScene = getRemScene(defaults.scene);
+
+const moteSeeds = [
+  { left: '16%', bottom: '20%', size: 4, delay: '0s', duration: '8.8s', kind: 'diamond' },
+  { left: '28%', bottom: '50%', size: 3, delay: '-2.1s', duration: '9.8s', kind: 'dot' },
+  { left: '14%', bottom: '72%', size: 4, delay: '-4.2s', duration: '11.0s', kind: 'diamond' },
+  { left: '44%', bottom: '84%', size: 3, delay: '-1.5s', duration: '7.9s', kind: 'dot' },
+  { left: '66%', bottom: '86%', size: 3.5, delay: '-5.6s', duration: '10.2s', kind: 'diamond' },
+  { left: '84%', bottom: '70%', size: 3, delay: '-3.3s', duration: '8.9s', kind: 'dot' },
+  { left: '78%', bottom: '40%', size: 3.5, delay: '-6.4s', duration: '9.5s', kind: 'diamond' },
+  { left: '22%', bottom: '34%', size: 2.5, delay: '-0.8s', duration: '7.6s', kind: 'dot' },
+];
+const iceMotes = moteSeeds.slice(0, Math.min(particles.iceMotesCount, moteSeeds.length));
+
+const stageStyle = [
+  `--rem-op-light-subtle:${bookplateOpacity.light.subtle}`,
+  `--rem-op-light-clear:${bookplateOpacity.light.clear}`,
+  `--rem-op-dark-subtle:${bookplateOpacity.dark.subtle}`,
+  `--rem-op-dark-clear:${bookplateOpacity.dark.clear}`,
+].join(';');
+
+const clientPayload = {
+  storageKeys,
+  defaults,
+  particles: {
+    enabled: particles.enabled,
+    desktopCount: particles.desktopCount,
+    mobileCount: particles.mobileCount,
+    maxSpeedY: particles.maxSpeedY,
+  },
+  scenes: scenes.map((s) => ({
+    id: s.id,
+    label: s.label,
+    title: s.title,
+    plateNo: s.plateNo,
+    credit: s.credit,
+    bookplateOnly: Boolean(s.bookplateOnly),
+    hasLiveVideo: s.hasLiveVideo,
+    particleTone: s.particleTone,
+    light: {
+      staticSrc: s.light.staticSrc,
+      liveVideoSrc: s.light.liveVideoSrc || '',
+      livePosterSrc: s.light.livePosterSrc || s.light.staticSrc,
+      caption: s.light.caption,
+      liveCaption: s.light.liveCaption || s.light.caption,
+      platePos: s.light.platePos,
+      cornerPos: s.light.cornerPos,
+      videoPos: s.light.videoPos || s.light.cornerPos,
+      bookplateStyle: s.light.bookplateStyle,
+    },
+    dark: {
+      staticSrc: s.dark.staticSrc,
+      liveVideoSrc: s.dark.liveVideoSrc || '',
+      livePosterSrc: s.dark.livePosterSrc || s.dark.staticSrc,
+      caption: s.dark.caption,
+      liveCaption: s.dark.liveCaption || s.dark.caption,
+      platePos: s.dark.platePos,
+      cornerPos: s.dark.cornerPos,
+      videoPos: s.dark.videoPos || s.dark.cornerPos,
+      bookplateStyle: s.dark.bookplateStyle,
+    },
+  })),
+};
+---
+
+<!-- 形态一：开屏画境全屏背景层（仅 data-rem-style="frontispiece" 显现） -->
+<div
+  id="rem-fullscreen-backdrop"
+  aria-hidden="true"
+  data-rem-config={JSON.stringify(clientPayload)}
+>
+  {FRONTISPIECE_SCENES.map((scene) => (
+    <div class="backdrop-scene" data-fs-scene-id={scene.id}>
+      <div
+        class:list={[
+          'backdrop-layer backdrop-layer--light',
+          scene.light.frontispieceBlend === 'multiply' && 'backdrop-layer--multiply',
+          Boolean(scene.light.liveVideoSrc) && 'backdrop-layer--has-video',
+        ]}
+        style={`--pos-desktop:${scene.light.frontispiecePos.desktop};--pos-mobile:${scene.light.frontispiecePos.mobile};`}
+      >
+        <img
+          class:list={[
+            'backdrop-media backdrop-media--static',
+            scene.light.tonePreset === 'sunset-dusk' && 'backdrop-media--dusk',
+          ]}
+          src={scene.light.staticSrc}
+          alt=""
+          decoding="async"
+          fetchpriority={scene.id === defaults.fallbackFrontispieceScene ? 'high' : 'auto'}
+          onerror="this.style.opacity='0'"
+        />
+        {scene.light.liveVideoSrc && (
+          <video
+            class="backdrop-media backdrop-media--video"
+            data-fs-video
+            data-video-scene={scene.id}
+            data-video-theme="light"
+            loop
+            muted
+            playsinline
+            preload="none"
+            poster={scene.light.livePosterSrc || scene.light.staticSrc}
+          >
+            <source src={scene.light.liveVideoSrc} type="video/webm" />
+          </video>
+        )}
+      </div>
+
+      <div
+        class:list={[
+          'backdrop-layer backdrop-layer--dark',
+          Boolean(scene.dark.liveVideoSrc) && 'backdrop-layer--has-video',
+        ]}
+        style={`--pos-desktop:${scene.dark.frontispiecePos.desktop};--pos-mobile:${scene.dark.frontispiecePos.mobile};`}
+      >
+        <img
+          class:list={[
+            'backdrop-media backdrop-media--static',
+            scene.dark.tonePreset === 'sunset-dusk' && 'backdrop-media--dusk',
+          ]}
+          src={scene.dark.staticSrc}
+          alt=""
+          decoding="async"
+          onerror="this.style.opacity='0'"
+        />
+        {scene.dark.liveVideoSrc && (
+          <video
+            class="backdrop-media backdrop-media--video"
+            data-fs-video
+            data-video-scene={scene.id}
+            data-video-theme="dark"
+            loop
+            muted
+            playsinline
+            preload="none"
+            poster={scene.dark.livePosterSrc || scene.dark.staticSrc}
+          >
+            <source src={scene.dark.liveVideoSrc} type="video/webm" />
+          </video>
+        )}
+      </div>
+    </div>
+  ))}
+
+  <div class="backdrop-veil"></div>
+  {particles.enabled && <canvas id="rem-particle-canvas"></canvas>}
+</div>
+
+<!-- 形态二：藏书票桌面端右下角伴读浮景 / 官图透明立绘（仅 data-rem-style="bookplate" 且 >= 1024px 显现） -->
+<div
+  class="rem-bookplate-stage"
+  data-bookplate-layout={bookplateLayout}
+  style={stageStyle}
+  aria-hidden="true"
+>
+  <div class="rem-bookplate-aura"></div>
+  <div class="rem-bookplate-corner-rule">
+    <span class="rem-bookplate-vertical-caption">{exLibris.latin}</span>
+  </div>
+
+  <div class="rem-ice-field">
+    {iceMotes.map((mote) => (
+      <span
+        class:list={['rem-ice-mote', mote.kind === 'diamond' ? 'rem-ice-diamond' : 'rem-ice-dot']}
+        style={`left:${mote.left};bottom:${mote.bottom};width:${mote.size}px;height:${mote.size}px;animation-delay:${mote.delay};animation-duration:${mote.duration};`}
+      />
+    ))}
+  </div>
+
+  <div class="rem-bookplate-float">
+    <div class="rem-bookplate-artwork" data-rem-corner-artwork>
+      <img
+        class="rem-bookplate-media"
+        data-rem-corner-img
+        src={initScene.light.staticSrc}
+        alt=""
+        style={`object-position:${initScene.light.cornerPos};`}
+        decoding="async"
+        loading="lazy"
+      />
+      <video
+        class="rem-bookplate-video"
+        data-rem-corner-video
+        muted
+        loop
+        playsinline
+        preload="none"
+      />
+    </div>
+  </div>
+</div>
+
+<!-- 藏书票右下角微缩落款控件组（严格右对齐 #back-to-top，两者纵向恒定 10px 间距） -->
+<div class="rem-stamp-dock" role="group" aria-label="藏书票快捷落款">
+  <button
+    type="button"
+    id="bookplate-density-toggle"
+    class="rem-density-stamp"
+    aria-label="切换边角插画浓度（清晰 / 淡雅）"
+    title="切换浓度：清晰 / 淡雅"
+    data-rem-toggle-density
+  >
+    <svg class="rem-density-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+      <path d="M8 1.5L13.5 8L8 14.5L2.5 8L8 1.5Z" />
+      <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" class="rem-density-core" />
+    </svg>
+    <span data-rem-density-label>清晰</span>
+  </button>
+
+  <button
+    type="button"
+    id="bookplate-quick-gallery"
+    class="rem-density-stamp rem-stamp-zoom"
+    data-rem-open-gallery
+    aria-label="全屏鉴赏当前高清藏书票画作"
+    title="全屏赏图"
+  >
+    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="15 3 21 3 21 9"></polyline>
+      <polyline points="9 21 3 21 3 15"></polyline>
+      <line x1="21" y1="3" x2="14" y2="10"></line>
+      <line x1="3" y1="21" x2="10" y2="14"></line>
+    </svg>
+  </button>
+</div>
+
+<!-- 开屏画境全屏赏图点击退出层与右下角书志浮栏 -->
+<button
+  type="button"
+  id="rem-showcase-dismiss"
+  aria-label="点击画面退出全屏赏图，返回阅读"
+  tabindex="-1"
+></button>
+
+<div id="rem-showcase-hud" role="region" aria-label="开屏画境赏图控制栏" aria-hidden="true">
+  <span class="showcase-hud-caption font-serif" data-rem-fs-caption>
+    圣堂飘瓣 · 动态
+  </span>
+
+  <span class="showcase-hud-sep" aria-hidden="true"></span>
+
+  <div class="showcase-hud-group" role="group" aria-label="切换画境">
+    {FRONTISPIECE_SCENES.map((scene) => (
+      <button
+        type="button"
+        data-rem-set-scene={scene.id}
+        class="showcase-hud-chip"
+        aria-pressed={scene.id === defaults.fallbackFrontispieceScene ? 'true' : 'false'}
+      >
+        {scene.label}
+      </button>
+    ))}
+  </div>
+
+  <span class="showcase-hud-sep" aria-hidden="true"></span>
+
+  <div class="showcase-hud-group" role="group" aria-label="静图或动态">
+    <button type="button" data-rem-set-motion="still" class="showcase-hud-chip" aria-pressed="false">
+      静图
+    </button>
+    <button type="button" data-rem-set-motion="live" class="showcase-hud-chip" aria-pressed="true">
+      动态
+    </button>
+  </div>
+
+  <span class="showcase-hud-sep" aria-hidden="true"></span>
+
+  <button
+    type="button"
+    data-rem-toggle-theme
+    class="showcase-hud-btn"
+    title="切换昼夜模式"
+    aria-label="切换昼夜模式"
+  >
+    <span class="inline dark:hidden">月夜</span>
+    <span class="hidden dark:inline">晨光</span>
+  </button>
+
+  <span class="showcase-hud-sep" aria-hidden="true"></span>
+
+  <button
+    type="button"
+    data-rem-close-gallery
+    class="showcase-hud-btn showcase-hud-btn--primary"
+    title="返回阅读 (Esc)"
+  >
+    <span>返回阅读</span>
+    <kbd class="showcase-kbd">ESC</kbd>
+  </button>
+</div>
+
+<!-- 藏书票形态（及纯净态）全屏高清赏图灯箱（100% 无裁切原画 / 15s 动态循环视频） -->
+<div
+  id="rem-gallery-lightbox"
+  class="rem-gallery-lightbox"
+  role="dialog"
+  aria-modal="true"
+  aria-label="雷姆全屏高清赏图灯箱"
+  hidden
+>
+  <div class="rem-gallery-backdrop" data-rem-close-gallery></div>
+
+  <div class="rem-gallery-shell">
+    <div class="rem-gallery-stage">
+      <img
+        id="rem-gallery-img"
+        class="rem-gallery-media"
+        src={initScene.light.staticSrc}
+        alt={initScene.title}
+        decoding="async"
+      />
+      <video
+        id="rem-gallery-video"
+        class="rem-gallery-media rem-gallery-video"
+        muted
+        loop
+        playsinline
+        preload="none"
+      />
+    </div>
+
+    <div class="rem-gallery-bar">
+      <div class="rem-gallery-info">
+        <div class="rem-gallery-kicker">
+          <span data-gallery-plate>{initScene.plateNo}</span>
+          <span class="opacity-45">·</span>
+          <span data-gallery-credit>{initScene.credit}</span>
+        </div>
+        <div class="rem-gallery-title" data-gallery-title>{initScene.title}</div>
+      </div>
+
+      <div class="rem-gallery-controls">
+        <div class="rem-gallery-group" role="group" aria-label="切换赏图画作">
+          {scenes.map((scene) => (
+            <button
+              type="button"
+              class="rem-gallery-btn"
+              data-rem-set-scene={scene.id}
+            >
+              {scene.label}
+            </button>
+          ))}
+        </div>
+
+        <div class="rem-gallery-group" role="group" aria-label="切换静图或动态">
+          <button type="button" class="rem-gallery-btn" data-rem-set-motion="still">静图</button>
+          <button type="button" class="rem-gallery-btn" data-rem-set-motion="live">动态</button>
+        </div>
+
+        <button
+          type="button"
+          class="rem-gallery-btn"
+          data-rem-toggle-theme
+          title="切换浅色宣纸 / 深色布面配套画作"
+        >
+          昼/夜
+        </button>
+
+        <button
+          type="button"
+          class="rem-gallery-btn rem-gallery-close"
+          data-rem-close-gallery
+          aria-label="关闭全屏赏图"
+        >
+          返回 · ESC
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  type RemStyleMode = 'frontispiece' | 'bookplate' | 'pure';
+  type RemSceneId = 'cathedral' | 'sakura' | 'sunset' | 'official';
+  type RemMotionMode = 'live' | 'still';
+  type RemDensityMode = 'clear' | 'subtle';
+  type RemGalleryMode = 'off' | 'on';
+
+  interface ClientMedia {
+    staticSrc: string;
+    liveVideoSrc: string;
+    livePosterSrc: string;
+    caption: string;
+    liveCaption: string;
+    platePos: string;
+    cornerPos: string;
+    videoPos: string;
+    bookplateStyle: 'multiply-paper' | 'feathered-plate' | 'cutout-stand';
+  }
+
+  interface ClientScene {
+    id: RemSceneId;
+    label: string;
+    title: string;
+    plateNo: string;
+    credit: string;
+    bookplateOnly: boolean;
+    hasLiveVideo: boolean;
+    particleTone: 'petal' | 'sakura' | 'frost';
+    light: ClientMedia;
+    dark: ClientMedia;
+  }
+
+  interface ClientConfig {
+    storageKeys: { style: string; scene: string; motion: string; density: string };
+    defaults: {
+      style: RemStyleMode;
+      scene: RemSceneId;
+      fallbackFrontispieceScene: 'cathedral' | 'sakura' | 'sunset';
+      motion: RemMotionMode;
+      density: RemDensityMode;
+    };
+    particles: {
+      enabled: boolean;
+      desktopCount: number;
+      mobileCount: number;
+      maxSpeedY: number;
+    };
+    scenes: ClientScene[];
+  }
+
+  interface Particle {
+    x: number;
+    y: number;
+    r: number;
+    speedY: number;
+    drift: number;
+    phase: number;
+    phaseStep: number;
+    alpha: number;
+    rot: number;
+    rotSpeed: number;
+    kind: 'glow' | 'petal' | 'star';
+  }
+
+  const root = document.documentElement;
+  const backdropEl = document.getElementById('rem-fullscreen-backdrop');
+  const rawConfig = backdropEl?.dataset.remConfig;
+  if (!rawConfig) {
+    throw new Error('[RemDualBackdrop] missing configuration payload');
+  }
+  const config = JSON.parse(rawConfig) as ClientConfig;
+  const sceneMap = new Map<RemSceneId, ClientScene>(config.scenes.map((s) => [s.id, s]));
+  const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // DOM Handles
+  const controlRoot = document.getElementById('rem-control-root');
+  const controlTrigger = document.getElementById('rem-control-trigger') as HTMLButtonElement | null;
+  const controlPopover = document.getElementById('rem-control-popover');
+  const navStatusLabel = document.querySelector<HTMLElement>('[data-rem-nav-status]');
+  const popoverStatusEl = document.querySelector<HTMLElement>('[data-rem-popover-status]');
+
+  const fsVideos = Array.from(document.querySelectorAll<HTMLVideoElement>('[data-fs-video]'));
+  const fsCaptionEls = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-rem-fs-caption], [data-frontispiece-caption]')
+  );
+  const showcaseDismiss = document.getElementById('rem-showcase-dismiss') as HTMLButtonElement | null;
+  const showcaseHud = document.getElementById('rem-showcase-hud');
+
+  const cornerImg = document.querySelector<HTMLImageElement>('[data-rem-corner-img]');
+  const cornerVideo = document.querySelector<HTMLVideoElement>('[data-rem-corner-video]');
+  const plateImg = document.querySelector<HTMLImageElement>('[data-rem-plate-img]');
+  const plateVideo = document.querySelector<HTMLVideoElement>('[data-rem-plate-video]');
+  const plateNoEl = document.querySelector<HTMLElement>('[data-rem-plate-no]');
+  const plateTitleEl = document.querySelector<HTMLElement>('[data-rem-plate-title]');
+  const colophonImg = document.querySelector<HTMLImageElement>('[data-rem-colophon-img]');
+  const colophonPlateEl = document.querySelector<HTMLElement>('[data-rem-colophon-plate]');
+  const colophonTitleEl = document.querySelector<HTMLElement>('[data-rem-colophon-title]');
+  const densityBtn = document.getElementById('bookplate-density-toggle') as HTMLButtonElement | null;
+  const densityLabelEl = document.querySelector<HTMLElement>('[data-rem-density-label]');
+
+  const galleryLightbox = document.getElementById('rem-gallery-lightbox');
+  const galleryImg = document.getElementById('rem-gallery-img') as HTMLImageElement | null;
+  const galleryVideo = document.getElementById('rem-gallery-video') as HTMLVideoElement | null;
+  const galleryPlateEl = document.querySelector<HTMLElement>('[data-gallery-plate]');
+  const galleryCreditEl = document.querySelector<HTMLElement>('[data-gallery-credit]');
+  const galleryTitleEl = document.querySelector<HTMLElement>('[data-gallery-title]');
+
+  const canvas = document.getElementById('rem-particle-canvas') as HTMLCanvasElement | null;
+
+  function readState() {
+    const rawStyle = root.dataset.remStyle;
+    const style: RemStyleMode =
+      rawStyle === 'frontispiece' || rawStyle === 'bookplate' || rawStyle === 'pure'
+        ? rawStyle
+        : config.defaults.style;
+
+    const rawScene = root.dataset.remScene as RemSceneId | undefined;
+    const scene: RemSceneId = rawScene && sceneMap.has(rawScene) ? rawScene : config.defaults.scene;
+
+    const rawMotion = root.dataset.remMotion;
+    const motion: RemMotionMode =
+      rawMotion === 'live' || rawMotion === 'still' ? rawMotion : config.defaults.motion;
+
+    const rawDensity = root.dataset.remDensity;
+    const density: RemDensityMode =
+      rawDensity === 'clear' || rawDensity === 'subtle' ? rawDensity : config.defaults.density;
+
+    const gallery: RemGalleryMode = root.dataset.remGallery === 'on' ? 'on' : 'off';
+    const isDark = root.classList.contains('dark');
+    const reduced = reducedMotionMq.matches;
+
+    const sceneCfg = sceneMap.get(scene) ?? config.scenes[0];
+    const effectiveSceneId: RemSceneId =
+      style === 'frontispiece' && sceneCfg.bookplateOnly
+        ? config.defaults.fallbackFrontispieceScene
+        : scene;
+    const effectiveScene = sceneMap.get(effectiveSceneId) ?? config.scenes[0];
+
+    return {
+      style,
+      scene,
+      sceneCfg,
+      effectiveSceneId,
+      effectiveScene,
+      motion,
+      density,
+      gallery,
+      isDark,
+      reduced,
+    };
+  }
+
+  function setPopoverOpen(open: boolean) {
+    if (!controlPopover || !controlTrigger) return;
+    controlPopover.hidden = !open;
+    controlTrigger.setAttribute('aria-expanded', String(open));
+  }
+
+  function syncImg(img: HTMLImageElement | null, src: string, pos?: string, alt?: string) {
+    if (!img) return;
+    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+    if (pos) img.style.objectPosition = pos;
+    if (typeof alt === 'string') img.alt = alt;
+  }
+
+  function syncDynamicVideo(
+    video: HTMLVideoElement | null,
+    active: boolean,
+    src: string,
+    poster: string,
+    pos?: string
+  ) {
+    if (!video) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.playsInline = true;
+
+    if (active && src) {
+      if (pos) video.style.objectPosition = pos;
+      if (poster && video.getAttribute('poster') !== poster) {
+        video.setAttribute('poster', poster);
+      }
+      if (video.getAttribute('src') !== src) {
+        video.setAttribute('src', src);
+        video.load();
+      }
+      video.classList.add('is-active');
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    } else {
+      video.classList.remove('is-active');
+      if (!video.paused) video.pause();
+    }
+  }
+
+  // =====================================================
+  // 开屏画境微光/花瓣粒子画布（仅在 frontispiece 非视频动态下运行）
+  // =====================================================
+  let rafId = 0;
+  let ctx: CanvasRenderingContext2D | null = null;
+  let width = 0;
+  let height = 0;
+  let particles: Particle[] = [];
+
+  function createParticle(randomY: boolean): Particle {
+    const roll = Math.random();
+    const kind: Particle['kind'] = roll < 0.28 ? 'petal' : roll < 0.5 ? 'star' : 'glow';
+    const r = kind === 'petal' ? 2.2 + Math.random() * 2.0 : 1.0 + Math.random() * 1.7;
+    return {
+      x: Math.random() * Math.max(width, 1),
+      y: randomY ? Math.random() * Math.max(height, 1) : -14 - Math.random() * 26,
+      r,
+      speedY: 0.16 + Math.random() * config.particles.maxSpeedY,
+      drift: (Math.random() - 0.45) * 0.25,
+      phase: Math.random() * Math.PI * 2,
+      phaseStep: 0.006 + Math.random() * 0.01,
+      alpha: 0.22 + Math.random() * 0.36,
+      rot: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() - 0.5) * 0.016,
+      kind,
+    };
+  }
+
+  function resizeCanvas() {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx = canvas.getContext('2d');
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const count = width < 768 ? config.particles.mobileCount : config.particles.desktopCount;
+    if (particles.length !== count) {
+      particles = Array.from({ length: count }, () => createParticle(true));
+    }
+  }
+
+  function shouldRunParticles(): boolean {
+    if (!config.particles.enabled || !canvas) return false;
+    if (document.hidden || reducedMotionMq.matches) return false;
+    const st = readState();
+    if (st.style !== 'frontispiece' || st.motion !== 'live') return false;
+    const media = st.isDark ? st.effectiveScene.dark : st.effectiveScene.light;
+    // 原生动态视频已自带飘瓣/飘雪，关闭 Canvas 避免叠加与冗余渲染
+    return !Boolean(st.effectiveScene.hasLiveVideo && media.liveVideoSrc);
+  }
+
+  function stopParticles() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (ctx) ctx.clearRect(0, 0, width, height);
+  }
+
+  function drawParticles() {
+    if (!shouldRunParticles() || !ctx) {
+      stopParticles();
+      return;
+    }
+
+    ctx.clearRect(0, 0, width, height);
+    const st = readState();
+    const tone = st.effectiveScene.particleTone;
+    const alphaScale = st.gallery === 'on' ? 1.1 : 0.88;
+
+    for (const p of particles) {
+      p.phase += p.phaseStep;
+      p.y += p.speedY;
+      p.x += p.drift + Math.sin(p.phase) * 0.24;
+      p.rot += p.rotSpeed;
+
+      if (p.y > height + 18) {
+        p.y = -14;
+        p.x = Math.random() * width;
+      } else if (p.x < -18) {
+        p.x = width + 14;
+      } else if (p.x > width + 18) {
+        p.x = -14;
+      }
+
+      const twinkle = 0.72 + 0.28 * Math.sin(p.phase * 1.8);
+      const a = Math.min(0.75, p.alpha * twinkle * alphaScale);
+
+      let rgb = '255, 255, 255';
+      if (tone === 'sakura') {
+        rgb = st.isDark
+          ? p.kind === 'petal'
+            ? '214, 174, 242'
+            : '236, 242, 255'
+          : p.kind === 'petal'
+            ? '235, 168, 184'
+            : '245, 210, 220';
+      } else if (tone === 'petal') {
+        rgb = st.isDark ? '176, 212, 255' : '242, 198, 206';
+      } else {
+        rgb = st.isDark
+          ? p.kind === 'star'
+            ? '156, 208, 255'
+            : '248, 220, 196'
+          : p.kind === 'star'
+            ? '122, 184, 232'
+            : '255, 244, 224';
+      }
+
+      if (p.kind === 'petal' && (tone === 'sakura' || tone === 'petal')) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = `rgba(${rgb}, ${(a * 0.85).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r * 1.35, p.r * 0.68, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        const glowR = p.r * 2.7;
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
+        grad.addColorStop(0, `rgba(${rgb}, ${a.toFixed(3)})`);
+        grad.addColorStop(0.45, `rgba(${rgb}, ${(a * 0.35).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${rgb}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p.kind === 'star') {
+          const arm = p.r * 1.75;
+          ctx.strokeStyle = `rgba(${rgb}, ${(a * 0.68).toFixed(3)})`;
+          ctx.lineWidth = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(p.x - arm, p.y);
+          ctx.lineTo(p.x + arm, p.y);
+          ctx.moveTo(p.x, p.y - arm);
+          ctx.lineTo(p.x, p.y + arm);
+          ctx.stroke();
+        }
+      }
+    }
+
+    rafId = requestAnimationFrame(drawParticles);
+  }
+
+  function syncParticles() {
+    if (shouldRunParticles()) {
+      if (!ctx) resizeCanvas();
+      if (!rafId) rafId = requestAnimationFrame(drawParticles);
+    } else {
+      stopParticles();
+    }
+  }
+
+  let isSyncing = false;
+
+  function syncAll() {
+    if (isSyncing) return;
+    isSyncing = true;
+    try {
+      const st = readState();
+      const effMedia = st.isDark ? st.effectiveScene.dark : st.effectiveScene.light;
+      const bpMedia = st.isDark ? st.sceneCfg.dark : st.sceneCfg.light;
+      const canLive = st.motion === 'live' && !st.reduced && !document.hidden;
+      const effHasVideo = Boolean(st.effectiveScene.hasLiveVideo && effMedia.liveVideoSrc);
+      const bpHasVideo = Boolean(st.sceneCfg.hasLiveVideo && bpMedia.liveVideoSrc);
+
+      const isFrontispiece = st.style === 'frontispiece';
+      const isBookplate = st.style === 'bookplate';
+      const isPure = st.style === 'pure';
+      const liveNow = !isPure && canLive && (isFrontispiece ? effHasVideo : bpHasVideo);
+
+      // 1. 同步根元素派生属性
+      if (root.dataset.remStyle !== st.style) root.dataset.remStyle = st.style;
+      if (root.dataset.remScene !== st.scene) root.dataset.remScene = st.scene;
+      if (root.dataset.remEffectiveScene !== st.effectiveSceneId) {
+        root.dataset.remEffectiveScene = st.effectiveSceneId;
+      }
+      if (root.dataset.remMotion !== st.motion) root.dataset.remMotion = st.motion;
+      if (root.dataset.remDensity !== st.density) root.dataset.remDensity = st.density;
+      if (root.dataset.remGallery !== st.gallery) root.dataset.remGallery = st.gallery;
+      if (root.dataset.remBookplateRender !== bpMedia.bookplateStyle) {
+        root.dataset.remBookplateRender = bpMedia.bookplateStyle;
+      }
+      const nextLiveAttr = liveNow ? 'true' : 'false';
+      if (root.dataset.remLiveActive !== nextLiveAttr) {
+        root.dataset.remLiveActive = nextLiveAttr;
+      }
+
+      // 2. 开屏画境全屏视频互斥调度
+      for (const video of fsVideos) {
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
+        const matchScene = video.dataset.videoScene === st.effectiveSceneId;
+        const matchTheme = (video.dataset.videoTheme === 'dark') === st.isDark;
+        const shouldPlayFs = isFrontispiece && canLive && matchScene && matchTheme;
+
+        if (shouldPlayFs) {
+          video.preload = 'auto';
+          if (video.readyState === 0) video.load();
+          const p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } else {
+          if (!video.paused) video.pause();
+        }
+      }
+
+      // 3. 藏书票双位画幅（首页左栏插页 + 右下角伴读浮景）与卷末尾花
+      const bpLivePlaying = isBookplate && st.gallery === 'off' && canLive && bpHasVideo;
+      syncImg(cornerImg, bpMedia.staticSrc, bpMedia.cornerPos);
+      syncDynamicVideo(
+        cornerVideo,
+        bpLivePlaying && window.innerWidth >= 1024,
+        bpMedia.liveVideoSrc,
+        bpMedia.livePosterSrc,
+        bpMedia.videoPos
+      );
+
+      syncImg(plateImg, bpMedia.staticSrc, bpMedia.platePos, st.sceneCfg.title);
+      syncDynamicVideo(
+        plateVideo,
+        bpLivePlaying,
+        bpMedia.liveVideoSrc,
+        bpMedia.livePosterSrc,
+        bpMedia.videoPos
+      );
+      if (plateNoEl) plateNoEl.textContent = st.sceneCfg.plateNo;
+      if (plateTitleEl) plateTitleEl.textContent = st.sceneCfg.label;
+
+      syncImg(colophonImg, bpMedia.staticSrc, bpMedia.platePos);
+      if (colophonPlateEl) colophonPlateEl.textContent = st.sceneCfg.plateNo;
+      if (colophonTitleEl) colophonTitleEl.textContent = st.sceneCfg.title;
+
+      // 4. 开屏画窗与赏图 HUD 文案与显隐
+      const fsCaption =
+        st.motion === 'live' && !st.reduced ? effMedia.liveCaption : effMedia.caption;
+      for (const el of fsCaptionEls) {
+        el.textContent = fsCaption;
+      }
+      const inFsShowcase = isFrontispiece && st.gallery === 'on';
+      if (showcaseHud) showcaseHud.setAttribute('aria-hidden', String(!inFsShowcase));
+      if (showcaseDismiss) showcaseDismiss.tabIndex = inFsShowcase ? 0 : -1;
+
+      // 5. 藏书票 / 通用全屏灯箱（非 frontispiece 形态开赏图时启用）
+      const inLightbox = !isFrontispiece && st.gallery === 'on';
+      if (galleryLightbox) {
+        const wasHidden = galleryLightbox.hidden;
+        galleryLightbox.hidden = !inLightbox;
+        if (inLightbox) {
+          if (wasHidden) document.body.style.overflow = 'hidden';
+          syncImg(galleryImg, bpMedia.staticSrc, 'center center', st.sceneCfg.title);
+          syncDynamicVideo(
+            galleryVideo,
+            canLive && bpHasVideo,
+            bpMedia.liveVideoSrc,
+            bpMedia.livePosterSrc,
+            'center center'
+          );
+          if (galleryPlateEl) galleryPlateEl.textContent = st.sceneCfg.plateNo;
+          if (galleryCreditEl) {
+            galleryCreditEl.textContent =
+              canLive && bpHasVideo ? `${st.sceneCfg.credit} · 动态循环` : st.sceneCfg.credit;
+          }
+          if (galleryTitleEl) galleryTitleEl.textContent = st.sceneCfg.title;
+        } else {
+          if (!wasHidden) document.body.style.overflow = '';
+          syncDynamicVideo(galleryVideo, false, '', '');
+        }
+      }
+
+      // 6. 顶栏触发器、弹出面板与落款按钮文案/激活态同步
+      if (navStatusLabel) {
+        navStatusLabel.textContent = isPure
+          ? '纯净'
+          : isBookplate
+            ? `藏书 · ${st.sceneCfg.label}`
+            : `画境 · ${st.effectiveScene.label}`;
+      }
+      if (popoverStatusEl) {
+        popoverStatusEl.textContent = isPure
+          ? '纯净书志'
+          : liveNow
+            ? `${isFrontispiece ? st.effectiveScene.label : st.sceneCfg.label} · 动态中`
+            : `${isFrontispiece ? st.effectiveScene.label : st.sceneCfg.label}`;
+      }
+      if (densityLabelEl) {
+        densityLabelEl.textContent = st.density === 'clear' ? '清晰' : '淡雅';
+      }
+      if (densityBtn) {
+        densityBtn.setAttribute('aria-pressed', String(st.density === 'clear'));
+        densityBtn.title =
+          st.density === 'clear' ? '当前：清晰（点击切至淡雅）' : '当前：淡雅（点击切至清晰）';
+      }
+
+      const activeSceneForBtns = isFrontispiece ? st.effectiveSceneId : st.scene;
+      document.querySelectorAll<HTMLButtonElement>('[data-rem-set-style]').forEach((btn) => {
+        const active = btn.dataset.remSetStyle === st.style;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll<HTMLButtonElement>('[data-rem-set-scene]').forEach((btn) => {
+        const active = btn.dataset.remSetScene === activeSceneForBtns;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll<HTMLButtonElement>('[data-rem-set-motion]').forEach((btn) => {
+        const active = btn.dataset.remSetMotion === st.motion;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll<HTMLButtonElement>('[data-rem-set-density]').forEach((btn) => {
+        const active = btn.dataset.remSetDensity === st.density;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+
+      syncParticles();
+    } finally {
+      isSyncing = false;
+    }
+  }
+
+  function setStyle(next: RemStyleMode) {
+    root.dataset.remStyle = next;
+    if (next === 'pure' && root.dataset.remGallery === 'on') {
+      root.dataset.remGallery = 'off';
+    }
+    try {
+      localStorage.setItem(config.storageKeys.style, next);
+    } catch {}
+    syncAll();
+  }
+
+  function setScene(next: RemSceneId) {
+    if (!sceneMap.has(next)) return;
+    const target = sceneMap.get(next)!;
+    root.dataset.remScene = next;
+    try {
+      localStorage.setItem(config.storageKeys.scene, next);
+    } catch {}
+
+    // 纯净态点画作自动切回可用形态；若点「官图」自动进入藏书票形态
+    const curStyle = readState().style;
+    if (curStyle === 'pure') {
+      const autoStyle: RemStyleMode = target.bookplateOnly ? 'bookplate' : 'frontispiece';
+      root.dataset.remStyle = autoStyle;
+      try {
+        localStorage.setItem(config.storageKeys.style, autoStyle);
+      } catch {}
+    } else if (curStyle === 'frontispiece' && target.bookplateOnly && readState().gallery === 'off') {
+      root.dataset.remStyle = 'bookplate';
+      try {
+        localStorage.setItem(config.storageKeys.style, 'bookplate');
+      } catch {}
+    }
+    syncAll();
+  }
+
+  function setMotion(next: RemMotionMode) {
+    root.dataset.remMotion = next;
+    try {
+      localStorage.setItem(config.storageKeys.motion, next);
+    } catch {}
+    syncAll();
+  }
+
+  function setDensity(next: RemDensityMode) {
+    root.dataset.remDensity = next;
+    try {
+      localStorage.setItem(config.storageKeys.density, next);
+    } catch {}
+    syncAll();
+  }
+
+  function setGallery(next: RemGalleryMode) {
+    if (next === 'on') {
+      setPopoverOpen(false);
+    }
+    root.dataset.remGallery = next;
+    syncAll();
+  }
+
+  function toggleTheme() {
+    const nextDark = !root.classList.contains('dark');
+    root.classList.toggle('dark', nextDark);
+    try {
+      localStorage.setItem('theme', nextDark ? 'dark' : 'light');
+    } catch {}
+    syncAll();
+  }
+
+  // 事件绑定
+  controlTrigger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setPopoverOpen(Boolean(controlPopover?.hidden));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!controlPopover || controlPopover.hidden) return;
+    if (controlRoot && e.target instanceof Node && !controlRoot.contains(e.target)) {
+      setPopoverOpen(false);
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-rem-set-style]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.remSetStyle;
+      if (val === 'frontispiece' || val === 'bookplate' || val === 'pure') setStyle(val);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-rem-set-scene]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.remSetScene as RemSceneId | undefined;
+      if (val && sceneMap.has(val)) setScene(val);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-rem-set-motion]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.remSetMotion;
+      if (val === 'live' || val === 'still') setMotion(val);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-rem-set-density]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.remSetDensity;
+      if (val === 'clear' || val === 'subtle') setDensity(val);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-rem-toggle-density]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setDensity(readState().density === 'clear' ? 'subtle' : 'clear');
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-rem-open-gallery]').forEach((el) => {
+    el.addEventListener('click', () => setGallery('on'));
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-rem-close-gallery]').forEach((el) => {
+    el.addEventListener('click', () => setGallery('off'));
+  });
+
+  showcaseDismiss?.addEventListener('click', () => setGallery('off'));
+
+  document.querySelectorAll<HTMLElement>('[data-rem-toggle-theme]').forEach((el) => {
+    el.addEventListener('click', toggleTheme);
+  });
+
+  // 搜索打开时收起面板并退出全屏赏图
+  document.querySelectorAll('[data-open-search]').forEach((el) => {
+    el.addEventListener('click', () => {
+      setPopoverOpen(false);
+      if (readState().gallery === 'on') setGallery('off');
+    });
+  });
+
+  // Esc 优先级分层：SearchModal / 文章灯箱优先，其次控制面板，最后全屏赏图
+  window.addEventListener('keydown', (e) => {
+    const target = e.target as HTMLElement | null;
+    const isTyping = Boolean(
+      target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+    );
+
+    if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !isTyping)) {
+      setPopoverOpen(false);
+      if (readState().gallery === 'on') setGallery('off');
+      return;
+    }
+
+    if (e.key !== 'Escape') return;
+    const searchModal = document.getElementById('search-modal');
+    const proseLightbox = document.getElementById('image-lightbox');
+    if (searchModal && !searchModal.classList.contains('hidden')) return;
+    if (proseLightbox && proseLightbox.classList.contains('open')) return;
+
+    if (controlPopover && !controlPopover.hidden) {
+      e.preventDefault();
+      setPopoverOpen(false);
+      return;
+    }
+    if (readState().gallery === 'on') {
+      e.preventDefault();
+      setGallery('off');
+    }
+  });
+
+  const observer = new MutationObserver(() => syncAll());
+  observer.observe(root, {
+    attributes: true,
+    attributeFilter: ['class', 'data-rem-style', 'data-rem-scene', 'data-rem-motion', 'data-rem-density', 'data-rem-gallery'],
+  });
+
+  let resizeTimer: number | undefined;
+  window.addEventListener(
+    'resize',
+    () => {
+      if (config.particles.enabled) resizeCanvas();
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(syncAll, 140);
+    },
+    { passive: true }
+  );
+
+  document.addEventListener('visibilitychange', () => syncAll());
+
+  if (typeof reducedMotionMq.addEventListener === 'function') {
+    reducedMotionMq.addEventListener('change', () => syncAll());
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === config.storageKeys.style && (e.newValue === 'frontispiece' || e.newValue === 'bookplate' || e.newValue === 'pure')) {
+      root.dataset.remStyle = e.newValue;
+      syncAll();
+    } else if (e.key === config.storageKeys.scene && e.newValue && sceneMap.has(e.newValue as RemSceneId)) {
+      root.dataset.remScene = e.newValue;
+      syncAll();
+    } else if (e.key === config.storageKeys.motion && (e.newValue === 'live' || e.newValue === 'still')) {
+      root.dataset.remMotion = e.newValue;
+      syncAll();
+    } else if (e.key === config.storageKeys.density && (e.newValue === 'clear' || e.newValue === 'subtle')) {
+      root.dataset.remDensity = e.newValue;
+      syncAll();
+    }
+  });
+
+  if (config.particles.enabled) resizeCanvas();
+  syncAll();
+</script>

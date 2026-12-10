@@ -23,7 +23,13 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 const hasToc = tocItems.length > 0;
 ---
 
-<BaseLayout title={note.plainTitle} description={note.excerpt} showReadingProgress={true} wide={true}>
+<BaseLayout
+  title={note.plainTitle}
+  description={note.excerpt}
+  showReadingProgress={true}
+  wide={true}
+  bookplateLayout={series && hasToc ? 'article-3col' : 'article'}
+>
   <div
     class:list={[
       'grid grid-cols-1 gap-10 items-start',

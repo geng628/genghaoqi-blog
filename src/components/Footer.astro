@@ -1,20 +1,25 @@
 ---
 import { SITE } from '../config/site';
+import ExLibrisBadge from './ExLibrisBadge.astro';
 
 interface Props {
   wide?: boolean;
 }
 
-const { wide = false } = Astro.props;
+const { wide: _wide = false } = Astro.props;
 const year = new Date().getFullYear();
 ---
 
-<footer class:list={['w-full mx-auto px-5 sm:px-8 pt-6 pb-10', wide ? 'max-w-[1140px]' : 'max-w-[900px]']}>
+<footer class="paper-footer relative w-full">
   <div class="pt-5 border-t border-[var(--rule)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--muted)]">
     <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px]">
       <span>© {year} GENG HAOQI</span>
       <span class="opacity-45">·</span>
       <span class="font-sans text-xs">记录每天真正看懂的东西</span>
+      <span class="rem-exlibris-footer-wrap hidden lg:inline-flex items-center gap-2.5">
+        <span class="opacity-45">·</span>
+        <ExLibrisBadge variant="footer" />
+      </span>
     </div>
 
     <div class="flex items-center gap-4 font-mono text-[11px] tracking-wider uppercase">

@@ -52,3 +52,19 @@ npm run deploy
 
 - 所有功能或样式迭代先建独立分支（如 `feat/...`、`style/...`），本地预览确认无误后再合并入 `main`。
 - `scripts/deploy.sh` 默认仅允许在干净的 `main` 分支部署到线上服务器。
+
+## 雷姆双栖背景与自定义图片 / 动图指南
+
+本博客内置「**开屏画境 · 藏书票 · 纯净**」三态书志背景体系（配置入口为 `src/config/theme-bg.ts`，视觉资源存放在 `public/images/bg/`），所有偏好自动持久化到 `localStorage` 且首屏零闪烁初始化：
+
+- **展示形态**：顶栏菜单可一键切换：
+  - `开屏画境`（默认）：首页顶部保留透明开屏画窗 + 中央硫酸纸/薄纱半透明装帧书页，进入长文自动收起顶部大留白直入阅读；
+  - `藏书票`：回归原生无框宣纸 / 深色布面，首页左侧「序言」下呈现双线尖角贴入插页，桌面端右下角留白呈现羽化伴读浮景或第 4 档透明全身立绘，移动端自动收为卷末尾花藏书印；
+  - `纯净`：彻底隐藏所有背景、插页与动效，暂停全部后台视频，100% 回归原版纯净书志风。
+- **自定义替换自己的图片或动态循环视频**：
+  1. 将高清图片（`.webp` / `.png` / `.jpg` / `.gif`）或无音轨循环静音视频（`.webm` / `.mp4`，推荐用 `ffmpeg -i input.mp4 -an -c:v copy output.webm` 剥离音轨）放入 `public/images/bg/`。
+  2. 打开 `src/config/theme-bg.ts`，修改 `REM_THEME.scenes` 对应画境的 `light` / `dark` 字段：
+     - 替换静图：更新 `staticSrc`；
+     - 启用动态循环视频：设置 `hasLiveVideo: true`，并填写 `liveVideoSrc` 与首帧占位图 `livePosterSrc`；
+     - 微调构图焦点：按需调整 `frontispiecePos`（开屏画境焦点）以及 `platePos` / `cornerPos`（藏书票插页与右下角焦点）。
+  3. 运行 `npm run check && npm run build` 校验构建即可生效。
