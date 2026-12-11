@@ -1,0 +1,22 @@
+---
+import NoteRouteView from '../../components/NoteRouteView.astro';
+import { SERIES_MAP } from '../../config/site';
+import { buildSectionNoteStaticPaths, type NoteRouteProps } from '../../lib/note-routes';
+
+export async function getStaticPaths() {
+  const groups = await Promise.all(
+    Object.keys(SERIES_MAP).map(async (seriesId) => {
+      const entries = await buildSectionNoteStaticPaths(seriesId);
+      return entries.map((entry) => ({
+        params: { series: seriesId, slug: entry.params.slug },
+        props: entry.props,
+      }));
+    })
+  );
+  return groups.flat();
+}
+
+type Props = NoteRouteProps;
+---
+
+<NoteRouteView {...Astro.props} />

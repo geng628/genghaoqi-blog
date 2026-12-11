@@ -36,13 +36,12 @@ function isActive(href: string): boolean {
         class="site-nav relative flex items-center gap-2 sm:gap-5 text-[12px] sm:text-[13.5px] tracking-[0.01em] sm:tracking-[0.06em]"
         aria-label="主导航"
       >
-        {NAV_ITEMS.map((item, idx) => {
+        {NAV_ITEMS.map((item) => {
           const active = isActive(item.href);
           return (
             <a
               href={item.href}
               data-nav-href={item.href}
-              data-nav-index={idx}
               data-nav-match={item.href === '/series/' ? seriesMatchAttr : item.href}
               aria-current={active ? 'page' : undefined}
               class:list={[
@@ -146,7 +145,6 @@ function isActive(href: string): boolean {
                     type="button"
                     class:list={['rem-art-chip', scene.bookplateOnly && 'rem-art-chip--bookplate-only']}
                     data-rem-set-scene={scene.id}
-                    data-rem-scene-album="day"
                     aria-pressed={scene.id === REM_THEME.defaults.dayScene ? 'true' : 'false'}
                     title={scene.title}
                   >
@@ -172,7 +170,6 @@ function isActive(href: string): boolean {
                     type="button"
                     class="rem-art-chip"
                     data-rem-set-scene={scene.id}
-                    data-rem-scene-album="night"
                     aria-pressed={scene.id === REM_THEME.defaults.nightScene ? 'true' : 'false'}
                     title={scene.title}
                   >

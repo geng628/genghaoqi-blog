@@ -2,11 +2,6 @@
 import { SITE } from '../config/site';
 import ExLibrisBadge from './ExLibrisBadge.astro';
 
-interface Props {
-  wide?: boolean;
-}
-
-const { wide: _wide = false } = Astro.props;
 const year = new Date().getFullYear();
 ---
 

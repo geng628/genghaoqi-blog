@@ -1,0 +1,105 @@
+---
+import {
+  DAY_SCENES,
+  NIGHT_SCENES,
+  REM_THEME,
+  getDayScene,
+} from '../config/theme-bg';
+
+const initDayScene = getDayScene(REM_THEME.defaults.dayScene);
+---
+
+{/* 藏书票形态全屏高清赏图灯箱（按需加载） */}
+<div
+  id="rem-gallery-lightbox"
+  class="rem-gallery-lightbox"
+  role="dialog"
+  aria-modal="true"
+  aria-label="雷姆全屏高清赏图灯箱"
+  hidden
+>
+  <div class="rem-gallery-backdrop" data-rem-close-gallery></div>
+
+  <div class="rem-gallery-shell">
+    <div class="rem-gallery-mat">
+      <div class="rem-gallery-stage" id="rem-gallery-stage">
+        <img
+          id="rem-gallery-img"
+          class="rem-gallery-media"
+          alt={initDayScene.title}
+          decoding="async"
+        />
+        <video
+          id="rem-gallery-video"
+          class="rem-gallery-media rem-gallery-video"
+          muted
+          loop
+          playsinline
+          preload="none"
+        />
+      </div>
+    </div>
+
+    <div class="rem-gallery-bar">
+      <div class="rem-gallery-info">
+        <div class="rem-gallery-kicker">
+          <span class="rem-gallery-diamond" aria-hidden="true">◇</span>
+          <span data-gallery-plate>{initDayScene.plateNo}</span>
+          <span class="text-[var(--muted-faint)]">·</span>
+          <span data-gallery-credit>{initDayScene.credit}</span>
+        </div>
+        <div class="rem-gallery-title" data-gallery-title>{initDayScene.title}</div>
+      </div>
+
+      <div class="rem-gallery-controls">
+        <div class="rem-gallery-group rem-album-group--day" role="group" aria-label="切换昼间赏图画作">
+          {DAY_SCENES.map((scene) => (
+            <button
+              type="button"
+              class="rem-gallery-btn"
+              data-rem-set-scene={scene.id}
+            >
+              {scene.label}
+            </button>
+          ))}
+        </div>
+
+        <div class="rem-gallery-group rem-album-group--night" role="group" aria-label="切换夜间赏图画作">
+          {NIGHT_SCENES.map((scene) => (
+            <button
+              type="button"
+              class="rem-gallery-btn"
+              data-rem-set-scene={scene.id}
+            >
+              {scene.label}
+            </button>
+          ))}
+        </div>
+
+        <div class="rem-gallery-group" role="group" aria-label="切换静图或动态">
+          <button type="button" class="rem-gallery-btn" data-rem-set-motion="still">静图</button>
+          <button type="button" class="rem-gallery-btn" data-rem-set-motion="live">动态</button>
+        </div>
+
+        <button
+          type="button"
+          class="rem-gallery-btn"
+          data-rem-toggle-theme
+          title="切换昼间画册 / 夜间画册"
+        >
+          <span class="inline dark:hidden">月夜</span>
+          <span class="hidden dark:inline">晨光</span>
+        </button>
+
+        <button
+          type="button"
+          class="rem-gallery-btn rem-gallery-close"
+          data-rem-close-gallery
+          aria-label="关闭全屏赏图"
+        >
+          返回 · ESC
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

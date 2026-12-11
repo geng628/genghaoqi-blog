@@ -9,7 +9,6 @@ export interface NoteItem {
   title: string;
   plainTitle: string;
   date: Date;
-  weight: number | undefined;
   tags: string[];
   aliases: string[];
   excerpt: string;
@@ -70,7 +69,6 @@ export async function getAllNotes(): Promise<NoteItem[]> {
       title: entry.data.title,
       plainTitle: stripTitleMarkdown(entry.data.title),
       date: entry.data.date,
-      weight: entry.data.weight,
       tags: entry.data.tags || [],
       aliases: entry.data.aliases || [],
       excerpt: extractExcerpt(body, entry.data.description),
@@ -110,12 +108,10 @@ export async function getSiteStats() {
   const all = await getAllNotes();
   const tags = await getAllTags();
   const totalWords = all.reduce((sum, n) => sum + n.wordCount, 0);
-  const sections = new Set(all.map((n) => n.section));
   return {
     totalNotes: all.length,
     totalTags: tags.length,
     totalWords,
-    totalSections: sections.size,
   };
 }
 

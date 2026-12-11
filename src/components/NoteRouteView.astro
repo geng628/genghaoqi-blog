@@ -1,0 +1,20 @@
+---
+import NotePage from '../layouts/NotePage.astro';
+import RedirectPage from '../layouts/RedirectPage.astro';
+import type { NoteRouteProps } from '../lib/note-routes';
+
+type Props = NoteRouteProps;
+
+const props = Astro.props;
+---
+
+{props.kind === 'note' ? (
+  <NotePage
+    note={props.note}
+    sectionNotes={props.sectionNotes}
+    newerNote={props.newerNote}
+    olderNote={props.olderNote}
+  />
+) : (
+  <RedirectPage toUrl={props.toUrl} title={props.title} />
+)}

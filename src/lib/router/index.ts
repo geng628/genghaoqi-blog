@@ -1,5 +1,5 @@
 /**
- * 0ms 内存级局部静态路由器主入口（彻底替代 Astro <ClientRouter /> 与 startViewTransition）
+ * 0ms 内存级局部静态路由器主入口（留壳换芯，零 View Transition 阻塞）
  */
 import { prefersReducedMotion } from '../dom-utils.ts';
 import { createAssetManager, type AssetManager } from './assets.ts';

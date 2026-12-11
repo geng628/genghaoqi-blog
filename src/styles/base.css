@@ -191,6 +191,10 @@ code, pre, kbd, .font-mono {
     visibility 0.2s step-end;
 }
 
+#back-to-top[data-enabled="false"] {
+  transition: none;
+}
+
 #back-to-top[data-enabled="true"][data-visible="true"] {
   opacity: 1;
   visibility: visible;
