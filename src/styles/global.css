@@ -59,6 +59,8 @@
   --ink: #1a1816;
   --body: #322e29;
   --muted: #756e65;
+  --muted-soft: rgba(117, 110, 101, 0.68);
+  --muted-faint: rgba(117, 110, 101, 0.48);
   --rule: #dcd5c9;
   --rule-strong: #1a1816;
   --accent: #a83c24;
@@ -121,6 +123,8 @@ html:not(.dark)[data-rem-style="frontispiece"] {
   --ink: #141210;
   --body: #221f1b;
   --muted: #4f4941;
+  --muted-soft: rgba(79, 73, 65, 0.68);
+  --muted-faint: rgba(79, 73, 65, 0.48);
   --rule: rgba(20, 18, 16, 0.18);
   --code-bg: rgba(244, 239, 229, 0.84);
   --paper-raised: rgba(253, 251, 247, 0.88);
@@ -134,6 +138,8 @@ html:not(.dark)[data-rem-style="frontispiece"] {
   --ink: #ece9e2;
   --body: #d3d1cc;
   --muted: #9498a3;
+  --muted-soft: rgba(148, 152, 163, 0.68);
+  --muted-faint: rgba(148, 152, 163, 0.48);
   --rule: #272b36;
   --rule-strong: #d7d4cc;
   --accent: #d8835b;
@@ -190,6 +196,8 @@ html.dark[data-rem-style="frontispiece"] {
   --ink: #f3f1ec;
   --body: #dcdad5;
   --muted: #a3a8b5;
+  --muted-soft: rgba(163, 168, 181, 0.68);
+  --muted-faint: rgba(163, 168, 181, 0.48);
   --rule: rgba(226, 232, 246, 0.16);
   --code-bg: rgba(21, 24, 32, 0.86);
   --paper-raised: rgba(22, 25, 34, 0.90);
@@ -253,13 +261,13 @@ code, pre, kbd, .font-mono {
   color: var(--accent);
 }
 
-/* Editorial index row micro-interaction (GPU-only transform, zero layout shift) */
+/* Editorial index row micro-interaction (zero layer promotion on hover for Safari 60fps) */
 .editorial-row {
-  transition: transform 0.18s var(--ease-crisp), border-color 0.18s ease;
+  transition: border-color 0.18s ease;
 }
 
 .editorial-row:hover {
-  transform: translateX(8px);
+  border-bottom-color: var(--ink);
 }
 
 /* Shiki dual theme support driven by html.dark */
@@ -424,16 +432,16 @@ code, pre, kbd, .font-mono {
   font-family: var(--font-mono);
   font-size: 0.78em;
   font-weight: 400;
-  color: var(--muted);
+  color: transparent;
   text-decoration: none;
-  opacity: 0;
-  transition: opacity 0.15s ease, color 0.15s ease;
+  transition: color 0.15s ease;
 }
 
 .prose h2:hover .heading-anchor,
 .prose h3:hover .heading-anchor,
+.prose h4:hover .heading-anchor,
 .prose .heading-anchor:focus {
-  opacity: 1;
+  color: var(--muted);
 }
 
 .prose .heading-anchor:hover {
@@ -2143,9 +2151,13 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] #rem-showcase-dismiss
   font-size: 12px;
   color: var(--ink);
   opacity: 0;
+  visibility: hidden;
   transform: translateY(8px);
   pointer-events: none;
-  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.28s step-end;
 }
 
 @media (min-width: 640px) {
@@ -2159,8 +2171,13 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] #rem-showcase-dismiss
 
 html[data-rem-style="frontispiece"][data-rem-gallery="on"] #rem-showcase-hud {
   opacity: 1;
+  visibility: visible;
   transform: translateY(0);
   pointer-events: auto;
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
 }
 
 .showcase-hud-caption {
