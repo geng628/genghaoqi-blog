@@ -9,6 +9,9 @@
     "build": "node scripts/sync-content.mjs && astro build",
     "preview": "astro preview",
     "check": "node scripts/sync-content.mjs && astro check",
+    "check:sizes": "node scripts/check-file-sizes.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node scripts/verify-regression.mjs",
     "new": "node scripts/new-note.mjs",
     "deploy": "bash scripts/deploy.sh"
   },
