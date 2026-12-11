@@ -52,6 +52,22 @@
   --ease-spring: linear(0, 0.011, 0.044, 0.098, 0.172, 0.264, 0.371, 0.487, 0.606, 0.722, 0.827, 0.916, 0.985, 1.028, 1.045, 1.041, 1.028, 1.013, 1.002, 0.996, 0.996, 0.998, 1);
   --site-header-h: 56px;
 
+  /* Unified Z-Index Layers */
+  --z-backdrop: 0;
+  --z-stage: 1;
+  --z-dock: 25;
+  --z-floating: 40;
+  --z-header: 45;
+  --z-showcase-dismiss: 50;
+  --z-showcase-hud: 60;
+  --z-popover: 65;
+  --z-progress: 70;
+  --z-loading-bar: 72;
+  --z-grain: 80;
+  --z-lightbox: 90;
+  --z-gallery: 95;
+  --z-search: 100;
+
   /* Archival Cotton Paper (Light) */
   --bg: #f8f5ef;
   --paper-raised: #fdfbf7;
@@ -82,7 +98,6 @@
   --paper-sheet-top-glint: rgba(255, 254, 250, 0.86);
   --paper-sheet-shadow: 0 18px 46px -24px rgba(26, 24, 22, 0.16), 0 1px 8px -2px rgba(26, 24, 22, 0.05);
   --paper-blur: 7px;
-  --paper-blur-wide: 7px;
   --backdrop-veil: linear-gradient(
     180deg,
     rgba(248, 245, 239, 0) 0%,
@@ -108,7 +123,6 @@ html:not(.dark)[data-rem-clarity="comfort"] {
   --paper-sheet-bg-wide: rgba(248, 245, 239, 0.78);
   --paper-sheet-bg-mobile: rgba(248, 245, 239, 0.82);
   --paper-blur: 10px;
-  --paper-blur-wide: 10px;
   --backdrop-veil: linear-gradient(
     180deg,
     rgba(248, 245, 239, 0) 0%,
@@ -161,7 +175,6 @@ html:not(.dark)[data-rem-style="frontispiece"] {
   --paper-sheet-top-glint: rgba(226, 232, 246, 0.20);
   --paper-sheet-shadow: 0 24px 58px -22px rgba(0, 0, 0, 0.64), 0 2px 12px -2px rgba(0, 0, 0, 0.36);
   --paper-blur: 8px;
-  --paper-blur-wide: 8px;
   --backdrop-veil: linear-gradient(
     180deg,
     rgba(17, 19, 24, 0) 0%,
@@ -181,7 +194,6 @@ html.dark[data-rem-clarity="comfort"] {
   --paper-sheet-bg-wide: rgba(17, 19, 24, 0.88);
   --paper-sheet-bg-mobile: rgba(17, 19, 24, 0.86);
   --paper-blur: 12px;
-  --paper-blur-wide: 12px;
   --backdrop-veil: linear-gradient(
     180deg,
     rgba(17, 19, 24, 0) 0%,
@@ -225,7 +237,7 @@ body::before {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 90;
+  z-index: var(--z-grain);
   opacity: var(--grain-opacity);
   background-image: url("/images/paper-grain.webp");
   background-repeat: repeat;
@@ -300,7 +312,7 @@ code, pre, kbd, .font-mono {
   height: 2px;
   width: 100%;
   background-color: var(--accent);
-  z-index: 70;
+  z-index: var(--z-progress);
   transform-origin: left center;
   transform: scaleX(0);
   pointer-events: none;
@@ -326,7 +338,7 @@ code, pre, kbd, .font-mono {
   left: 0;
   width: 100%;
   height: 2px;
-  z-index: 72;
+  z-index: var(--z-loading-bar);
   pointer-events: none;
   transform-origin: left center;
   transform: scaleX(0);
@@ -709,7 +721,7 @@ code, pre, kbd, .font-mono {
 .search-modal {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: var(--z-search);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -748,7 +760,7 @@ code, pre, kbd, .font-mono {
 #image-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 95;
+  z-index: var(--z-lightbox);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -950,7 +962,7 @@ code, pre, kbd, .font-mono {
   top: 0;
   left: 0;
   right: 0;
-  z-index: 45;
+  z-index: var(--z-header);
   width: 100%;
   background-color: transparent;
   border-bottom: 0;
@@ -1108,6 +1120,7 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] .site-header {
 /* 顶栏主导航与纯 GPU 朱砂红滑动指示条 */
 .site-nav-link {
   color: var(--muted);
+  font-weight: 400;
 }
 
 .site-nav-link:hover,
@@ -1180,7 +1193,7 @@ html[data-rem-live-active="true"] .rem-trigger-dot {
   left: 0.75rem;
   right: 0.75rem;
   top: calc(100% + 6px);
-  z-index: 65;
+  z-index: var(--z-popover);
   width: auto;
   max-width: 318px;
   margin-inline: auto;
@@ -1602,6 +1615,11 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
   transition: opacity 0.3s ease, transform 0.36s var(--ease-crisp);
 }
 
+.backdrop-media--video {
+  opacity: 0;
+  object-position: var(--video-pos-mobile, var(--pos-mobile, 50% 18%));
+}
+
 @media (max-width: 767px) {
   html[data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-media {
     height: min(52vh, 430px);
@@ -1617,20 +1635,17 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
   html[data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="cathedral"] .backdrop-media--video {
     height: min(50vh, 410px);
     top: -28px;
-    object-position: 56% 52%;
   }
 
   html[data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="winter"] .backdrop-media--static {
     height: min(49vh, 405px);
     top: -16px;
-    object-position: 30% 42%;
     filter: brightness(0.92) contrast(1.02);
   }
 
   html[data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="winter"] .backdrop-media--video {
     height: min(49vh, 405px);
     top: -10px;
-    object-position: 32% 24%;
   }
 }
 
@@ -1639,11 +1654,14 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
     object-position: var(--pos-desktop, 50% 18%);
   }
 
+  .backdrop-media--video {
+    object-position: var(--video-pos-desktop, var(--pos-desktop, 50% 18%));
+  }
+
   /* 昼间圣堂（全站统一构图）：精准露出花环、明眸与微笑，底缘柔和羽化使高通透宣纸后仍隐约可见 */
   html[data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="cathedral"] .backdrop-media--static {
     height: 83vh;
     top: -2.5vh;
-    object-position: 55% 22%;
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
   }
@@ -1652,7 +1670,6 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
   html[data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="cathedral"] .backdrop-media--video {
     height: 86vh;
     top: -6vh;
-    object-position: 55% 40%;
   }
 
   /* 夜间紫薇 / 花原 / 暮霞 & 昼间花影 / 暮霞：全站统一满屏延展并在极底缘轻羽化 */
@@ -1671,7 +1688,6 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
   html[data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="winter"] .backdrop-media--static {
     height: 85vh;
     top: -1vh;
-    object-position: 24% 34%;
     filter: brightness(0.93) contrast(1.02);
     -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, #000 10%, #000 76%, transparent 100%);
     mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, #000 10%, #000 76%, transparent 100%);
@@ -1681,12 +1697,7 @@ html[data-rem-effective-scene="night-twilight"] .backdrop-scene[data-fs-scene-id
   html[data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene[data-fs-scene-id="winter"] .backdrop-media--video {
     height: 84vh;
     top: -1vh;
-    object-position: 28% 52%;
   }
-}
-
-.backdrop-media--video {
-  opacity: 0;
 }
 
 /* 夜间暮霞（桌面与移动一致）：天然深紫暮霞逆光，仅做极轻柔暮色衔接贴合 #111318（绝不压灰发泥） */
@@ -1694,11 +1705,11 @@ html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"] .backdrop-scene
   filter: brightness(0.86) contrast(1.04) saturate(1.02);
 }
 
-html[data-rem-motion="live"] .backdrop-media--video {
+html[data-rem-live-active="true"] .backdrop-media--video {
   opacity: 1;
 }
 
-html[data-rem-motion="live"] .backdrop-layer--has-video .backdrop-media--static {
+html[data-rem-live-active="true"] .backdrop-layer--has-video .backdrop-media--static {
   opacity: 0;
 }
 
@@ -1746,7 +1757,7 @@ html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion
 
 /* 静态 .backdrop-veil 全站统一承接 30fps 开屏视频（圣堂/冬雪）边缘羽化与微调光，保留硬件视频直出，跨页 0 亮度跳变 */
 @media (max-width: 767px) {
-  html:not(.dark)[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="cathedral"] .backdrop-veil {
+  html:not(.dark)[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-live-active="true"][data-rem-effective-scene="cathedral"] .backdrop-veil {
     background:
       linear-gradient(
         180deg,
@@ -1758,7 +1769,7 @@ html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion
       var(--backdrop-veil);
   }
 
-  html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="winter"] .backdrop-veil {
+  html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-live-active="true"][data-rem-effective-scene="winter"] .backdrop-veil {
     background:
       linear-gradient(
         180deg,
@@ -1772,7 +1783,7 @@ html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion
 }
 
 @media (min-width: 768px) {
-  html:not(.dark)[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="cathedral"] .backdrop-veil {
+  html:not(.dark)[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-live-active="true"][data-rem-effective-scene="cathedral"] .backdrop-veil {
     background:
       linear-gradient(
         180deg,
@@ -1784,7 +1795,7 @@ html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion
       var(--backdrop-veil);
   }
 
-  html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-motion="live"][data-rem-effective-scene="winter"] .backdrop-veil {
+  html.dark[data-rem-style="frontispiece"][data-rem-gallery="off"][data-rem-live-active="true"][data-rem-effective-scene="winter"] .backdrop-veil {
     background:
       linear-gradient(
         180deg,
@@ -2139,7 +2150,7 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] body::before {
 #rem-showcase-dismiss {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: var(--z-showcase-dismiss);
   border: 0;
   padding: 0;
   margin: 0;
@@ -2158,7 +2169,7 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] #rem-showcase-dismiss
   right: 1rem;
   bottom: 1rem;
   left: 1rem;
-  z-index: 60;
+  z-index: var(--z-showcase-hud);
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2524,11 +2535,11 @@ html[data-rem-style="bookplate"][data-rem-live-active="true"] .rem-frontispiece-
 /* 桌面端右下角固定藏书票浮景 / 官图立绘舞台（仅 bookplate 且 >= 1024px 显现） */
 .rem-bookplate-stage {
   --rem-viewport-scale: 1;
-  --rem-target-opacity: var(--rem-op-light-clear, 0.92);
+  --rem-target-opacity: var(--rem-op-light-clear, 0.96);
   position: fixed;
   right: 0;
   bottom: 0;
-  z-index: 0;
+  z-index: var(--z-backdrop);
   display: none;
   pointer-events: none;
   user-select: none;
@@ -2539,15 +2550,15 @@ html[data-rem-style="bookplate"][data-rem-live-active="true"] .rem-frontispiece-
 }
 
 html[data-rem-density="subtle"] .rem-bookplate-stage {
-  --rem-target-opacity: var(--rem-op-light-subtle, 0.52);
+  --rem-target-opacity: var(--rem-op-light-subtle, 0.56);
 }
 
 html.dark .rem-bookplate-stage {
-  --rem-target-opacity: var(--rem-op-dark-clear, 0.82);
+  --rem-target-opacity: var(--rem-op-dark-clear, 0.92);
 }
 
 html.dark[data-rem-density="subtle"] .rem-bookplate-stage {
-  --rem-target-opacity: var(--rem-op-dark-subtle, 0.44);
+  --rem-target-opacity: var(--rem-op-dark-subtle, 0.50);
 }
 
 /* 将昼间樱枝正片叠底提升到最外层固定舞台，避免被内层 opacity/mask-image 堆叠上下文隔离，确保纯白底 100% 渗入 #f8f5ef 宣纸 */
@@ -2903,7 +2914,7 @@ html[data-rem-density="subtle"] .rem-ice-field {
   position: fixed;
   right: 20px;
   bottom: 14px;
-  z-index: 25;
+  z-index: var(--z-dock);
   display: none;
   align-items: center;
   gap: 4px;
@@ -3068,7 +3079,7 @@ html.dark .rem-colophon-thumb img {
 .rem-gallery-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 96;
+  z-index: var(--z-gallery);
   display: flex;
   align-items: center;
   justify-content: center;

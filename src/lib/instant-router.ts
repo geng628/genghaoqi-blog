@@ -75,6 +75,274 @@ const ARTICLE_PATH_RE = /^\/(?:posts|wheels|rcore)\/[^/]+\/?$/;
 const MODULE_SYNTAX_RE = /\b(?:import|export)\b/;
 
 const EXCLUDED_PATHS = new Set(['/index.xml', '/search-index.json', '/robots.txt', '/favicon.svg']);
+const CLASSIC_INLINE_TYPES = new Set([
+  '',
+  'text/javascript',
+  'application/javascript',
+  'application/x-page-script',
+]);
+
+interface PageScriptScope {
+  run: (code: string) => void;
+  cleanup: () => void;
+}
+
+function createPageScriptScope(): PageScriptScope {
+  let disposed = false;
+  const listeners: Array<{
+    target: EventTarget;
+    type: string;
+    wrapped: EventListener;
+    original: EventListenerOrEventListenerObject;
+    capture: boolean;
+  }> = [];
+  const intervals = new Set<number>();
+  const timeouts = new Set<number>();
+  const rafs = new Set<number>();
+
+  const getCapture = (options?: boolean | AddEventListenerOptions): boolean =>
+    typeof options === 'boolean' ? options : Boolean(options?.capture);
+
+  const addListener = (
+    target: EventTarget,
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions
+  ): void => {
+    if (disposed || !listener) return;
+    const capture = getCapture(options);
+    const wrapped: EventListener = (event) => {
+      if (disposed) return;
+      if (typeof listener === 'function') {
+        listener.call(target, event);
+      } else if (typeof listener.handleEvent === 'function') {
+        listener.handleEvent(event);
+      }
+    };
+    target.addEventListener(type, wrapped, options);
+    listeners.push({ target, type, wrapped, original: listener, capture });
+  };
+
+  const removeListener = (
+    target: EventTarget,
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | EventListenerOptions
+  ): void => {
+    if (!listener) return;
+    const capture = getCapture(options);
+    for (let i = listeners.length - 1; i >= 0; i -= 1) {
+      const entry = listeners[i];
+      if (
+        entry.target === target &&
+        entry.type === type &&
+        entry.original === listener &&
+        entry.capture === capture
+      ) {
+        target.removeEventListener(type, entry.wrapped, options);
+        listeners.splice(i, 1);
+        return;
+      }
+    }
+    target.removeEventListener(type, listener, options);
+  };
+
+  const scopedSetInterval = (
+    handler: TimerHandler,
+    timeout?: number,
+    ...args: unknown[]
+  ): number => {
+    if (disposed) return 0;
+    const id = window.setInterval(
+      (...cbArgs: unknown[]) => {
+        if (disposed) {
+          window.clearInterval(id);
+          intervals.delete(id);
+          return;
+        }
+        if (typeof handler === 'function') {
+          handler(...cbArgs);
+        } else if (typeof handler === 'string') {
+          (new Function(handler) as () => void)();
+        }
+      },
+      timeout,
+      ...args
+    );
+    intervals.add(id);
+    return id;
+  };
+
+  const scopedClearInterval = (id?: number): void => {
+    if (typeof id === 'number') {
+      intervals.delete(id);
+      window.clearInterval(id);
+    }
+  };
+
+  const scopedSetTimeout = (
+    handler: TimerHandler,
+    timeout?: number,
+    ...args: unknown[]
+  ): number => {
+    if (disposed) return 0;
+    let id = 0;
+    id = window.setTimeout(
+      (...cbArgs: unknown[]) => {
+        timeouts.delete(id);
+        if (disposed) return;
+        if (typeof handler === 'function') {
+          handler(...cbArgs);
+        } else if (typeof handler === 'string') {
+          (new Function(handler) as () => void)();
+        }
+      },
+      timeout,
+      ...args
+    );
+    timeouts.add(id);
+    return id;
+  };
+
+  const scopedClearTimeout = (id?: number): void => {
+    if (typeof id === 'number') {
+      timeouts.delete(id);
+      window.clearTimeout(id);
+    }
+  };
+
+  const scopedRequestAnimationFrame = (cb: FrameRequestCallback): number => {
+    if (disposed) return 0;
+    let id = 0;
+    id = window.requestAnimationFrame((ts) => {
+      rafs.delete(id);
+      if (disposed) return;
+      cb(ts);
+    });
+    rafs.add(id);
+    return id;
+  };
+
+  const scopedCancelAnimationFrame = (id: number): void => {
+    rafs.delete(id);
+    window.cancelAnimationFrame(id);
+  };
+
+  const scopedDocument = new Proxy(Object.create(null) as Document, {
+    get(_target, prop) {
+      if (prop === 'addEventListener') {
+        return (
+          type: string,
+          listener: EventListenerOrEventListenerObject | null,
+          options?: boolean | AddEventListenerOptions
+        ) => addListener(document, type, listener, options);
+      }
+      if (prop === 'removeEventListener') {
+        return (
+          type: string,
+          listener: EventListenerOrEventListenerObject | null,
+          options?: boolean | EventListenerOptions
+        ) => removeListener(document, type, listener, options);
+      }
+      if (prop === 'defaultView') return scopedWindow;
+      const val = Reflect.get(document, prop, document);
+      return typeof val === 'function' && !('prototype' in val) ? val.bind(document) : val;
+    },
+    set(_target, prop, value) {
+      return Reflect.set(document, prop, value, document);
+    },
+    has(_target, prop) {
+      return Reflect.has(document, prop);
+    },
+  });
+
+  const scopedWindow = new Proxy(Object.create(null) as Window, {
+    get(_target, prop) {
+      if (prop === 'addEventListener') {
+        return (
+          type: string,
+          listener: EventListenerOrEventListenerObject | null,
+          options?: boolean | AddEventListenerOptions
+        ) => addListener(window, type, listener, options);
+      }
+      if (prop === 'removeEventListener') {
+        return (
+          type: string,
+          listener: EventListenerOrEventListenerObject | null,
+          options?: boolean | EventListenerOptions
+        ) => removeListener(window, type, listener, options);
+      }
+      if (prop === 'setInterval') return scopedSetInterval;
+      if (prop === 'clearInterval') return scopedClearInterval;
+      if (prop === 'setTimeout') return scopedSetTimeout;
+      if (prop === 'clearTimeout') return scopedClearTimeout;
+      if (prop === 'requestAnimationFrame') return scopedRequestAnimationFrame;
+      if (prop === 'cancelAnimationFrame') return scopedCancelAnimationFrame;
+      if (prop === 'document') return scopedDocument;
+      if (prop === 'window' || prop === 'self' || prop === 'globalThis') return scopedWindow;
+      const val = Reflect.get(window, prop, window);
+      return typeof val === 'function' && !('prototype' in val) ? val.bind(window) : val;
+    },
+    set(_target, prop, value) {
+      return Reflect.set(window, prop, value, window);
+    },
+    has(_target, prop) {
+      return Reflect.has(window, prop);
+    },
+  });
+
+  return {
+    run(code: string): void {
+      if (disposed || !code.trim()) return;
+      const runner = new Function(
+        'window',
+        'document',
+        'self',
+        'globalThis',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        code
+      );
+      runner.call(
+        scopedWindow,
+        scopedWindow,
+        scopedDocument,
+        scopedWindow,
+        scopedWindow,
+        scopedSetInterval,
+        scopedClearInterval,
+        scopedSetTimeout,
+        scopedClearTimeout,
+        scopedRequestAnimationFrame,
+        scopedCancelAnimationFrame
+      );
+    },
+    cleanup(): void {
+      if (disposed) return;
+      disposed = true;
+      for (const entry of listeners) {
+        entry.target.removeEventListener(entry.type, entry.wrapped, entry.capture);
+      }
+      listeners.length = 0;
+      for (const id of intervals) {
+        window.clearInterval(id);
+      }
+      intervals.clear();
+      for (const id of timeouts) {
+        window.clearTimeout(id);
+      }
+      timeouts.clear();
+      for (const id of rafs) {
+        window.cancelAnimationFrame(id);
+      }
+      rafs.clear();
+    },
+  };
+}
 
 function hashCss(css: string): string {
   let h = 0x811c9dc5;
@@ -105,6 +373,9 @@ export function initInstantRouter(): void {
   let currentNavId = 0;
   let currentHistoryIdx = 0;
   let nextHistoryIdx = 1;
+  let currentPageKey = '';
+  let currentPageUrl = '';
+  let activePageScriptScope: PageScriptScope | null = null;
   let loadingShowTimer = 0;
   let loadingHideTimer = 0;
   let viewportScheduleTimer = 0;
@@ -301,7 +572,7 @@ export function initInstantRouter(): void {
     for (const sc of scripts) {
       if (!sc.hasAttribute('src')) {
         const type = (sc.getAttribute('type') || '').trim().toLowerCase();
-        if (!type || type === 'text/javascript' || type === 'application/javascript') {
+        if (CLASSIC_INLINE_TYPES.has(type)) {
           const code = (sc.textContent || '').trim();
           if (code) inlineClassicScripts.push(code);
         }
@@ -813,7 +1084,37 @@ export function initInstantRouter(): void {
     }
   }
 
-  function scheduleInlineClassicScripts(sources: string[], mainEl: HTMLElement, navId: number): void {
+  function cleanupPageClassicScripts(): void {
+    if (inlineClassicRaf1) {
+      cancelAnimationFrame(inlineClassicRaf1);
+      inlineClassicRaf1 = 0;
+    }
+    if (inlineClassicRaf2) {
+      cancelAnimationFrame(inlineClassicRaf2);
+      inlineClassicRaf2 = 0;
+    }
+    if (activePageScriptScope) {
+      const scope = activePageScriptScope;
+      activePageScriptScope = null;
+      scope.cleanup();
+    }
+  }
+
+  function runPageClassicScripts(sources: string[]): void {
+    if (sources.length === 0) return;
+    if (!activePageScriptScope) {
+      activePageScriptScope = createPageScriptScope();
+    }
+    for (const code of sources) {
+      try {
+        activePageScriptScope.run(code);
+      } catch (err) {
+        console.error('[instant-router] page script error:', err);
+      }
+    }
+  }
+
+  function scheduleInlineClassicScripts(sources: string[], navId: number): void {
     if (inlineClassicRaf1) {
       cancelAnimationFrame(inlineClassicRaf1);
       inlineClassicRaf1 = 0;
@@ -829,11 +1130,7 @@ export function initInstantRouter(): void {
       inlineClassicRaf2 = requestAnimationFrame(() => {
         inlineClassicRaf2 = 0;
         if (navId !== currentNavId) return;
-        for (const code of sources) {
-          const script = document.createElement('script');
-          script.textContent = code;
-          mainEl.appendChild(script);
-        }
+        runPageClassicScripts(sources);
       });
     });
   }
@@ -983,7 +1280,12 @@ export function initInstantRouter(): void {
   // =====================================================
   async function navigate(
     rawTarget: string | URL,
-    options: { replace?: boolean; isPopState?: boolean; savedScrollY?: number } = {}
+    options: {
+      replace?: boolean;
+      isPopState?: boolean;
+      savedScrollY?: number;
+      hasSavedScroll?: boolean;
+    } = {}
   ): Promise<void> {
     const targetUrl = normalizeInternalUrl(rawTarget);
     if (!targetUrl) {
@@ -994,21 +1296,42 @@ export function initInstantRouter(): void {
     // 读阶段前置（零 DOM 写入前读取 window.scrollY，彻底消除 FSL #1 / #2）
     const prevScrollY = window.scrollY;
 
-    const currentUrl = new URL(window.location.href);
-    const fromKey = getCacheKey(currentUrl);
+    const fromUrlStr = currentPageUrl || window.location.href;
+    const fromUrl = new URL(fromUrlStr);
+    const fromKey = currentPageKey || getCacheKey(fromUrl);
     const toKey = getCacheKey(targetUrl);
 
-    // 同页内切换：仅处理 #hash 或回顶
-    if (fromKey === toKey && !options.isPopState) {
+    // 同页内切换（含 popstate 同页 #hash 前进/后退）：仅处理滚动恢复或锚点定位，绝不重建 <main> DOM
+    if (fromKey === toKey) {
+      if (options.isPopState) {
+        currentPageUrl = targetUrl.href;
+        if (options.hasSavedScroll && typeof options.savedScrollY === 'number') {
+          window.scrollTo({ top: options.savedScrollY, behavior: 'instant' as ScrollBehavior });
+          syncHeaderScrolled(options.savedScrollY > 48);
+        } else if (targetUrl.hash) {
+          if (!scrollToHashTarget(targetUrl.hash, false)) {
+            window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          }
+          syncHeaderScrolled(window.scrollY > 48);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          syncHeaderScrolled(false);
+        }
+        return;
+      }
+
       if (targetUrl.hash) {
-        saveScrollPosition(currentHistoryIdx, prevScrollY);
+        if (currentHistoryIdx >= 0) {
+          saveScrollPosition(currentHistoryIdx, prevScrollY);
+        }
         scrollToHashTarget(targetUrl.hash, true);
-        if (currentUrl.hash !== targetUrl.hash) {
+        if (fromUrl.hash !== targetUrl.hash) {
           const nextIdx = nextHistoryIdx++;
           currentHistoryIdx = nextIdx;
+          currentPageUrl = targetUrl.href;
           try {
             history.pushState(
-              { __instantRouter: true, idx: nextIdx, url: targetUrl.href },
+              { __instantRouter: true, idx: nextIdx, url: targetUrl.href } satisfies InstantHistoryState,
               '',
               targetUrl.pathname + targetUrl.search + targetUrl.hash
             );
@@ -1022,7 +1345,7 @@ export function initInstantRouter(): void {
 
     const navId = ++currentNavId;
 
-    if (!options.isPopState) {
+    if (!options.isPopState && currentHistoryIdx >= 0) {
       saveScrollPosition(currentHistoryIdx, prevScrollY);
     }
 
@@ -1075,10 +1398,11 @@ export function initInstantRouter(): void {
 
     // ===== 以下进入纯写入批处理阶段（常规切页零 layout read） =====
 
-    // 1. 派发 astro:before-swap（清理旧页 TOC、关闭弹窗/灯箱、保活背景视频）
+    // 1. 清理旧页受管经典脚本监听与定时器，并派发 astro:before-swap（清理旧页 TOC、关闭弹窗/灯箱、保活背景视频）
+    cleanupPageClassicScripts();
     document.dispatchEvent(
       new CustomEvent('astro:before-swap', {
-        detail: { from: currentUrl.href, to: targetUrl.href },
+        detail: { from: fromUrl.href, to: targetUrl.href },
       })
     );
 
@@ -1091,8 +1415,11 @@ export function initInstantRouter(): void {
       ensureInlineStyles(page.inlineStyles);
     }
 
-    // 3. 更新地址栏历史（popstate 不重推，仅记录内存索引 idx）
+    // 3. 更新地址栏历史与当前页路由快照（popstate 不重推，仅记录内存索引 idx）
     const nextAddress = `${page.finalUrl}${targetUrl.hash}`;
+    const resolvedNextUrl = new URL(nextAddress, window.location.origin);
+    currentPageKey = getCacheKey(resolvedNextUrl);
+    currentPageUrl = resolvedNextUrl.href;
     if (!options.isPopState) {
       if (options.replace) {
         try {
@@ -1100,7 +1427,7 @@ export function initInstantRouter(): void {
             {
               __instantRouter: true,
               idx: currentHistoryIdx,
-              url: new URL(nextAddress, window.location.origin).href,
+              url: resolvedNextUrl.href,
             } satisfies InstantHistoryState,
             '',
             nextAddress
@@ -1114,7 +1441,7 @@ export function initInstantRouter(): void {
             {
               __instantRouter: true,
               idx: nextIdx,
-              url: new URL(nextAddress, window.location.origin).href,
+              url: resolvedNextUrl.href,
             } satisfies InstantHistoryState,
             '',
             nextAddress
@@ -1126,7 +1453,7 @@ export function initInstantRouter(): void {
     // 4. 原地同步 <head> 元数据、壳层类、顶栏激活态与双态吸顶属性（下沉至 #site-header）
     syncHeadMetadata(page);
     syncShellAttributes(page);
-    const finalPath = new URL(nextAddress, window.location.origin).pathname;
+    const finalPath = resolvedNextUrl.pathname;
     if (finalPath !== targetUrl.pathname) {
       syncNavIndicator(finalPath, true);
     }
@@ -1159,12 +1486,12 @@ export function initInstantRouter(): void {
     // 7. 派发 astro:after-swap
     document.dispatchEvent(
       new CustomEvent('astro:after-swap', {
-        detail: { from: currentUrl.href, to: targetUrl.href },
+        detail: { from: fromUrl.href, to: targetUrl.href },
       })
     );
 
-    // 8. 文章内联互动 SVG 图解脚本延后 2 帧初始化，彻底消除长文首帧 Long Task
-    scheduleInlineClassicScripts(page.inlineClassicScripts, mainEl, navId);
+    // 8. 文章内联互动 SVG 图解脚本延后 2 帧在页面隔离作用域中初始化，切离时自动卸载监听与定时器
+    scheduleInlineClassicScripts(page.inlineClassicScripts, navId);
 
     // 9. 动态去重加载新页面首次引入的 Vite module 脚本（外链 + Astro 内联模块）
     ensureInlineModuleScripts(page.inlineModuleScripts);
@@ -1176,7 +1503,7 @@ export function initInstantRouter(): void {
     // 10. 派发 astro:page-load 并空闲观察新页面视口内链接继续静默预取
     document.dispatchEvent(
       new CustomEvent('astro:page-load', {
-        detail: { from: currentUrl.href, to: targetUrl.href },
+        detail: { from: fromUrl.href, to: targetUrl.href },
       })
     );
 
@@ -1218,18 +1545,25 @@ export function initInstantRouter(): void {
 
     const rawHref = anchor.getAttribute('href') || '';
     if (rawHref.startsWith('#')) {
-      saveScrollPosition(currentHistoryIdx, window.scrollY);
+      const prevY = window.scrollY;
+      const hashUrl = new URL(rawHref, window.location.href);
       if (scrollToHashTarget(rawHref, true)) {
         e.preventDefault();
-        const nextIdx = nextHistoryIdx++;
-        currentHistoryIdx = nextIdx;
-        try {
-          history.pushState(
-            { __instantRouter: true, idx: nextIdx, url: window.location.href } satisfies InstantHistoryState,
-            '',
-            rawHref
-          );
-        } catch {}
+        if (currentHistoryIdx >= 0) {
+          saveScrollPosition(currentHistoryIdx, prevY);
+        }
+        if (window.location.hash !== hashUrl.hash) {
+          const nextIdx = nextHistoryIdx++;
+          currentHistoryIdx = nextIdx;
+          currentPageUrl = hashUrl.href;
+          try {
+            history.pushState(
+              { __instantRouter: true, idx: nextIdx, url: hashUrl.href } satisfies InstantHistoryState,
+              '',
+              hashUrl.pathname + hashUrl.search + hashUrl.hash
+            );
+          } catch {}
+        }
       }
       return;
     }
@@ -1291,14 +1625,18 @@ export function initInstantRouter(): void {
   // 浏览器前进 / 后退精确恢复（纯内存 Map 查表，滚动期间 0 次 history.replaceState 轰炸）
   window.addEventListener('popstate', (e) => {
     const state = e.state as InstantHistoryState | null;
-    const targetIdx = typeof state?.idx === 'number' ? state.idx : 0;
-    if (targetIdx !== currentHistoryIdx) {
+    const hasRouterIdx = Boolean(state?.__instantRouter && typeof state.idx === 'number');
+    const targetIdx = hasRouterIdx ? (state!.idx as number) : -1;
+    if (currentHistoryIdx >= 0 && targetIdx !== currentHistoryIdx) {
       saveScrollPosition(currentHistoryIdx, window.scrollY);
     }
     currentHistoryIdx = targetIdx;
-    const savedScrollY = scrollPositions.get(targetIdx) ?? 0;
-    void navigate(window.location.href, { isPopState: true, savedScrollY });
+    const hasSavedScroll = hasRouterIdx && scrollPositions.has(targetIdx);
+    const savedScrollY = hasSavedScroll ? (scrollPositions.get(targetIdx) ?? 0) : 0;
+    void navigate(window.location.href, { isPopState: true, savedScrollY, hasSavedScroll });
   });
+
+  document.addEventListener('astro:before-swap', cleanupPageClassicScripts);
 
   // 顶栏滑动下划线响应视口尺寸变化与 WebFont 就绪重算
   let navResizeTimer = 0;
@@ -1325,10 +1663,34 @@ export function initInstantRouter(): void {
   recordInitialAssets();
 
   const initialUrl = normalizeInternalUrl(window.location.href);
+  currentPageUrl = window.location.href;
+  currentPageKey = initialUrl
+    ? getCacheKey(initialUrl)
+    : getCacheKey(new URL(window.location.href));
+
   if (initialUrl) {
     const initialPage = extractPageFromDocument(document, initialUrl, true);
     if (initialPage) {
       setCachedPage(initialPage);
+    }
+  }
+
+  // 首屏直达互动文章页：在受管页面作用域中启动构建期标记的 application/x-page-script，切离时自动清理
+  const liveMainEl = document.querySelector<HTMLElement>('main.paper-main');
+  if (liveMainEl) {
+    const initialPageScripts: string[] = [];
+    const deferredScripts = Array.from(
+      liveMainEl.querySelectorAll<HTMLScriptElement>(
+        'script[type="application/x-page-script"]:not([src])'
+      )
+    );
+    for (const sc of deferredScripts) {
+      const code = (sc.textContent || '').trim();
+      if (code) initialPageScripts.push(code);
+      sc.remove();
+    }
+    if (initialPageScripts.length > 0) {
+      runPageClassicScripts(initialPageScripts);
     }
   }
 

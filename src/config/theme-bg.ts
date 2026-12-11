@@ -60,6 +60,11 @@ export interface RemAlbumScene {
     desktop: string;
     mobile: string;
   };
+  /** 开屏画境动态视频焦点（桌面 / 移动，缺省回退 frontispiecePos） */
+  frontispieceVideoPos?: {
+    desktop: string;
+    mobile: string;
+  };
   /** 藏书票首页左栏贴入插页裁切焦点 */
   platePos: string;
   /** 藏书票桌面端右下角伴读浮景焦点 */
@@ -125,6 +130,7 @@ export const DAY_SCENES: RemAlbumScene[] = [
     caption: '圣堂柔光 · 雷姆',
     liveCaption: '圣堂飘瓣 · 动态',
     frontispiecePos: { desktop: '55% 22%', mobile: '56% 32%' },
+    frontispieceVideoPos: { desktop: '55% 40%', mobile: '56% 52%' },
     platePos: '54% 32%',
     cornerPos: '56% 26%',
     videoPos: '55% 28%',
@@ -275,7 +281,8 @@ export const NIGHT_SCENES: RemAlbumScene[] = [
     livePosterSrc: '/images/bg/night-dyn-snow-poster.webp',
     caption: '冬夜暮雪 · 雷姆',
     liveCaption: '冬夜飘雪 · 动态',
-    frontispiecePos: { desktop: '24% 36%', mobile: '34% 46%' },
+    frontispiecePos: { desktop: '24% 34%', mobile: '30% 42%' },
+    frontispieceVideoPos: { desktop: '28% 52%', mobile: '32% 24%' },
     platePos: '28% 28%',
     cornerPos: '30% 26%',
     videoPos: '34% 26%',

@@ -51,7 +51,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
             scene.frontispieceBlend === 'multiply' && 'backdrop-layer--multiply',
             Boolean(scene.liveVideoSrc || scene.liveVideoMp4Src) && 'backdrop-layer--has-video',
           ]}
-          style={`--pos-desktop:${scene.frontispiecePos.desktop};--pos-mobile:${scene.frontispiecePos.mobile};`}
+          style={`--pos-desktop:${scene.frontispiecePos.desktop};--pos-mobile:${scene.frontispiecePos.mobile};${scene.frontispieceVideoPos ? `--video-pos-desktop:${scene.frontispieceVideoPos.desktop};--video-pos-mobile:${scene.frontispieceVideoPos.mobile};` : ''}`}
         >
           <img
             class="backdrop-media backdrop-media--static"
@@ -88,7 +88,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
             'backdrop-layer',
             Boolean(scene.liveVideoSrc || scene.liveVideoMp4Src) && 'backdrop-layer--has-video',
           ]}
-          style={`--pos-desktop:${scene.frontispiecePos.desktop};--pos-mobile:${scene.frontispiecePos.mobile};`}
+          style={`--pos-desktop:${scene.frontispiecePos.desktop};--pos-mobile:${scene.frontispiecePos.mobile};${scene.frontispieceVideoPos ? `--video-pos-desktop:${scene.frontispieceVideoPos.desktop};--video-pos-mobile:${scene.frontispieceVideoPos.mobile};` : ''}`}
         >
           <img
             class="backdrop-media backdrop-media--static"
@@ -538,8 +538,8 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
         const failedUrl = video.getAttribute('src') || '';
         if (failedUrl) failedVideoUrls.add(failedUrl);
 
-        const webmCandidate = video.dataset.src || video.dataset.remWebmSrc || '';
-        const mp4Candidate = video.dataset.srcMp4 || video.dataset.remMp4Src || '';
+        const webmCandidate = video.dataset.src || '';
+        const mp4Candidate = video.dataset.srcMp4 || '';
         const fallbackUrl = pickVideoSource(webmCandidate, mp4Candidate, video);
         if (fallbackUrl && fallbackUrl !== failedUrl) {
           video.setAttribute('src', fallbackUrl);
@@ -554,31 +554,25 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
         const sid = video.dataset.videoScene;
         if (sid) {
           videoFailedScenes.add(sid);
-          const sceneEl = video.closest<HTMLElement>('.backdrop-scene');
-          const fallbackImg = sceneEl?.querySelector<HTMLImageElement>('img.backdrop-media--static');
-          if (fallbackImg) {
-            ensureStaticImgLoaded(sceneEl, true);
-            fallbackImg.style.opacity = '1';
-          }
-          syncAll(true);
-          return;
         }
 
-        video.classList.remove('is-active');
-        if (video === galleryVideo) {
-          galleryStage?.classList.remove('is-video-active');
-          galleryImg?.classList.remove('is-hidden');
+        if (video.hasAttribute('data-fs-video')) {
+          const sceneEl = video.closest<HTMLElement>('.backdrop-scene');
+          ensureStaticImgLoaded(sceneEl, true);
+        } else {
+          video.classList.remove('is-active');
+          if (video === galleryVideo) {
+            galleryStage?.classList.remove('is-video-active');
+            galleryImg?.classList.remove('is-hidden');
+          }
         }
+
+        syncAll(true);
       });
 
       video.addEventListener('playing', () => {
         const sid = video.dataset.videoScene;
         if (sid) videoFailedScenes.delete(sid);
-        const sceneEl = video.closest<HTMLElement>('.backdrop-scene');
-        const fallbackImg = sceneEl?.querySelector<HTMLImageElement>('img.backdrop-media--static');
-        if (fallbackImg && fallbackImg.style.opacity === '1') {
-          fallbackImg.style.opacity = '';
-        }
       });
     }
 
@@ -733,15 +727,19 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
       webmSrc: string,
       mp4Src: string,
       poster: string,
-      pos?: string
+      pos?: string,
+      sceneId?: string
     ) {
       if (!video) return;
       video.muted = true;
       video.defaultMuted = true;
       video.loop = true;
       video.playsInline = true;
-      video.dataset.remWebmSrc = webmSrc;
-      video.dataset.remMp4Src = mp4Src;
+      video.dataset.src = webmSrc;
+      video.dataset.srcMp4 = mp4Src;
+      if (sceneId !== undefined) {
+        video.dataset.videoScene = sceneId;
+      }
       const src = pickVideoSource(webmSrc, mp4Src, video);
       video.dataset.remShouldPlay = active && Boolean(src) ? 'true' : 'false';
 
@@ -1025,6 +1023,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
         isDesktop ? '1' : '0',
         st.style === 'bookplate' ? root.dataset.pageType || '' : '',
         videoFailedScenes.size,
+        failedVideoUrls.size,
       ].join('|');
 
       if (!force && snapshot === lastSnapshot) return;
@@ -1041,7 +1040,9 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
         const effHasVideo = Boolean(
           effScene.hasLiveVideo && effVideoSrc && !videoFailedScenes.has(effScene.id)
         );
-        const bpHasVideo = Boolean(bpScene.hasLiveVideo && bpVideoSrc);
+        const bpHasVideo = Boolean(
+          bpScene.hasLiveVideo && bpVideoSrc && !videoFailedScenes.has(bpScene.id)
+        );
 
         const isFrontispiece = st.style === 'frontispiece';
         const isBookplate = st.style === 'bookplate';
@@ -1078,7 +1079,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
             sceneEl.dataset.fsSceneId === st.effectiveSceneId;
           sceneEl.classList.toggle('is-active', isMatch);
           // 仅在真正需要展示该静态图时按需赋值 src（视频播放中绝不预拉隐藏静图）
-          if (isMatch && !(canLive && effHasVideo)) {
+          if (isMatch && !document.hidden && !(canLive && effHasVideo)) {
             ensureStaticImgLoaded(sceneEl, true);
           }
         }
@@ -1122,6 +1123,9 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
         const bpVideoPos = bpScene.videoPos || bpScene.cornerPos;
 
         if (isBookplate) {
+          if (root.dataset.pageType === 'home' && (!plateImg || !plateImg.isConnected)) {
+            refreshMainDomHandles();
+          }
           if (isDesktop) {
             syncImg(cornerImg, bpScene.staticSrc, bpScene.cornerPos);
           }
@@ -1136,9 +1140,18 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
           bpWebmSrc,
           bpMp4Src,
           bpPosterSrc,
-          bpVideoPos
+          bpVideoPos,
+          bpScene.id
         );
-        syncDynamicVideo(plateVideo, bpLivePlaying, bpWebmSrc, bpMp4Src, bpPosterSrc, bpVideoPos);
+        syncDynamicVideo(
+          plateVideo,
+          bpLivePlaying,
+          bpWebmSrc,
+          bpMp4Src,
+          bpPosterSrc,
+          bpVideoPos,
+          bpScene.id
+        );
 
         if (plateNoEl && plateNoEl.textContent !== bpScene.plateNo) {
           plateNoEl.textContent = bpScene.plateNo;
@@ -1185,7 +1198,8 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
               bpWebmSrc,
               bpMp4Src,
               bpPosterSrc,
-              'center center'
+              'center center',
+              bpScene.id
             );
             if (galleryPlateEl && galleryPlateEl.textContent !== bpScene.plateNo) {
               galleryPlateEl.textContent = bpScene.plateNo;
@@ -1270,6 +1284,9 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
       try {
         localStorage.setItem(storageKeys.style, next);
       } catch {}
+      if (next === 'bookplate' && root.dataset.pageType === 'home') {
+        refreshMainDomHandles();
+      }
       syncAll();
     }
 

@@ -47,9 +47,7 @@ function isActive(href: string): boolean {
               aria-current={active ? 'page' : undefined}
               class:list={[
                 'site-nav-link relative py-1.5 transition-colors whitespace-nowrap leading-none',
-                active
-                  ? 'is-active text-[var(--ink)] font-semibold'
-                  : 'text-[var(--muted)] hover:text-[var(--ink)]',
+                active && 'is-active',
               ]}
             >
               {item.label}

@@ -120,6 +120,11 @@ const { showBackToTop = false } = Astro.props;
         return;
       }
 
+      if (target.closest('[data-open-search]')) {
+        closeImageLightbox();
+        return;
+      }
+
       const lightbox = target.closest('#image-lightbox');
       if (lightbox) {
         closeImageLightbox();
@@ -151,7 +156,23 @@ const { showBackToTop = false } = Astro.props;
     });
 
     window.addEventListener('keydown', (e) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping = Boolean(
+        target &&
+          (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      );
+
+      if (
+        ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') ||
+        (e.key === '/' && !isTyping)
+      ) {
+        closeImageLightbox();
+        return;
+      }
+
       if (e.key === 'Escape') {
+        const searchModal = document.getElementById('search-modal');
+        if (searchModal && searchModal.dataset.open === 'true') return;
         const lightbox = document.getElementById('image-lightbox');
         if (lightbox && lightbox.classList.contains('open')) {
           e.preventDefault();

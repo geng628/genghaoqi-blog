@@ -171,6 +171,9 @@ const sectionTabs = [
 
   if (!win.__notesFilterBound) {
     win.__notesFilterBound = true;
+    document.addEventListener('astro:before-swap', () => {
+      win.__notesFilterListEl = null;
+    });
     document.addEventListener('astro:page-load', setupNotesFilter);
   }
 

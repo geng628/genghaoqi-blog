@@ -175,7 +175,7 @@ print_key_headers "$HDR_HOME"
 assert_header "/" "$HDR_HOME" '^HTTP/2 200' "HTTP/2 200"
 assert_header "/" "$HDR_HOME" '^content-encoding:[[:space:]]*gzip' "Content-Encoding: gzip"
 assert_header "/" "$HDR_HOME" '^vary:.*accept-encoding' "Vary: Accept-Encoding"
-assert_header "/" "$HDR_HOME" '^cache-control:[[:space:]]*public, no-cache' "Cache-Control: public, no-cache"
+assert_header "/" "$HDR_HOME" '^cache-control:[[:space:]]*public, max-age=60, stale-while-revalidate=86400' "Cache-Control: public, max-age=60, stale-while-revalidate=86400"
 
 # 5.2 Astro 哈希 CSS
 if [[ -n "$CSS_REL_PATH" ]]; then
@@ -197,7 +197,7 @@ print_key_headers "$HDR_JSON"
 assert_header "/search-index.json" "$HDR_JSON" '^HTTP/2 200' "HTTP/2 200"
 assert_header "/search-index.json" "$HDR_JSON" '^content-encoding:[[:space:]]*gzip' "Content-Encoding: gzip"
 assert_header "/search-index.json" "$HDR_JSON" '^vary:.*accept-encoding' "Vary: Accept-Encoding"
-assert_header "/search-index.json" "$HDR_JSON" '^cache-control:[[:space:]]*public, no-cache' "Cache-Control: public, no-cache"
+assert_header "/search-index.json" "$HDR_JSON" '^cache-control:[[:space:]]*public, max-age=60, stale-while-revalidate=86400' "Cache-Control: public, max-age=60, stale-while-revalidate=86400"
 
 # 5.4 RSS & robots.txt
 HDR_XML="$(fetch_headers "/index.xml")"
@@ -230,17 +230,23 @@ if [[ -n "$BG_REL_PATH" ]]; then
   assert_header "$BG_REL_PATH" "$HDR_BG" '^cache-control:[[:space:]]*public, max-age=31536000, immutable' "Cache-Control: 1y immutable"
 fi
 
+HDR_GRAIN="$(fetch_headers "/images/paper-grain.webp")"
+echo "[检查 8] GET /images/paper-grain.webp"
+print_key_headers "$HDR_GRAIN"
+assert_header "/images/paper-grain.webp" "$HDR_GRAIN" '^HTTP/2 200' "HTTP/2 200"
+assert_header "/images/paper-grain.webp" "$HDR_GRAIN" '^cache-control:[[:space:]]*public, max-age=31536000, immutable' "Cache-Control: 1y immutable"
+
 # 5.6 目录跳转不泄露 8443 端口
 SITE_URL_REGEX="${SITE_URL//./\\.}"
 HDR_REDIR="$(fetch_headers "/posts")"
-echo "[检查 8] GET /posts（验证目录补全跳转不泄露 :8443）"
+echo "[检查 9] GET /posts（验证目录补全跳转不泄露 :8443）"
 print_key_headers "$HDR_REDIR"
 assert_header "/posts" "$HDR_REDIR" '^HTTP/2 301' "HTTP/2 301"
 assert_header "/posts" "$HDR_REDIR" "^location:[[:space:]]*${SITE_URL_REGEX}/posts/$" "Location: ${SITE_URL}/posts/（无 :8443 泄露）"
 
 # 5.7 自定义 404 响应头
 HDR_404="$(fetch_headers "/__nginx_perf_404_verify__")"
-echo "[检查 9] GET /__nginx_perf_404_verify__（验证自定义 404）"
+echo "[检查 10] GET /__nginx_perf_404_verify__（验证自定义 404）"
 print_key_headers "$HDR_404"
 assert_header "/404" "$HDR_404" '^HTTP/2 404' "HTTP/2 404"
 assert_header "/404" "$HDR_404" '^cache-control:[[:space:]]*public, no-cache' "Cache-Control: public, no-cache"
@@ -253,7 +259,7 @@ if [[ "$FAIL_COUNT" -gt 0 ]]; then
 fi
 
 echo "=============================================================================="
-echo "全部 9 项线上复验通过！Nginx 性能优化配置已安全生效。"
+echo "全部 10 项线上复验通过！Nginx 性能优化配置已安全生效。"
 echo "线上原配置备份保留在：$BACKUP_PATH"
 echo "如需随时回滚，执行："
 echo "  ssh -p $PORT -i $KEY -o IdentitiesOnly=yes $REMOTE \"cp -a '$BACKUP_PATH' '$REMOTE_TARGET' && nginx -t && systemctl reload nginx\""
