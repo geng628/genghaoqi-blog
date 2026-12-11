@@ -3,7 +3,6 @@ import { render } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import TableOfContents from '../components/TableOfContents.astro';
 import SeriesSidebar from '../components/SeriesSidebar.astro';
-import ProseEnhancer from '../components/ProseEnhancer.astro';
 import type { NoteItem } from '../lib/notes';
 import { getSeriesMeta } from '../config/site';
 import { formatDate, formatDotDate, renderInlineTitle } from '../lib/markdown';
@@ -162,6 +161,4 @@ const hasToc = tocItems.length > 0;
 
     <TableOfContents headings={headings} />
   </div>
-
-  <ProseEnhancer />
 </BaseLayout>

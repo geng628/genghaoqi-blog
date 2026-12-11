@@ -964,7 +964,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
         st.reduced ? '1' : '0',
         document.hidden ? '1' : '0',
         isDesktop ? '1' : '0',
-        root.dataset.pageType || '',
+        st.style === 'bookplate' ? root.dataset.pageType || '' : '',
         videoFailedScenes.size,
       ].join('|');
 
@@ -1408,9 +1408,16 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
     });
 
     document.addEventListener('astro:after-swap', () => {
-      refreshMainDomHandles();
-      // 仅回到首页（新插入 ExLibrisBadge）时强制同步插页素材，其余内页按快照差异 0 开销跳过
-      syncAll(root.dataset.pageType === 'home');
+      // 仅在藏书票形态切回首页（新挂载 ExLibrisBadge）时刷新句柄并强制同步，开屏画境切页 0 冗余 syncAll
+      if (readState().style === 'bookplate' && root.dataset.pageType === 'home') {
+        refreshMainDomHandles();
+        syncAll(true);
+      } else {
+        plateImg = null;
+        plateVideo = null;
+        plateNoEl = null;
+        plateTitleEl = null;
+      }
     });
 
     document.addEventListener('astro:page-load', () => {
