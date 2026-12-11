@@ -21,6 +21,7 @@
 
   interface ProseEnhancerState {
     globalBound: boolean;
+    boundSentinel: HTMLElement | null;
     cleanupPage: () => void;
     copyTimers: WeakMap<HTMLButtonElement, number>;
   }
@@ -30,6 +31,7 @@
     win[GLOBAL_KEY] ??
     (win[GLOBAL_KEY] = {
       globalBound: false,
+      boundSentinel: null,
       cleanupPage: () => {},
       copyTimers: new WeakMap(),
     });
@@ -134,7 +136,7 @@
               behavior: prefersReducedMotion() ? 'auto' : 'smooth',
               block: 'start',
             });
-            history.replaceState(null, '', hash);
+            history.replaceState(history.state, '', hash);
           }
         }
       }
@@ -161,13 +163,16 @@
   }
 
   function setupPage() {
+    const sentinel = document.getElementById('back-to-top-sentinel');
+    if (sentinel && state.boundSentinel === sentinel) return;
+
     state.cleanupPage();
+    state.boundSentinel = sentinel;
 
     const cleanups: Array<() => void> = [];
 
     // 1. 回到顶部按钮：采用纯 IntersectionObserver 监听顶部哨兵，滚动期间 0 回流
     const backBtn = document.getElementById('back-to-top');
-    const sentinel = document.getElementById('back-to-top-sentinel');
     if (backBtn && sentinel && 'IntersectionObserver' in window) {
       const toggleBackBtn = (show: boolean) => {
         backBtn.classList.toggle('opacity-0', !show);
@@ -234,6 +239,7 @@
     }
 
     state.cleanupPage = () => {
+      state.boundSentinel = null;
       while (cleanups.length > 0) {
         const fn = cleanups.pop();
         fn?.();

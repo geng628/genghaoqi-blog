@@ -98,12 +98,15 @@ const sectionTabs = [
 <script>
   interface NotesFilterWindow extends Window {
     __notesFilterBound?: boolean;
+    __notesFilterListEl?: HTMLElement | null;
   }
+
+  const win = window as NotesFilterWindow;
 
   function setupNotesFilter() {
     const listEl = document.getElementById('all-notes-list');
-    if (!listEl || listEl.dataset.filterBound === 'true') return;
-    listEl.dataset.filterBound = 'true';
+    if (!listEl || win.__notesFilterListEl === listEl) return;
+    win.__notesFilterListEl = listEl;
 
     const sectionBtns = document.querySelectorAll<HTMLButtonElement>('.section-tab-btn');
     const tagBtns = document.querySelectorAll<HTMLButtonElement>('.notes-tag-btn');
@@ -166,7 +169,6 @@ const sectionTabs = [
     filterInput?.addEventListener('input', applyFilters);
   }
 
-  const win = window as NotesFilterWindow;
   if (!win.__notesFilterBound) {
     win.__notesFilterBound = true;
     document.addEventListener('astro:page-load', setupNotesFilter);

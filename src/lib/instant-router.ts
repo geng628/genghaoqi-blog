@@ -3,11 +3,12 @@
  *
  * 核心机制：
  * 1. Map + LRU (<= 40) + 5 分钟 TTL 后台保鲜（Stale-While-Revalidate），命中后 0ms 瞬切；
- * 2. inFlight Promise 去重：空闲预拉 / 视口预拉 / hover / pointerdown / click 共享同一请求，零双发包；
- * 3. 真正的「留壳换芯」：仅替换 <main class="paper-main"> 内部节点，固定顶栏、全屏背景视频、
+ * 2. 预取阶段预解析并缓存为 HTMLTemplateElement，切页用 cloneNode(true) 零 HTML 解析；
+ * 3. inFlight Promise 去重：空闲预拉 / 视口预拉 / hover / pointerdown / click 共享同一请求，零双发包；
+ * 4. 真正的「留壳换芯」：仅替换 <main class="paper-main"> 内部节点，固定顶栏、全屏背景视频、
  *    毛玻璃书页、藏书票舞台、搜索弹窗、页脚永远留在 DOM 树中绝不销毁；
- * 4. 顶栏朱砂红纯 GPU 滑动指示条（0ms 跟手）+ M3 Emphasized Decelerate 方向感内容过渡；
- * 5. 动态去重加载新页面 Vite module 脚本并激活文章内联交互图表脚本，派发完整 astro:* 兼容事件。
+ * 5. 顶栏朱砂红纯 GPU 滑动指示条（几何坐标缓存 0 FSL，第 0ms 跟手）+ M3 Emphasized Decelerate 过渡；
+ * 6. 动态去重加载外链与 Astro 内联 ES module，文章互动图解内联脚本延后一帧（rAF）执行消除 Long Task。
  */
 
 interface CachedPage {
@@ -21,11 +22,20 @@ interface CachedPage {
   isHome: boolean;
   bookplateLayout: string;
   showReadingProgress: boolean;
-  mainHtml: string;
+  mainTemplate: HTMLTemplateElement;
+  inlineClassicScripts: string[];
   moduleScripts: string[];
   inlineModuleScripts: string[];
   stylesheets: string[];
   fetchedAt: number;
+}
+
+interface NavMetric {
+  link: HTMLAnchorElement;
+  href: string;
+  matches: string[];
+  x: number;
+  w: number;
 }
 
 type NavDirection = 'left' | 'right' | 'up' | 'back';
@@ -77,8 +87,10 @@ export function initInstantRouter(): void {
   let currentNavId = 0;
   let loadingShowTimer = 0;
   let loadingHideTimer = 0;
+  let viewportScheduleTimer = 0;
   let activeMainAnimation: Animation | null = null;
   let viewportObserver: IntersectionObserver | null = null;
+  let navMetrics: NavMetric[] = [];
 
   const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -162,7 +174,44 @@ export function initInstantRouter(): void {
     });
   }
 
-  function extractPageFromDocument(doc: Document, url: URL): CachedPage | null {
+  function buildMainTemplate(
+    sourceMain: HTMLElement,
+    isLiveDocument: boolean
+  ): { template: HTMLTemplateElement; inlineClassicScripts: string[] } {
+    const template = document.createElement('template');
+    const inlineClassicScripts: string[] = [];
+
+    if (isLiveDocument) {
+      for (const child of Array.from(sourceMain.childNodes)) {
+        template.content.appendChild(child.cloneNode(true));
+      }
+    } else {
+      for (const child of Array.from(sourceMain.childNodes)) {
+        template.content.appendChild(document.adoptNode(child));
+      }
+    }
+
+    // 剥离 <main> 内所有 <script>：经典内联脚本提取到数组延后一帧执行，module 脚本已单独去重处理
+    const scripts = Array.from(template.content.querySelectorAll<HTMLScriptElement>('script'));
+    for (const sc of scripts) {
+      if (!sc.hasAttribute('src')) {
+        const type = (sc.getAttribute('type') || '').trim().toLowerCase();
+        if (!type || type === 'text/javascript' || type === 'application/javascript') {
+          const code = (sc.textContent || '').trim();
+          if (code) inlineClassicScripts.push(code);
+        }
+      }
+      sc.remove();
+    }
+
+    return { template, inlineClassicScripts };
+  }
+
+  function extractPageFromDocument(
+    doc: Document,
+    url: URL,
+    isLiveDocument = false
+  ): CachedPage | null {
     // 跳过 meta refresh 重定向页，交由浏览器原生处理
     if (doc.querySelector('meta[http-equiv="refresh" i]')) {
       return null;
@@ -184,7 +233,8 @@ export function initInstantRouter(): void {
     const isHome = pageType === 'home' || Boolean(paperStage?.classList.contains('paper-stage--home'));
 
     const bookplateStage = doc.querySelector<HTMLElement>('.rem-bookplate-stage');
-    const bookplateLayout = bookplateStage?.getAttribute('data-bookplate-layout') || (wide ? 'article' : 'standard');
+    const bookplateLayout =
+      bookplateStage?.getAttribute('data-bookplate-layout') || (wide ? 'article' : 'standard');
 
     const readingProgressEl = doc.getElementById('reading-progress');
     const showReadingProgress =
@@ -231,6 +281,11 @@ export function initInstantRouter(): void {
       } catch {}
     });
 
+    const { template: mainTemplate, inlineClassicScripts } = buildMainTemplate(
+      mainEl,
+      isLiveDocument
+    );
+
     const key = getCacheKey(url);
     return {
       key,
@@ -243,7 +298,8 @@ export function initInstantRouter(): void {
       isHome,
       bookplateLayout,
       showReadingProgress,
-      mainHtml: mainEl.innerHTML,
+      mainTemplate,
+      inlineClassicScripts,
       moduleScripts,
       inlineModuleScripts,
       stylesheets,
@@ -285,7 +341,7 @@ export function initInstantRouter(): void {
         const finalUrl = normalizeInternalUrl(res.url || url.href) ?? url;
         const parser = new DOMParser();
         const doc = parser.parseFromString(htmlText, 'text/html');
-        const parsed = extractPageFromDocument(doc, finalUrl);
+        const parsed = extractPageFromDocument(doc, finalUrl, false);
         if (!parsed) return null;
 
         // 仅 2xx 正常页面写入 LRU 缓存，404 页正常渲染但不污染缓存池
@@ -375,6 +431,7 @@ export function initInstantRouter(): void {
       if (seenKeys.has(key) || pageCache.has(key)) continue;
       seenKeys.add(key);
       candidates.push(anchor);
+      if (candidates.length >= 24) break;
     }
 
     if (candidates.length === 0) return;
@@ -405,6 +462,23 @@ export function initInstantRouter(): void {
     }
   }
 
+  function scheduleViewportObserve(): void {
+    window.clearTimeout(viewportScheduleTimer);
+    if (viewportObserver) {
+      viewportObserver.disconnect();
+      viewportObserver = null;
+    }
+    if (isSaveDataEnabled()) return;
+
+    if (typeof window.requestIdleCallback === 'function') {
+      viewportScheduleTimer = window.setTimeout(() => {
+        window.requestIdleCallback(() => observeViewportLinks(), { timeout: 600 });
+      }, 60);
+    } else {
+      viewportScheduleTimer = window.setTimeout(observeViewportLinks, 120);
+    }
+  }
+
   function scheduleIdlePrefetch(): void {
     if (isSaveDataEnabled()) return;
 
@@ -431,29 +505,39 @@ export function initInstantRouter(): void {
   }
 
   // =====================================================
-  // 顶栏朱砂红纯 GPU 滑动下划线 + 方向感判定
+  // 顶栏朱砂红纯 GPU 滑动下划线（预测量缓存 0 FSL）+ 方向感判定
   // =====================================================
-  function getNavLinks(): HTMLAnchorElement[] {
+  function measureNavMetrics(): void {
     const nav = document.getElementById('site-nav');
-    if (!nav) return [];
-    return Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[data-nav-href]'));
+    if (!nav) {
+      navMetrics = [];
+      return;
+    }
+    const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[data-nav-href]'));
+    navMetrics = links.map((link) => {
+      const href = link.dataset.navHref || '/';
+      const matches = (link.dataset.navMatch || href)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return {
+        link,
+        href,
+        matches,
+        x: link.offsetLeft,
+        w: link.offsetWidth,
+      };
+    });
   }
 
-  function doesNavLinkMatch(link: HTMLAnchorElement, pathname: string): boolean {
-    const href = link.dataset.navHref || '/';
-    if (href === '/') return pathname === '/';
-
-    const matchList = (link.dataset.navMatch || href)
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return matchList.some((prefix) => pathname.startsWith(prefix));
+  function doesMetricMatch(metric: NavMetric, pathname: string): boolean {
+    if (metric.href === '/') return pathname === '/';
+    return metric.matches.some((prefix) => pathname.startsWith(prefix));
   }
 
   function getNavIndexForPath(pathname: string): number {
-    const links = getNavLinks();
-    for (let i = 0; i < links.length; i += 1) {
-      if (doesNavLinkMatch(links[i], pathname)) return i;
+    for (let i = 0; i < navMetrics.length; i += 1) {
+      if (doesMetricMatch(navMetrics[i], pathname)) return i;
     }
     return -1;
   }
@@ -494,43 +578,42 @@ export function initInstantRouter(): void {
     return 'up';
   }
 
-  function syncNavIndicator(pathname: string, animate: boolean): void {
+  function syncNavIndicator(pathname: string, animate: boolean, remeasure = false): void {
     const nav = document.getElementById('site-nav');
     const indicator = document.getElementById('site-nav-indicator');
     if (!nav || !indicator) return;
 
-    const links = getNavLinks();
-    let activeLink: HTMLAnchorElement | null = null;
+    if (remeasure || navMetrics.length === 0) {
+      measureNavMetrics();
+    }
 
-    for (const link of links) {
-      const active = doesNavLinkMatch(link, pathname);
-      link.classList.toggle('is-active', active);
+    let activeMetric: NavMetric | null = null;
+    for (const metric of navMetrics) {
+      const active = doesMetricMatch(metric, pathname);
+      metric.link.classList.toggle('is-active', active);
       if (active) {
-        link.setAttribute('aria-current', 'page');
-        activeLink = link;
+        metric.link.setAttribute('aria-current', 'page');
+        activeMetric = metric;
       } else {
-        link.removeAttribute('aria-current');
+        metric.link.removeAttribute('aria-current');
       }
     }
 
-    if (!activeLink) {
+    if (!activeMetric || activeMetric.w <= 0) {
       indicator.style.opacity = '0';
       return;
     }
 
-    const x = activeLink.offsetLeft;
-    const w = activeLink.offsetWidth;
-    if (w <= 0) return;
-
+    const targetTransform = `translate3d(${activeMetric.x}px, 0, 0) scaleX(${activeMetric.w})`;
     if (!animate || isReducedMotion()) {
       indicator.style.transition = 'none';
-      indicator.style.transform = `translate3d(${x}px, 0, 0) scaleX(${w})`;
+      indicator.style.transform = targetTransform;
       indicator.style.opacity = '1';
-      // 强制提交无过渡帧后再恢复 CSS transition
+      // 仅在无动画校准（首屏/resize/字体加载）时同步提交帧
       void indicator.offsetWidth;
       indicator.style.transition = '';
     } else {
-      indicator.style.transform = `translate3d(${x}px, 0, 0) scaleX(${w})`;
+      indicator.style.transform = targetTransform;
       indicator.style.opacity = '1';
     }
 
@@ -603,7 +686,7 @@ export function initInstantRouter(): void {
   }
 
   // =====================================================
-  // 静态样式表与 Vite module 脚本去重按需加载
+  // 静态样式表与 Vite module / 文章互动内联脚本去重按需执行
   // =====================================================
   async function ensureStylesheets(urls: string[]): Promise<void> {
     const missing = urls.filter((href) => !loadedStylesheets.has(href));
@@ -660,20 +743,17 @@ export function initInstantRouter(): void {
     }
   }
 
-  function executeInlineMainScripts(mainEl: HTMLElement): void {
-    const scripts = Array.from(mainEl.querySelectorAll<HTMLScriptElement>('script'));
-    for (const oldScript of scripts) {
-      if (oldScript.hasAttribute('src')) continue;
-      const type = (oldScript.getAttribute('type') || '').trim().toLowerCase();
-      if (type && type !== 'text/javascript' && type !== 'application/javascript') continue;
-
-      const fresh = document.createElement('script');
-      for (const attr of Array.from(oldScript.attributes)) {
-        fresh.setAttribute(attr.name, attr.value);
+  function scheduleInlineClassicScripts(sources: string[], mainEl: HTMLElement, navId: number): void {
+    if (sources.length === 0) return;
+    // 将文章内联互动 SVG 图解初始化延后至下一帧，彻底避开切页首帧渲染与毛玻璃重绘
+    requestAnimationFrame(() => {
+      if (navId !== currentNavId) return;
+      for (const code of sources) {
+        const script = document.createElement('script');
+        script.textContent = code;
+        mainEl.appendChild(script);
       }
-      fresh.textContent = oldScript.textContent || '';
-      oldScript.replaceWith(fresh);
-    }
+    });
   }
 
   // =====================================================
@@ -824,9 +904,13 @@ export function initInstantRouter(): void {
     }
 
     const navId = ++currentNavId;
-    const direction = computeDirection(currentUrl.pathname, targetUrl.pathname, Boolean(options.isPopState));
+    const direction = computeDirection(
+      currentUrl.pathname,
+      targetUrl.pathname,
+      Boolean(options.isPopState)
+    );
 
-    // 点击第 1 帧（0ms）立即响应顶栏朱砂红滑动指示条！
+    // 点击第 1 帧（0ms）基于预缓存坐标立即响应顶栏朱砂红滑动指示条（0 FSL）！
     syncNavIndicator(targetUrl.pathname, true);
 
     if (!options.isPopState) {
@@ -868,8 +952,10 @@ export function initInstantRouter(): void {
     );
 
     // 2. 若目标页引入独立 CSS，先确保加载完成（绝大多数页面命中已有样式，0ms 同步跳过）
-    await ensureStylesheets(page.stylesheets);
-    if (navId !== currentNavId) return;
+    if (page.stylesheets.some((href) => !loadedStylesheets.has(href))) {
+      await ensureStylesheets(page.stylesheets);
+      if (navId !== currentNavId) return;
+    }
 
     // 3. 更新地址栏历史（popstate 不重推）
     const nextAddress = `${page.finalUrl}${targetUrl.hash}`;
@@ -894,9 +980,8 @@ export function initInstantRouter(): void {
       syncNavIndicator(finalPath, true);
     }
 
-    // 5. 原地替换 <main class="paper-main"> 内部节点（绝不触碰外层壳与背景视频！）
-    mainEl.innerHTML = page.mainHtml;
-    executeInlineMainScripts(mainEl);
+    // 5. 原地替换 <main class="paper-main"> 内部节点：预解析 template 克隆零 HTML 解析开销！
+    mainEl.replaceChildren(page.mainTemplate.content.cloneNode(true));
 
     // 6. 精确滚动恢复 / 置顶 / #hash 锚点定位
     if (options.isPopState && typeof options.savedScrollY === 'number') {
@@ -905,11 +990,11 @@ export function initInstantRouter(): void {
       if (!scrollToHashTarget(targetUrl.hash, false)) {
         window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       }
-    } else {
+    } else if (window.scrollY !== 0) {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
 
-    // 7. 派发 astro:after-swap（RemDualBackdrop 刷新首页插页句柄并立即同步）
+    // 7. 派发 astro:after-swap（RemDualBackdrop 按需刷新首页插页句柄并立即同步）
     document.dispatchEvent(
       new CustomEvent('astro:after-swap', {
         detail: { from: currentUrl.href, to: targetUrl.href },
@@ -919,19 +1004,24 @@ export function initInstantRouter(): void {
     // 8. M3 GPU 方向感内容进入动效
     playMainTransition(mainEl, direction);
 
-    // 9. 动态去重加载新页面首次引入的 Vite module 脚本（外链 + Astro 内联模块，如 ProseEnhancer / TableOfContents / 目录筛选）
-    ensureInlineModuleScripts(page.inlineModuleScripts);
-    await ensureModuleScripts(page.moduleScripts);
-    if (navId !== currentNavId) return;
+    // 9. 文章内联互动 SVG 图解脚本延后 1 帧初始化，彻底消除长文首帧 Long Task
+    scheduleInlineClassicScripts(page.inlineClassicScripts, mainEl, navId);
 
-    // 10. 派发 astro:page-load 并观察新页面视口内链接继续静默预取
+    // 10. 动态去重加载新页面首次引入的 Vite module 脚本（外链 + Astro 内联模块）
+    ensureInlineModuleScripts(page.inlineModuleScripts);
+    if (page.moduleScripts.some((src) => !loadedModules.has(src))) {
+      await ensureModuleScripts(page.moduleScripts);
+      if (navId !== currentNavId) return;
+    }
+
+    // 11. 派发 astro:page-load 并空闲观察新页面视口内链接继续静默预取
     document.dispatchEvent(
       new CustomEvent('astro:page-load', {
         detail: { from: currentUrl.href, to: targetUrl.href },
       })
     );
 
-    observeViewportLinks();
+    scheduleViewportObserve();
   }
 
   // =====================================================
@@ -969,7 +1059,6 @@ export function initInstantRouter(): void {
 
     const rawHref = anchor.getAttribute('href') || '';
     if (rawHref.startsWith('#')) {
-      // 页内纯锚点交由平滑滚动（若已被 ProseEnhancer/TOC 处理则 defaultPrevented 已为 true）
       if (scrollToHashTarget(rawHref, true)) {
         e.preventDefault();
         history.pushState(
@@ -1060,7 +1149,7 @@ export function initInstantRouter(): void {
     () => {
       window.clearTimeout(navResizeTimer);
       navResizeTimer = window.setTimeout(() => {
-        syncNavIndicator(window.location.pathname, false);
+        syncNavIndicator(window.location.pathname, false, true);
       }, 80);
     },
     { passive: true }
@@ -1068,7 +1157,7 @@ export function initInstantRouter(): void {
 
   if (document.fonts && typeof document.fonts.ready?.then === 'function') {
     document.fonts.ready.then(() => {
-      syncNavIndicator(window.location.pathname, false);
+      syncNavIndicator(window.location.pathname, false, true);
     });
   }
 
@@ -1079,14 +1168,14 @@ export function initInstantRouter(): void {
 
   const initialUrl = normalizeInternalUrl(window.location.href);
   if (initialUrl) {
-    const initialPage = extractPageFromDocument(document, initialUrl);
+    const initialPage = extractPageFromDocument(document, initialUrl, true);
     if (initialPage) {
       setCachedPage(initialPage);
     }
   }
 
   saveCurrentScrollToHistory();
-  syncNavIndicator(window.location.pathname, false);
+  syncNavIndicator(window.location.pathname, false, true);
   scheduleIdlePrefetch();
 
   win.__instantRouter = {

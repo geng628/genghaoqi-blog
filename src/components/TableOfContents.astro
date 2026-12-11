@@ -10,7 +10,7 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 ---
 
 {tocItems.length > 0 && (
-  <aside class="hidden xl:block">
+  <aside class="hidden xl:block self-stretch">
     <div class="sticky top-20 pl-4 border-l border-[var(--rule)] max-h-[calc(100vh-6.5rem)] overflow-y-auto opacity-75 hover:opacity-100 transition-opacity duration-200">
       <p class="m-0 mb-3 font-mono text-[11px] tracking-[0.1em] uppercase text-[var(--muted)]">
         § 大纲
@@ -38,6 +38,7 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 
   interface TocControllerState {
     globalBound: boolean;
+    boundNav: HTMLElement | null;
     cleanupPage: () => void;
   }
 
@@ -46,6 +47,7 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     win[TOC_GLOBAL_KEY] ??
     (win[TOC_GLOBAL_KEY] = {
       globalBound: false,
+      boundNav: null,
       cleanupPage: () => {},
     });
 
@@ -54,17 +56,21 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
   }
 
   function setupToc() {
+    const tocNav = document.getElementById('toc-nav');
+    if (tocNav && state.boundNav === tocNav) return;
+
     state.cleanupPage();
 
-    const tocNav = document.getElementById('toc-nav');
     const tocLinks = tocNav
       ? Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('.toc-item'))
       : [];
 
     if (!tocNav || tocLinks.length === 0) {
+      state.boundNav = null;
       state.cleanupPage = () => {};
       return;
     }
+    state.boundNav = tocNav;
 
     const linkBySlug = new Map<string, HTMLAnchorElement>();
     const headingEls: HTMLElement[] = [];
@@ -210,7 +216,7 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
         block: 'start',
       });
-      history.replaceState(null, '', `#${encodeURIComponent(slug)}`);
+      history.replaceState(history.state, '', `#${encodeURIComponent(slug)}`);
     };
 
     const onHashChange = () => {
@@ -236,6 +242,7 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     }
 
     state.cleanupPage = () => {
+      state.boundNav = null;
       while (cleanups.length > 0) {
         const fn = cleanups.pop();
         fn?.();

@@ -529,7 +529,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
       });
     }
 
-    function refreshDomHandles() {
+    function initShellDomHandles() {
       controlRoot = document.getElementById('rem-control-root');
       controlTrigger = document.getElementById('rem-control-trigger') as HTMLButtonElement | null;
       controlPopover = document.getElementById('rem-control-popover');
@@ -551,10 +551,6 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
       cornerVideo = document.querySelector<HTMLVideoElement>('[data-rem-corner-video]');
       if (cornerVideo) bindVideoGuards(cornerVideo);
 
-      plateImg = document.querySelector<HTMLImageElement>('[data-rem-plate-img]');
-      plateVideo = document.querySelector<HTMLVideoElement>('[data-rem-plate-video]');
-      plateNoEl = document.querySelector<HTMLElement>('[data-rem-plate-no]');
-      plateTitleEl = document.querySelector<HTMLElement>('[data-rem-plate-title]');
       colophonImg = document.querySelector<HTMLImageElement>('[data-rem-colophon-img]');
       colophonPlateEl = document.querySelector<HTMLElement>('[data-rem-colophon-plate]');
       colophonTitleEl = document.querySelector<HTMLElement>('[data-rem-colophon-title]');
@@ -576,6 +572,23 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
       densityBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-rem-set-density]'));
 
       canvas = document.getElementById('rem-particle-canvas') as HTMLCanvasElement | null;
+      refreshMainDomHandles();
+    }
+
+    function refreshMainDomHandles() {
+      // 仅首页 <main> 内存在藏书票贴入插页，内页与长文页 0 次 DOM 查询，彻底避免扫描 122KB 长文树
+      if (root.dataset.pageType !== 'home') {
+        plateImg = null;
+        plateVideo = null;
+        plateNoEl = null;
+        plateTitleEl = null;
+        return;
+      }
+      const mainEl = document.querySelector<HTMLElement>('main.paper-main');
+      plateImg = mainEl?.querySelector<HTMLImageElement>('[data-rem-plate-img]') ?? null;
+      plateVideo = mainEl?.querySelector<HTMLVideoElement>('[data-rem-plate-video]') ?? null;
+      plateNoEl = mainEl?.querySelector<HTMLElement>('[data-rem-plate-no]') ?? null;
+      plateTitleEl = mainEl?.querySelector<HTMLElement>('[data-rem-plate-title]') ?? null;
     }
 
     function readState() {
@@ -1395,13 +1408,12 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
     });
 
     document.addEventListener('astro:after-swap', () => {
-      refreshDomHandles();
-      syncAll(true);
+      refreshMainDomHandles();
+      // 仅回到首页（新插入 ExLibrisBadge）时强制同步插页素材，其余内页按快照差异 0 开销跳过
+      syncAll(root.dataset.pageType === 'home');
     });
 
     document.addEventListener('astro:page-load', () => {
-      refreshDomHandles();
-      // 仅在有尚未同步的变化或视频需要续播时触发，避免与初始化 / after-swap 重复双跑
       for (const v of fsVideos) {
         if (v.dataset.remShouldPlay === 'true' && v.paused && !document.hidden) {
           const p = v.play();
@@ -1500,7 +1512,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
       }
     } catch {}
 
-    refreshDomHandles();
+    initShellDomHandles();
     syncAll(true);
   }
 </script>

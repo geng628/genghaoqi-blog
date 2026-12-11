@@ -20,20 +20,20 @@ function isActive(href: string): boolean {
 ---
 
 <header id="site-header" class="site-header sticky top-0 z-45 w-full">
-  <div class="site-header-inner relative mx-auto w-full h-14 sm:h-[60px] px-3 sm:px-6 md:px-8 flex items-center justify-between gap-2 sm:gap-5">
+  <div class="site-header-inner relative mx-auto w-full h-14 sm:h-[60px] px-3 sm:px-6 md:px-8 flex items-center justify-between gap-1.5 sm:gap-5">
     {/* 书志风单行刊头：品牌名 */}
     <a
       href="/"
-      class="site-brand shrink-0 font-serif text-[16px] sm:text-[21px] font-semibold tracking-[-0.015em] text-[var(--ink)] hover:text-[var(--accent)] transition-colors leading-none whitespace-nowrap"
+      class="site-brand shrink-0 font-serif text-[15px] sm:text-[21px] font-semibold tracking-[-0.015em] text-[var(--ink)] hover:text-[var(--accent)] transition-colors leading-none whitespace-nowrap"
     >
       Geng Haoqi
     </a>
 
     {/* 右侧：四平级导航 + 书志工具控件组 */}
-    <div class="flex items-center gap-2 sm:gap-5 min-w-0">
+    <div class="flex items-center gap-1.5 sm:gap-5 min-w-0">
       <nav
         id="site-nav"
-        class="site-nav relative flex items-center gap-2.5 sm:gap-5 text-[12px] sm:text-[13.5px] tracking-[0.04em] sm:tracking-[0.06em]"
+        class="site-nav relative flex items-center gap-2 sm:gap-5 text-[12px] sm:text-[13.5px] tracking-[0.01em] sm:tracking-[0.06em]"
         aria-label="主导航"
       >
         {NAV_ITEMS.map((item, idx) => {
@@ -59,7 +59,7 @@ function isActive(href: string): boolean {
         <span id="site-nav-indicator" class="site-nav-indicator" aria-hidden="true"></span>
       </nav>
 
-      <div class="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 border-l border-[var(--rule)] text-xs text-[var(--muted)] shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-3 pl-1.5 sm:pl-3 border-l border-[var(--rule)] text-xs text-[var(--muted)] shrink-0">
         <button
           type="button"
           data-open-search
@@ -101,7 +101,7 @@ function isActive(href: string): boolean {
             aria-controls="rem-control-popover"
             aria-label="打开昼夜画册与藏书票控制面板"
             title="切换展示形态 / 昼夜画册 / 静动模式"
-            class="rem-nav-trigger inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-1 rounded-[2px] border border-[var(--rule)] text-[10.5px] sm:text-[11px] leading-none text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer bg-transparent whitespace-nowrap"
+            class="rem-nav-trigger inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-1 rounded-[2px] border border-[var(--rule)] text-[10px] sm:text-[11px] leading-none text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer bg-transparent whitespace-nowrap"
           >
             <span class="rem-trigger-dot" aria-hidden="true"></span>
             <span class="font-sans sm:hidden" data-rem-nav-short>画境</span>
