@@ -602,6 +602,8 @@ code, pre, kbd, .font-mono {
   width: 100%;
   overflow-x: auto;
   margin: 1.85rem 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
 }
 
 .prose table {
@@ -741,6 +743,11 @@ code, pre, kbd, .font-mono {
 }
 
 /* Editorial Technical Diagrams (Inline SVG) */
+.prose figure {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
+}
+
 .prose figure.diagram {
   margin: 1.65rem 0;
   padding: 1rem 1.15rem 0.85rem;
@@ -1879,7 +1886,7 @@ html[data-rem-style="frontispiece"] .paper-sheet::before {
     var(--paper-sheet-shadow);
   -webkit-backdrop-filter: blur(var(--paper-blur)) saturate(1.06);
   backdrop-filter: blur(var(--paper-blur)) saturate(1.06);
-  transition: opacity 0.28s ease, background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+  transition: opacity 0.28s ease;
 }
 
 /* 首页开屏画窗与书页顶缘 26px 光学羽化衔接（昼间暖宣纸光雾 / 夜间月岩冷银微光） */

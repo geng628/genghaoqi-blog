@@ -23,9 +23,10 @@ interface CachedPage {
   bookplateLayout: string;
   showReadingProgress: boolean;
   mainTemplate: HTMLTemplateElement;
+  preparedFragment: DocumentFragment | null;
   inlineClassicScripts: string[];
   moduleScripts: string[];
-  inlineModuleScripts: string[];
+  inlineModuleScripts: Array<{ code: string; compiled: (() => void) | null }>;
   stylesheets: string[];
   fetchedAt: number;
 }
@@ -64,6 +65,9 @@ const PRIMARY_NAV_PATHS = ['/', '/posts/', '/series/', '/tags/'] as const;
 const NON_HTML_EXT_RE =
   /\.(?:png|jpe?g|webp|avif|gif|svg|ico|pdf|zip|gz|tar|webm|mp4|mp3|ogg|woff2?|ttf|otf|css|mjs|cjs|js|json|xml|txt|map)$/i;
 
+const ARTICLE_PATH_RE = /^\/(?:posts|wheels|rcore)\/[^/]+\/?$/;
+const MODULE_SYNTAX_RE = /\b(?:import|export)\b/;
+
 const EXCLUDED_PATHS = new Set(['/index.xml', '/search-index.json', '/robots.txt', '/favicon.svg']);
 
 const M3_EASE = 'cubic-bezier(0.05, 0.7, 0.1, 1)';
@@ -88,6 +92,7 @@ export function initInstantRouter(): void {
   let loadingShowTimer = 0;
   let loadingHideTimer = 0;
   let viewportScheduleTimer = 0;
+  let inlineClassicTimer = 0;
   let activeMainAnimation: Animation | null = null;
   let viewportObserver: IntersectionObserver | null = null;
   let navMetrics: NavMetric[] = [];
@@ -257,13 +262,21 @@ export function initInstantRouter(): void {
       } catch {}
     });
 
-    const inlineModuleScripts: string[] = [];
+    const inlineModuleScripts: Array<{ code: string; compiled: (() => void) | null }> = [];
     const seenInlineModules = new Set<string>();
     doc.querySelectorAll<HTMLScriptElement>('script[type="module"]:not([src])').forEach((el) => {
       const code = (el.textContent || '').trim();
       if (code && !seenInlineModules.has(code)) {
         seenInlineModules.add(code);
-        inlineModuleScripts.push(code);
+        let compiled: (() => void) | null = null;
+        if (!MODULE_SYNTAX_RE.test(code)) {
+          try {
+            compiled = new Function(code) as () => void;
+          } catch {
+            compiled = null;
+          }
+        }
+        inlineModuleScripts.push({ code, compiled });
       }
     });
 
@@ -285,6 +298,9 @@ export function initInstantRouter(): void {
       mainEl,
       isLiveDocument
     );
+    const preparedFragment = isLiveDocument
+      ? null
+      : (mainTemplate.content.cloneNode(true) as DocumentFragment);
 
     const key = getCacheKey(url);
     return {
@@ -299,6 +315,7 @@ export function initInstantRouter(): void {
       bookplateLayout,
       showReadingProgress,
       mainTemplate,
+      preparedFragment,
       inlineClassicScripts,
       moduleScripts,
       inlineModuleScripts,
@@ -418,7 +435,8 @@ export function initInstantRouter(): void {
     if (!mainEl) return;
 
     const currentKey = getCacheKey(new URL(window.location.href));
-    const candidates: HTMLAnchorElement[] = [];
+    const articleCandidates: HTMLAnchorElement[] = [];
+    const fallbackCandidates: HTMLAnchorElement[] = [];
     const seenKeys = new Set<string>([currentKey, ...PRIMARY_NAV_PATHS]);
 
     for (const anchor of Array.from(mainEl.querySelectorAll<HTMLAnchorElement>('a[href]'))) {
@@ -430,9 +448,19 @@ export function initInstantRouter(): void {
       const key = getCacheKey(url);
       if (seenKeys.has(key) || pageCache.has(key)) continue;
       seenKeys.add(key);
-      candidates.push(anchor);
-      if (candidates.length >= 24) break;
+
+      if (ARTICLE_PATH_RE.test(url.pathname)) {
+        articleCandidates.push(anchor);
+      } else if (!url.pathname.startsWith('/tags/')) {
+        fallbackCandidates.push(anchor);
+      }
     }
+
+    // 优先观察站内文章链接，防止列表页大量 #标签 胶囊抢占前 6 条视口预取名额
+    const candidates =
+      articleCandidates.length > 0
+        ? articleCandidates.slice(0, 60)
+        : fallbackCandidates.slice(0, 24);
 
     if (candidates.length === 0) return;
 
@@ -454,7 +482,7 @@ export function initInstantRouter(): void {
           }
         }
       },
-      { rootMargin: '120px 0px', threshold: 0.01 }
+      { rootMargin: '140px 0px', threshold: 0.01 }
     );
 
     for (const anchor of candidates) {
@@ -470,13 +498,14 @@ export function initInstantRouter(): void {
     }
     if (isSaveDataEnabled()) return;
 
-    if (typeof window.requestIdleCallback === 'function') {
-      viewportScheduleTimer = window.setTimeout(() => {
+    // 避开 210ms M3 切页过渡动画窗口后再启动空闲视口预取，不与切页帧争抢主线程
+    viewportScheduleTimer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') {
         window.requestIdleCallback(() => observeViewportLinks(), { timeout: 600 });
-      }, 60);
-    } else {
-      viewportScheduleTimer = window.setTimeout(observeViewportLinks, 120);
-    }
+      } else {
+        observeViewportLinks();
+      }
+    }, 260);
   }
 
   function scheduleIdlePrefetch(): void {
@@ -732,28 +761,56 @@ export function initInstantRouter(): void {
     );
   }
 
-  function ensureInlineModuleScripts(sources: string[]): void {
-    for (const code of sources) {
-      if (!code || loadedInlineModules.has(code)) continue;
-      loadedInlineModules.add(code);
+  function ensureInlineModuleScripts(
+    entries: Array<{ code: string; compiled: (() => void) | null }>
+  ): void {
+    for (const entry of entries) {
+      if (!entry.code || loadedInlineModules.has(entry.code)) continue;
+      loadedInlineModules.add(entry.code);
+      if (entry.compiled) {
+        try {
+          entry.compiled();
+          continue;
+        } catch {
+          // 回退原生 <script type="module"> 执行
+        }
+      }
       const script = document.createElement('script');
       script.type = 'module';
-      script.textContent = code;
+      script.textContent = entry.code;
       document.head.appendChild(script);
     }
   }
 
   function scheduleInlineClassicScripts(sources: string[], mainEl: HTMLElement, navId: number): void {
+    window.clearTimeout(inlineClassicTimer);
     if (sources.length === 0) return;
-    // 将文章内联互动 SVG 图解初始化延后至下一帧，彻底避开切页首帧渲染与毛玻璃重绘
-    requestAnimationFrame(() => {
-      if (navId !== currentNavId) return;
-      for (const code of sources) {
-        const script = document.createElement('script');
-        script.textContent = code;
-        mainEl.appendChild(script);
+    // 待 210ms M3 过渡动画落定后初始化文章互动 SVG 图解，避免过渡期掉帧或触发 Long Task
+    inlineClassicTimer = window.setTimeout(() => {
+      requestAnimationFrame(() => {
+        if (navId !== currentNavId) return;
+        for (const code of sources) {
+          const script = document.createElement('script');
+          script.textContent = code;
+          mainEl.appendChild(script);
+        }
+      });
+    }, 240);
+  }
+
+  function scheduleFragmentReplenish(page: CachedPage): void {
+    const replenish = () => {
+      if (!page.preparedFragment) {
+        page.preparedFragment = page.mainTemplate.content.cloneNode(true) as DocumentFragment;
       }
-    });
+    };
+    window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(replenish, { timeout: 1000 });
+      } else {
+        replenish();
+      }
+    }, 650);
   }
 
   // =====================================================
@@ -980,8 +1037,12 @@ export function initInstantRouter(): void {
       syncNavIndicator(finalPath, true);
     }
 
-    // 5. 原地替换 <main class="paper-main"> 内部节点：预解析 template 克隆零 HTML 解析开销！
-    mainEl.replaceChildren(page.mainTemplate.content.cloneNode(true));
+    // 5. 原地替换 <main class="paper-main"> 内部节点：直接消费预克隆 Fragment，点击帧零解析零深拷贝！
+    const nextFragment =
+      page.preparedFragment ?? (page.mainTemplate.content.cloneNode(true) as DocumentFragment);
+    page.preparedFragment = null;
+    mainEl.replaceChildren(nextFragment);
+    scheduleFragmentReplenish(page);
 
     // 6. 精确滚动恢复 / 置顶 / #hash 锚点定位
     if (options.isPopState && typeof options.savedScrollY === 'number') {
