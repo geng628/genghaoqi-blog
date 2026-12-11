@@ -27,6 +27,9 @@ const { showBackToTop = false } = Astro.props;
 </button>
 
 <script>
+  import { prefersReducedMotion } from '../lib/dom-utils';
+  import { registerOverlay } from '../lib/overlay-stack';
+
   const GLOBAL_KEY = '__proseEnhancerState';
 
   interface ProseEnhancerState {
@@ -49,8 +52,9 @@ const { showBackToTop = false } = Astro.props;
     typeof CSS.supports === 'function' &&
     CSS.supports('animation-timeline', 'scroll()');
 
-  function prefersReducedMotion(): boolean {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function isLightboxOpen(): boolean {
+    const lightbox = document.getElementById('image-lightbox');
+    return Boolean(lightbox && lightbox.classList.contains('open'));
   }
 
   function closeImageLightbox() {
@@ -68,6 +72,23 @@ const { showBackToTop = false } = Astro.props;
     lightboxImg.alt = img.alt || '';
     lightbox.classList.add('open');
     lightbox.setAttribute('aria-hidden', 'false');
+  }
+
+  function syncBackToTopEnabled(knownScrollY?: number) {
+    const backBtn = document.getElementById('back-to-top');
+    const progressBar = document.getElementById('reading-progress');
+    if (!backBtn) return;
+    const enabled = progressBar?.dataset.readingProgress === 'true';
+    const nextEnabled = enabled ? 'true' : 'false';
+    if (backBtn.dataset.enabled !== nextEnabled) {
+      backBtn.dataset.enabled = nextEnabled;
+    }
+    if (!enabled) {
+      if (backBtn.dataset.visible !== 'false') backBtn.dataset.visible = 'false';
+    } else if (typeof knownScrollY === 'number') {
+      const nextVisible = knownScrollY > 520 ? 'true' : 'false';
+      if (backBtn.dataset.visible !== nextVisible) backBtn.dataset.visible = nextVisible;
+    }
   }
 
   async function handleCopyClick(btn: HTMLButtonElement) {
@@ -100,6 +121,14 @@ const { showBackToTop = false } = Astro.props;
     if (state.globalBound) return;
     state.globalBound = true;
 
+    registerOverlay({
+      id: 'image-lightbox',
+      priority: 90,
+      isOpen: isLightboxOpen,
+      close: closeImageLightbox,
+      closeOnSearchOpen: true,
+    });
+
     // 单一事件委托：统一接管代码复制、图片灯箱放大、回到顶部与小节锚点平滑跳转
     document.addEventListener('click', (e) => {
       const target = e.target as Element | null;
@@ -117,11 +146,6 @@ const { showBackToTop = false } = Astro.props;
           top: 0,
           behavior: prefersReducedMotion() ? 'auto' : 'smooth',
         });
-        return;
-      }
-
-      if (target.closest('[data-open-search]')) {
-        closeImageLightbox();
         return;
       }
 
@@ -155,39 +179,23 @@ const { showBackToTop = false } = Astro.props;
       }
     });
 
-    window.addEventListener('keydown', (e) => {
-      const target = e.target as HTMLElement | null;
-      const isTyping = Boolean(
-        target &&
-          (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-      );
-
-      if (
-        ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') ||
-        (e.key === '/' && !isTyping)
-      ) {
-        closeImageLightbox();
-        return;
-      }
-
-      if (e.key === 'Escape') {
-        const searchModal = document.getElementById('search-modal');
-        if (searchModal && searchModal.dataset.open === 'true') return;
-        const lightbox = document.getElementById('image-lightbox');
-        if (lightbox && lightbox.classList.contains('open')) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          closeImageLightbox();
-        }
+    document.addEventListener('router:scrolled', (event) => {
+      const detail = (event as CustomEvent<{ scrollY?: number }>).detail;
+      if (typeof detail?.scrollY === 'number') {
+        syncBackToTopEnabled(detail.scrollY);
       }
     });
 
     document.addEventListener('astro:before-swap', () => {
-      closeImageLightbox();
       state.cleanupProgress();
     });
 
+    document.addEventListener('astro:after-swap', () => {
+      syncBackToTopEnabled();
+    });
+
     document.addEventListener('astro:page-load', () => {
+      syncBackToTopEnabled();
       setupProgressFallback();
     });
 
@@ -213,8 +221,6 @@ const { showBackToTop = false } = Astro.props;
   function setupProgressFallback() {
     state.cleanupProgress();
 
-    // 阅读进度条：现代浏览器全交由 CSS Scroll-Driven Animations（零 JS / 零回流）；
-    // 仅对不支持 animation-timeline 的降级浏览器启用 rAF + 缓存高度 + 纯 GPU scaleX()
     const progressBar = document.getElementById('reading-progress');
     if (!progressBar || progressBar.dataset.readingProgress !== 'true' || supportsScrollTimeline) {
       state.cleanupProgress = () => {};
@@ -230,15 +236,12 @@ const { showBackToTop = false } = Astro.props;
 
     const renderProgress = () => {
       rafId = 0;
-      const ratio =
-        maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
       progressBar.style.transform = `scaleX(${ratio})`;
     };
 
     const scheduleRender = () => {
-      if (!rafId) {
-        rafId = requestAnimationFrame(renderProgress);
-      }
+      if (!rafId) rafId = requestAnimationFrame(renderProgress);
     };
 
     let resizeTimer = 0;
@@ -265,5 +268,6 @@ const { showBackToTop = false } = Astro.props;
   }
 
   bindGlobalListenersOnce();
+  syncBackToTopEnabled();
   setupProgressFallback();
 </script>

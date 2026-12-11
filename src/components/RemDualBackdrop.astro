@@ -430,6 +430,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
 </div>
 
 <script>
+  import { registerOverlay, syncBodyScrollLock } from '../lib/overlay-stack';
   import {
     REM_THEME,
     ALL_SCENES,
@@ -1256,10 +1257,8 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
         // 5. 藏书票全屏灯箱（仅打开时按需赋值 src，绝不提前下载）
         const inLightbox = isBookplate && st.gallery === 'on';
         if (galleryLightbox) {
-          const wasHidden = galleryLightbox.hidden;
           galleryLightbox.hidden = !inLightbox;
           if (inLightbox) {
-            if (wasHidden) document.body.style.overflow = 'hidden';
             const galleryVideoActive = canLive && bpHasVideo;
             syncImg(galleryImg, bpScene.staticSrc, 'center center', bpScene.title);
             galleryStage?.classList.toggle('is-video-active', galleryVideoActive);
@@ -1284,11 +1283,11 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
               galleryTitleEl.textContent = bpScene.title;
             }
           } else {
-            if (!wasHidden) document.body.style.overflow = '';
             galleryStage?.classList.remove('is-video-active');
             galleryImg?.classList.remove('is-hidden');
             syncDynamicVideo(galleryVideo, false, '', '', '');
           }
+          syncBodyScrollLock();
         }
 
         // 6. 顶栏触发器、弹出面板与落款按钮文案/激活态同步（全部使用缓存数组，零全树 DOM 扫描）
@@ -1517,47 +1516,23 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
         toggleTheme();
         return;
       }
-
-      if (target.closest('[data-open-search]')) {
-        setPopoverOpen(false);
-        if (readState().gallery === 'on') setGallery('off');
-      }
     });
 
-    // Esc 优先级分层：SearchModal（data-open="true"） / 文章灯箱（.open）优先，其次控制面板，最后全屏赏图
-    window.addEventListener('keydown', (e) => {
-      const target = e.target as HTMLElement | null;
-      const isTyping = Boolean(
-        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-      );
+    registerOverlay({
+      id: 'rem-control-popover',
+      priority: 65,
+      isOpen: () => Boolean(controlPopover && !controlPopover.hidden),
+      close: () => setPopoverOpen(false),
+      closeOnSearchOpen: true,
+    });
 
-      if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !isTyping)) {
-        setPopoverOpen(false);
-        if (readState().gallery === 'on') setGallery('off');
-        return;
-      }
-
-      if (e.key !== 'Escape') return;
-      const searchModal = document.getElementById('search-modal');
-      const proseLightbox = document.getElementById('image-lightbox');
-      const isSearchOpen = Boolean(
-        searchModal &&
-          (searchModal.dataset.open !== undefined
-            ? searchModal.dataset.open === 'true'
-            : !searchModal.classList.contains('hidden'))
-      );
-      if (isSearchOpen) return;
-      if (proseLightbox && proseLightbox.classList.contains('open')) return;
-
-      if (controlPopover && !controlPopover.hidden) {
-        e.preventDefault();
-        setPopoverOpen(false);
-        return;
-      }
-      if (readState().gallery === 'on') {
-        e.preventDefault();
-        setGallery('off');
-      }
+    registerOverlay({
+      id: 'rem-gallery',
+      priority: 95,
+      isOpen: () => readState().gallery === 'on',
+      close: () => setGallery('off'),
+      locksScroll: () => readState().style === 'bookplate' && readState().gallery === 'on',
+      closeOnSearchOpen: true,
     });
 
     // =====================================================
@@ -1565,11 +1540,6 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
     // =====================================================
     document.addEventListener('astro:before-swap', () => {
       swapResumeUntil = performance.now() + 700;
-      setPopoverOpen(false);
-      if (readState().gallery === 'on') {
-        root.dataset.remGallery = 'off';
-      }
-      document.body.style.overflow = '';
     });
 
     document.addEventListener('astro:after-swap', () => {

@@ -34,6 +34,8 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 )}
 
 <script>
+  import { prefersReducedMotion } from '../lib/dom-utils';
+
   const TOC_GLOBAL_KEY = '__tocControllerState';
 
   interface TocControllerState {
@@ -50,10 +52,6 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       boundNav: null,
       cleanupPage: () => {},
     });
-
-  function prefersReducedMotion(): boolean {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
 
   function setupToc() {
     const tocNav = document.getElementById('toc-nav');
