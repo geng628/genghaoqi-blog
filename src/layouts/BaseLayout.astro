@@ -52,12 +52,14 @@ const bootScript = `(()=>{const K=${JSON.stringify(storageKeys)},D=${JSON.string
 
 const pageTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · ${SITE.description}`;
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
+const year = new Date().getFullYear();
 ---
 
 <!doctype html>
 <html
   lang={SITE.locale}
   data-page-type={isHome ? 'home' : 'inner'}
+  data-header-scrolled="false"
   data-rem-style={defaults.style}
   data-rem-day-scene={defaults.dayScene}
   data-rem-night-scene={defaults.nightScene}
@@ -98,8 +100,9 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
       aria-hidden="true"
     ></div>
     <div id="route-loading-bar" data-state="idle" aria-hidden="true"></div>
+    <div id="header-scroll-sentinel" aria-hidden="true"></div>
 
-    {/* 方向 2：全站顶部固定统一书志风顶栏（永远驻留 y = 0，0px 跳变） */}
+    {/* 方向 3 融合版：全站顶部双态固定顶栏（永远驻留 y = 0，页顶透明柔雾、下滚顺滑薄纱吸顶） */}
     <Header />
 
     <div
@@ -109,11 +112,10 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
         isHome && 'paper-stage--home',
       ]}
     >
-      {/* 首页开屏画窗（位于固定顶栏正下方，常驻 DOM，由 data-page-type="home" 精确控制显隐） */}
+      {/* 全站统一开屏画窗（常驻 DOM 零销毁，frontispiece 全站展示、bookplate 彻底隐藏） */}
       <section
-        class="home-frontispiece w-full max-w-[860px] mx-auto"
-        aria-label="首页开屏画窗"
-        aria-hidden={isHome ? undefined : 'true'}
+        class="page-frontispiece home-frontispiece w-full mx-auto"
+        aria-label="开屏画窗"
       >
         <div class="frontispiece-bar flex items-center justify-between gap-3">
           <span class="frontispiece-chip font-mono">
@@ -141,6 +143,14 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
           wide ? 'paper-sheet--wide' : 'paper-sheet--standard',
         ]}
       >
+        {/* 古典装帧书志副眉线（常驻壳层，不重复顶栏主品牌名，切页 0 重建） */}
+        <div class="paper-folio relative w-full" aria-label="刊物卷号">
+          <div class="paper-folio-inner flex items-center justify-between gap-3 border-b border-[var(--rule)] font-mono text-[10.5px] sm:text-[11px] tracking-[0.09em] uppercase text-[var(--muted)]">
+            <span>NOTEBOOK ARCHIVE · VOL. {year}</span>
+            <span class="hidden sm:inline">OS · DATABASE · SYSTEMS</span>
+          </div>
+        </div>
+
         <main class="paper-main relative flex-1 w-full">
           <slot />
         </main>

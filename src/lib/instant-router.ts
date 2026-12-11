@@ -847,19 +847,34 @@ export function initInstantRouter(): void {
     }
   }
 
+  function syncHeaderScrolled(scrolled: boolean): void {
+    const root = document.documentElement;
+    const next = scrolled ? 'true' : 'false';
+    if (root.dataset.headerScrolled !== next) {
+      root.dataset.headerScrolled = next;
+    }
+  }
+
+  function initHeaderScrollObserver(): void {
+    const sentinel = document.getElementById('header-scroll-sentinel');
+    syncHeaderScrolled(window.scrollY > 48);
+    if (!sentinel || !('IntersectionObserver' in window)) return;
+
+    const headerObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        syncHeaderScrolled(!entry.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+    headerObserver.observe(sentinel);
+  }
+
   function syncShellAttributes(page: CachedPage): void {
     const root = document.documentElement;
     if (root.dataset.pageType !== page.pageType) {
       root.dataset.pageType = page.pageType;
-    }
-
-    const frontispieceEl = document.querySelector<HTMLElement>('.home-frontispiece');
-    if (frontispieceEl) {
-      if (page.isHome) {
-        frontispieceEl.removeAttribute('aria-hidden');
-      } else {
-        frontispieceEl.setAttribute('aria-hidden', 'true');
-      }
     }
 
     const paperStage = document.querySelector<HTMLElement>('.paper-stage');
@@ -1044,15 +1059,22 @@ export function initInstantRouter(): void {
     mainEl.replaceChildren(nextFragment);
     scheduleFragmentReplenish(page);
 
-    // 6. 精确滚动恢复 / 置顶 / #hash 锚点定位
+    // 6. 精确滚动恢复 / 置顶 / #hash 锚点定位，并同步顶栏双态属性杜绝回顶卡吸顶
     if (options.isPopState && typeof options.savedScrollY === 'number') {
       window.scrollTo({ top: options.savedScrollY, behavior: 'instant' as ScrollBehavior });
+      syncHeaderScrolled(options.savedScrollY > 48);
     } else if (targetUrl.hash) {
       if (!scrollToHashTarget(targetUrl.hash, false)) {
         window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        syncHeaderScrolled(false);
+      } else {
+        syncHeaderScrolled(window.scrollY > 48);
       }
-    } else if (window.scrollY !== 0) {
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } else {
+      if (window.scrollY !== 0) {
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      }
+      syncHeaderScrolled(false);
     }
 
     // 7. 派发 astro:after-swap（RemDualBackdrop 按需刷新首页插页句柄并立即同步）
@@ -1236,6 +1258,7 @@ export function initInstantRouter(): void {
   }
 
   saveCurrentScrollToHistory();
+  initHeaderScrollObserver();
   syncNavIndicator(window.location.pathname, false, true);
   scheduleIdlePrefetch();
 
