@@ -96,63 +96,81 @@ const sectionTabs = [
 </BaseLayout>
 
 <script>
-  const sectionBtns = document.querySelectorAll<HTMLButtonElement>('.section-tab-btn');
-  const tagBtns = document.querySelectorAll<HTMLButtonElement>('.notes-tag-btn');
-  const filterInput = document.getElementById('notes-quick-filter') as HTMLInputElement | null;
-  const cards = Array.from(document.querySelectorAll<HTMLElement>('#all-notes-list .note-card'));
-  const countBadge = document.getElementById('notes-count-badge');
-  const emptyEl = document.getElementById('notes-empty-state');
-
-  let activeSection = '';
-  let activeTag = '';
-
-  function applyFilters() {
-    const q = (filterInput?.value || '').trim().toLowerCase();
-    let visible = 0;
-
-    cards.forEach((card) => {
-      const sec = card.dataset.section || '';
-      const tags = (card.dataset.tags || '').split('|').filter(Boolean);
-      const haystack = card.dataset.search || '';
-      const okSec = !activeSection || sec === activeSection;
-      const okTag = !activeTag || tags.includes(activeTag);
-      const okQuery = !q || haystack.includes(q);
-      const show = okSec && okTag && okQuery;
-      card.classList.toggle('hidden', !show);
-      if (show) visible += 1;
-    });
-
-    if (countBadge) countBadge.textContent = `共 ${visible} 篇 · 按最新倒序`;
-    emptyEl?.classList.toggle('hidden', visible > 0);
+  interface NotesFilterWindow extends Window {
+    __notesFilterBound?: boolean;
   }
 
-  sectionBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeSection = btn.dataset.sectionTab || '';
-      sectionBtns.forEach((b) => {
-        const on = (b.dataset.sectionTab || '') === activeSection;
-        b.classList.toggle('border-[var(--accent)]', on);
-        b.classList.toggle('text-[var(--ink)]', on);
-        b.classList.toggle('font-semibold', on);
-        b.classList.toggle('border-transparent', !on);
-        b.classList.toggle('text-[var(--muted)]', !on);
-      });
-      applyFilters();
-    });
-  });
+  function setupNotesFilter() {
+    const listEl = document.getElementById('all-notes-list');
+    if (!listEl || listEl.dataset.filterBound === 'true') return;
+    listEl.dataset.filterBound = 'true';
 
-  tagBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeTag = btn.dataset.notesTag || '';
-      tagBtns.forEach((b) => {
-        const on = (b.dataset.notesTag || '') === activeTag;
-        b.classList.toggle('text-[var(--accent)]', on);
-        b.classList.toggle('font-semibold', on);
-        b.classList.toggle('text-[var(--muted)]', !on);
-      });
-      applyFilters();
-    });
-  });
+    const sectionBtns = document.querySelectorAll<HTMLButtonElement>('.section-tab-btn');
+    const tagBtns = document.querySelectorAll<HTMLButtonElement>('.notes-tag-btn');
+    const filterInput = document.getElementById('notes-quick-filter') as HTMLInputElement | null;
+    const cards = Array.from(listEl.querySelectorAll<HTMLElement>('.note-card'));
+    const countBadge = document.getElementById('notes-count-badge');
+    const emptyEl = document.getElementById('notes-empty-state');
 
-  filterInput?.addEventListener('input', applyFilters);
+    let activeSection = '';
+    let activeTag = '';
+
+    function applyFilters() {
+      const q = (filterInput?.value || '').trim().toLowerCase();
+      let visible = 0;
+
+      cards.forEach((card) => {
+        const sec = card.dataset.section || '';
+        const tags = (card.dataset.tags || '').split('|').filter(Boolean);
+        const haystack = card.dataset.search || '';
+        const okSec = !activeSection || sec === activeSection;
+        const okTag = !activeTag || tags.includes(activeTag);
+        const okQuery = !q || haystack.includes(q);
+        const show = okSec && okTag && okQuery;
+        card.classList.toggle('hidden', !show);
+        if (show) visible += 1;
+      });
+
+      if (countBadge) countBadge.textContent = `共 ${visible} 篇 · 按最新倒序`;
+      emptyEl?.classList.toggle('hidden', visible > 0);
+    }
+
+    sectionBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSection = btn.dataset.sectionTab || '';
+        sectionBtns.forEach((b) => {
+          const on = (b.dataset.sectionTab || '') === activeSection;
+          b.classList.toggle('border-[var(--accent)]', on);
+          b.classList.toggle('text-[var(--ink)]', on);
+          b.classList.toggle('font-semibold', on);
+          b.classList.toggle('border-transparent', !on);
+          b.classList.toggle('text-[var(--muted)]', !on);
+        });
+        applyFilters();
+      });
+    });
+
+    tagBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTag = btn.dataset.notesTag || '';
+        tagBtns.forEach((b) => {
+          const on = (b.dataset.notesTag || '') === activeTag;
+          b.classList.toggle('text-[var(--accent)]', on);
+          b.classList.toggle('font-semibold', on);
+          b.classList.toggle('text-[var(--muted)]', !on);
+        });
+        applyFilters();
+      });
+    });
+
+    filterInput?.addEventListener('input', applyFilters);
+  }
+
+  const win = window as NotesFilterWindow;
+  if (!win.__notesFilterBound) {
+    win.__notesFilterBound = true;
+    document.addEventListener('astro:page-load', setupNotesFilter);
+  }
+
+  setupNotesFilter();
 </script>

@@ -43,10 +43,7 @@ function watchExternalBlogContent() {
 export default defineConfig({
   site: 'https://genghaoqi.com',
   trailingSlash: 'always',
-  prefetch: {
-    prefetchAll: true,
-    defaultStrategy: 'hover',
-  },
+  prefetch: false,
   markdown: {
     rehypePlugins: [rehypeProseEnhance],
     shikiConfig: {

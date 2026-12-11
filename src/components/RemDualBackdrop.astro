@@ -40,13 +40,8 @@ const stageStyle = [
 const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=document.getElementById('rem-fullscreen-backdrop');if(!b||d.remStyle!=='frontispiece')return;var s=b.querySelector('.backdrop-scene[data-fs-scene-id="'+d.remEffectiveScene+'"]');if(!s)return;s.classList.add('is-active');if(d.remLiveActive==='true'){var v=s.querySelector('video[data-fs-video]');if(v&&v.dataset.poster&&!v.getAttribute('poster'))v.poster=v.dataset.poster}else{var i=s.querySelector('img[data-src]');if(i&&!i.getAttribute('src')){i.fetchPriority='high';i.src=i.dataset.src}}})();`;
 ---
 
-{/* 形态一：开屏画境全屏背景层（跨页持久化，视频不断流，零首屏隐藏图） */}
-<div
-  id="rem-fullscreen-backdrop"
-  aria-hidden="true"
-  transition:persist="rem-backdrop"
-  transition:animate="none"
->
+{/* 形态一：开屏画境全屏背景层（常驻 DOM 绝不销毁，视频硬件级零中断，零首屏隐藏图） */}
+<div id="rem-fullscreen-backdrop" aria-hidden="true">
   <div class="backdrop-album backdrop-album--day">
     {DAY_FRONTISPIECE_SCENES.map((scene) => (
       <div class="backdrop-scene" data-fs-scene-id={scene.id} data-fs-album="day">
@@ -125,14 +120,12 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
 </div>
 <script is:inline set:html={firstPaintMediaScript} />
 
-{/* 形态二：藏书票桌面端右下角伴读浮景 / 昼间官图透明立绘（跨页持久化，按需加载） */}
+{/* 形态二：藏书票桌面端右下角伴读浮景 / 昼间官图透明立绘（常驻 DOM 绝不销毁，按需加载） */}
 <div
   class="rem-bookplate-stage"
   data-bookplate-layout={bookplateLayout}
   style={stageStyle}
   aria-hidden="true"
-  transition:persist="rem-bookplate-stage"
-  transition:animate="none"
 >
   <div class="rem-bookplate-aura"></div>
   <div class="rem-bookplate-corner-rule">
@@ -382,7 +375,6 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
 </div>
 
 <script>
-  import { swapFunctions, type TransitionBeforeSwapEvent } from 'astro:transitions/client';
   import {
     REM_THEME,
     ALL_SCENES,
@@ -438,19 +430,6 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
     const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const videoFailedScenes = new Set<string>();
 
-    const REM_PERSISTED_HTML_ATTRS = [
-      'data-rem-style',
-      'data-rem-day-scene',
-      'data-rem-night-scene',
-      'data-rem-active-scene',
-      'data-rem-effective-scene',
-      'data-rem-motion',
-      'data-rem-clarity',
-      'data-rem-density',
-      'data-rem-bookplate-render',
-      'data-rem-live-active',
-    ] as const;
-
     function isSaveDataEnabled(): boolean {
       const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
       return Boolean(nav.connection && nav.connection.saveData);
@@ -473,6 +452,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
     let controlTrigger: HTMLButtonElement | null = null;
     let controlPopover: HTMLElement | null = null;
     let navStatusLabel: HTMLElement | null = null;
+    let navShortLabel: HTMLElement | null = null;
     let popoverStatusEl: HTMLElement | null = null;
 
     let fsScenes: HTMLElement[] = [];
@@ -554,6 +534,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
       controlTrigger = document.getElementById('rem-control-trigger') as HTMLButtonElement | null;
       controlPopover = document.getElementById('rem-control-popover');
       navStatusLabel = document.querySelector<HTMLElement>('[data-rem-nav-status]');
+      navShortLabel = document.querySelector<HTMLElement>('[data-rem-nav-short]');
       popoverStatusEl = document.querySelector<HTMLElement>('[data-rem-popover-status]');
 
       fsScenes = Array.from(document.querySelectorAll<HTMLElement>('.backdrop-scene[data-fs-scene-id]'));
@@ -1140,6 +1121,10 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
         if (navStatusLabel && navStatusLabel.textContent !== nextNavStatus) {
           navStatusLabel.textContent = nextNavStatus;
         }
+        const nextNavShort = isBookplate ? '藏书' : '画境';
+        if (navShortLabel && navShortLabel.textContent !== nextNavShort) {
+          navShortLabel.textContent = nextNavShort;
+        }
         if (popoverStatusEl) {
           const activeLabel = isFrontispiece ? effScene.label : bpScene.label;
           const nextSub = liveNow ? `${activeLabel} · 动态中` : activeLabel;
@@ -1398,114 +1383,15 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
     });
 
     // =====================================================
-    // Astro ClientRouter 跨页零白闪 + 背景视频原地保活不断流
+    // 局部静态路由切换兼容事件（全屏背景/藏书票/顶栏常驻 DOM 零销毁，视频 100% 不断流）
     // =====================================================
-    document.addEventListener('astro:before-swap', (rawEvent) => {
-      const ev = rawEvent as TransitionBeforeSwapEvent;
-      const doc = ev.newDocument;
-      if (!doc?.documentElement) return;
-
+    document.addEventListener('astro:before-swap', () => {
       swapResumeUntil = performance.now() + 700;
+      setPopoverOpen(false);
+      if (readState().gallery === 'on') {
+        root.dataset.remGallery = 'off';
+      }
       document.body.style.overflow = '';
-
-      // 1. 将当前昼夜与全部 data-rem-* 写入新文档，同时完整保留新页面自身的 data-page-type
-      const nextRoot = doc.documentElement;
-      nextRoot.classList.toggle('dark', root.classList.contains('dark'));
-      for (const attr of REM_PERSISTED_HTML_ATTRS) {
-        const val = root.getAttribute(attr);
-        if (val !== null) nextRoot.setAttribute(attr, val);
-      }
-      nextRoot.setAttribute('data-rem-gallery', 'off');
-
-      // 2. 预同步新页面顶栏与画窗文案，避免切页瞬间回闪默认文本
-      const st = readState();
-      const effScene = st.effectiveScene;
-      const bpScene = st.activeScene;
-      const isFrontispiece = st.style === 'frontispiece';
-      const nextNav = doc.querySelector<HTMLElement>('[data-rem-nav-status]');
-      if (nextNav) {
-        nextNav.textContent = isFrontispiece ? `画境 · ${effScene.label}` : `藏书 · ${bpScene.label}`;
-      }
-      const nextSub = doc.querySelector<HTMLElement>('[data-rem-popover-status]');
-      if (nextSub) {
-        const liveNow =
-          st.motion === 'live' &&
-          !st.reduced &&
-          Boolean((isFrontispiece ? effScene : bpScene).hasLiveVideo);
-        const lbl = isFrontispiece ? effScene.label : bpScene.label;
-        nextSub.textContent = liveNow ? `${lbl} · 动态中` : lbl;
-      }
-      const nextCaption = doc.querySelector<HTMLElement>('[data-frontispiece-caption]');
-      if (nextCaption) {
-        nextCaption.textContent =
-          st.motion === 'live' && !st.reduced ? effScene.liveCaption || effScene.caption : effScene.caption;
-      }
-
-      // 3. 同步持久化藏书票舞台的布局属性（首页 standard / 文章页 article | article-3col）
-      const curStage = document.querySelector<HTMLElement>('.rem-bookplate-stage');
-      const nextStage = doc.querySelector<HTMLElement>('.rem-bookplate-stage');
-      if (curStage && nextStage) {
-        const nextLayout = nextStage.getAttribute('data-bookplate-layout');
-        if (nextLayout) curStage.setAttribute('data-bookplate-layout', nextLayout);
-      }
-
-      // 4. 原地保活替换 body 内容：保证 #rem-fullscreen-backdrop 与 .rem-bookplate-stage 从不脱离 DOM 树，
-      //    彻底规避 Chromium 移出文档触发 media element pause，实现 100% 硬件级视频不断流！
-      ev.swap = () => {
-        swapFunctions.deselectScripts(doc);
-        swapFunctions.swapRootAttributes(doc);
-        swapFunctions.swapHeadElements(doc);
-        const restoreFocus = swapFunctions.saveFocus();
-
-        const persistedMap = new Map<string, Element>();
-        for (const child of Array.from(document.body.children)) {
-          const pid = child.getAttribute('data-astro-transition-persist');
-          if (pid) persistedMap.set(pid, child);
-        }
-
-        const newPlaceholders: Element[] = [];
-        let canInPlaceSwap = persistedMap.size > 0;
-        if (canInPlaceSwap) {
-          for (const pid of persistedMap.keys()) {
-            const match = doc.body.querySelector(`[data-astro-transition-persist="${pid}"]`);
-            if (!match) {
-              canInPlaceSwap = false;
-              break;
-            }
-            newPlaceholders.push(match);
-          }
-        }
-
-        if (!canInPlaceSwap) {
-          swapFunctions.swapBodyElement(doc.body, document.body);
-        } else {
-          for (const attr of Array.from(document.body.attributes)) {
-            if (!doc.body.hasAttribute(attr.name)) {
-              document.body.removeAttribute(attr.name);
-            }
-          }
-          for (const attr of Array.from(doc.body.attributes)) {
-            if (document.body.getAttribute(attr.name) !== attr.value) {
-              document.body.setAttribute(attr.name, attr.value);
-            }
-          }
-
-          for (const placeholder of newPlaceholders) {
-            placeholder.remove();
-          }
-
-          const keepSet = new Set<Node>(persistedMap.values());
-          for (const node of Array.from(document.body.childNodes)) {
-            if (!keepSet.has(node)) {
-              node.remove();
-            }
-          }
-
-          document.body.append(...Array.from(doc.body.childNodes));
-        }
-
-        restoreFocus();
-      };
     });
 
     document.addEventListener('astro:after-swap', () => {

@@ -289,7 +289,12 @@ code, pre, kbd, .font-mono {
   transform-origin: left center;
   transform: scaleX(0);
   pointer-events: none;
-  transition: opacity 0.22s ease;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+#reading-progress[data-reading-progress="false"] {
+  opacity: 0;
+  visibility: hidden;
 }
 
 @supports (animation-timeline: scroll()) {
@@ -297,6 +302,48 @@ code, pre, kbd, .font-mono {
     animation: reading-progress-fill linear both;
     animation-timeline: scroll(root);
   }
+}
+
+/* Cold-route 2px Vermilion Shimmer Loading Bar (above sticky header) */
+#route-loading-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  z-index: 72;
+  pointer-events: none;
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 68%, #fff) 100%
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 52%, transparent);
+}
+
+#route-loading-bar[data-state="loading"] {
+  opacity: 1;
+  transform: scaleX(0.78);
+  transition:
+    transform 1.5s cubic-bezier(0.1, 0.7, 0.2, 1),
+    opacity 0.14s ease;
+}
+
+#route-loading-bar[data-state="finishing"] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 0.16s ease-out,
+    opacity 0.2s ease 0.06s;
+}
+
+#route-loading-bar[data-state="idle"] {
+  opacity: 0;
+  transform: scaleX(0);
+  transition: none;
 }
 
 #back-to-top-sentinel {
@@ -334,7 +381,7 @@ code, pre, kbd, .font-mono {
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.4;
-  scroll-margin-top: 3.5rem;
+  scroll-margin-top: 5.25rem;
   position: relative;
 }
 
@@ -839,6 +886,116 @@ code, pre, kbd, .font-mono {
    Rem Dual-Mode Backdrop System (Frontispiece + Bookplate)
    ===================================================== */
 
+/* =====================================================
+   Unified Sticky Archival Header (Direction 2)
+   ===================================================== */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  width: 100%;
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--rule);
+  transition:
+    opacity 0.28s var(--ease-crisp),
+    transform 0.28s var(--ease-crisp),
+    background-color 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.site-header-inner {
+  max-width: 1140px;
+}
+
+html[data-rem-style="frontispiece"] .site-header-inner {
+  max-width: 1100px;
+}
+
+/* 开屏画境：轻透宣纸/月岩薄纱悬浮顶栏 + 极细装帧底线 */
+html:not(.dark)[data-rem-style="frontispiece"] .site-header {
+  background-color: rgba(248, 245, 239, 0.72);
+  border-bottom-color: rgba(26, 24, 22, 0.11);
+  -webkit-backdrop-filter: blur(8px) saturate(1.06);
+  backdrop-filter: blur(8px) saturate(1.06);
+}
+
+html:not(.dark)[data-rem-style="frontispiece"][data-rem-clarity="comfort"] .site-header {
+  background-color: rgba(248, 245, 239, 0.84);
+  -webkit-backdrop-filter: blur(10px) saturate(1.06);
+  backdrop-filter: blur(10px) saturate(1.06);
+}
+
+html.dark[data-rem-style="frontispiece"] .site-header {
+  background-color: rgba(17, 19, 24, 0.74);
+  border-bottom-color: rgba(226, 232, 246, 0.12);
+  -webkit-backdrop-filter: blur(8px) saturate(1.06);
+  backdrop-filter: blur(8px) saturate(1.06);
+}
+
+html.dark[data-rem-style="frontispiece"][data-rem-clarity="comfort"] .site-header {
+  background-color: rgba(17, 19, 24, 0.86);
+  -webkit-backdrop-filter: blur(10px) saturate(1.06);
+  backdrop-filter: blur(10px) saturate(1.06);
+}
+
+/* 藏书票形态：100% 干净不透明宣纸/月岩，零毛玻璃负担 */
+html[data-rem-style="bookplate"] .site-header {
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--rule);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 开屏画境全屏赏图模式：平滑淡出顶栏，完整让出整张原画 */
+html[data-rem-style="frontispiece"][data-rem-gallery="on"] .site-header {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 顶栏主导航与纯 GPU 朱砂红滑动指示条 */
+.site-nav-link {
+  color: var(--muted);
+}
+
+.site-nav-link:hover,
+.site-nav-link.is-active {
+  color: var(--ink);
+}
+
+.site-nav-link.is-active {
+  font-weight: 600;
+}
+
+/* 首屏 JS 测量完成前由伪元素零闪烁承接静态下划线 */
+.site-nav:not([data-indicator-ready="true"]) .site-nav-link.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--accent);
+}
+
+.site-nav-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 2px;
+  background-color: var(--accent);
+  transform-origin: left center;
+  transform: translate3d(0, 0, 0) scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition:
+    transform 220ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 160ms ease;
+}
+
 /* --- 顶栏控制触发器、赏图图标与 0-2px 书志风弹出面板 --- */
 .rem-trigger-dot {
   width: 5px;
@@ -869,11 +1026,11 @@ html[data-rem-live-active="true"] .rem-trigger-dot {
 
 .rem-popover {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 8px);
+  left: 0.75rem;
+  right: 0.75rem;
+  top: calc(100% + 6px);
   z-index: 65;
-  width: 100%;
+  width: auto;
   max-width: 318px;
   margin-inline: auto;
   padding: 0.8rem 0.85rem;
@@ -1523,42 +1680,45 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] .backdrop-veil {
 /* --- 统一书页外框容器（frontispiece 下呈硫酸纸装帧；bookplate 下 100% 回归原生无框） --- */
 .paper-stage {
   padding: 0;
-  transition: padding 0.3s ease;
 }
 
 html[data-rem-style="frontispiece"] .paper-stage {
-  padding: 0.625rem 0.5rem 0.75rem;
+  padding: 0.75rem 0.5rem 0.75rem;
+}
+
+html[data-rem-style="frontispiece"] .paper-stage--home {
+  padding-top: 0;
 }
 
 @media (min-width: 768px) {
   html[data-rem-style="frontispiece"] .paper-stage {
-    padding: 1.75rem 1.5rem 2.75rem;
+    padding: 1.5rem 1.5rem 2.75rem;
   }
 
   html[data-rem-style="frontispiece"] .paper-stage--home {
-    padding-top: 0.75rem;
+    padding-top: 0;
   }
 }
 
-/* 首页开屏透窗视野（仅 frontispiece 显现；bookplate 彻底消失） */
+/* 首页开屏透窗视野（置于固定顶栏正下方，仅首页 + frontispiece 显现；内页与 bookplate 彻底收起） */
 .home-frontispiece {
   display: none;
 }
 
-html[data-rem-style="frontispiece"] .home-frontispiece {
+html[data-page-type="home"][data-rem-style="frontispiece"] .home-frontispiece {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  height: clamp(224px, 30vh, 264px);
+  height: clamp(196px, 26vh, 236px);
   padding: 0 0.125rem 0.65rem;
-  transition: height 0.3s var(--ease-crisp), opacity 0.28s ease;
+  transition: opacity 0.28s ease;
 }
 
 @media (min-width: 768px) {
-  html[data-rem-style="frontispiece"] .home-frontispiece {
-    height: clamp(360px, 47vh, 438px);
+  html[data-page-type="home"][data-rem-style="frontispiece"] .home-frontispiece {
+    height: clamp(300px, 41vh, 380px);
     padding: 0 0 0.78rem;
   }
 }
@@ -1653,12 +1813,8 @@ html[data-rem-style="frontispiece"] .paper-sheet--wide {
   max-width: 1100px;
 }
 
-.paper-header {
-  padding: 1.75rem 1.25rem 0;
-}
-
 .paper-main {
-  padding: 2.25rem 1.25rem;
+  padding: 1.75rem 1.25rem 2.25rem;
 }
 
 .paper-footer {
@@ -1666,12 +1822,8 @@ html[data-rem-style="frontispiece"] .paper-sheet--wide {
 }
 
 @media (min-width: 640px) {
-  .paper-header {
-    padding: 2.25rem 2rem 0;
-  }
-
   .paper-main {
-    padding: 3rem 2rem;
+    padding: 2.5rem 2rem 3rem;
   }
 
   .paper-footer {
@@ -1679,12 +1831,8 @@ html[data-rem-style="frontispiece"] .paper-sheet--wide {
   }
 }
 
-html[data-rem-style="frontispiece"] .paper-header {
-  padding: 1.5rem 1rem 0;
-}
-
 html[data-rem-style="frontispiece"] .paper-main {
-  padding: 2rem 1rem;
+  padding: 1.5rem 1rem 2rem;
 }
 
 html[data-rem-style="frontispiece"] .paper-footer {
@@ -1692,12 +1840,8 @@ html[data-rem-style="frontispiece"] .paper-footer {
 }
 
 @media (min-width: 640px) {
-  html[data-rem-style="frontispiece"] .paper-header {
-    padding: 2rem 2rem 0;
-  }
-
   html[data-rem-style="frontispiece"] .paper-main {
-    padding: 2.75rem 2rem;
+    padding: 2.25rem 2rem 2.75rem;
   }
 
   html[data-rem-style="frontispiece"] .paper-footer {
@@ -1706,7 +1850,6 @@ html[data-rem-style="frontispiece"] .paper-footer {
 }
 
 @media (min-width: 768px) {
-  html[data-rem-style="frontispiece"] .paper-header,
   html[data-rem-style="frontispiece"] .paper-main,
   html[data-rem-style="frontispiece"] .paper-footer {
     padding-left: 2.25rem;
@@ -1787,13 +1930,13 @@ html.dark[data-rem-style="frontispiece"] .paper-sheet--wide::before {
 }
 
 /* 高通透书页文字微衬光 / 暗衬影：确保 0.56 晚霞薄纱与 0.62 夜景月岩上正文和元信息极度锐利（代码片段排除防毛刺） */
-html:not(.dark)[data-rem-style="frontispiece"] .paper-header,
+html:not(.dark)[data-rem-style="frontispiece"] .site-header,
 html:not(.dark)[data-rem-style="frontispiece"] .paper-main,
 html:not(.dark)[data-rem-style="frontispiece"] .paper-footer {
   text-shadow: 0 1px 0 rgba(255, 253, 248, 0.50);
 }
 
-html.dark[data-rem-style="frontispiece"] .paper-header,
+html.dark[data-rem-style="frontispiece"] .site-header,
 html.dark[data-rem-style="frontispiece"] .paper-main,
 html.dark[data-rem-style="frontispiece"] .paper-footer {
   text-shadow: 0 1px 2px rgba(7, 9, 14, 0.55);
@@ -3128,6 +3271,9 @@ html:not(.dark)[data-rem-active-scene="sakura"] .rem-gallery-media {
   .backdrop-layer,
   .backdrop-media,
   .backdrop-veil,
+  .site-header,
+  .site-nav-indicator,
+  #route-loading-bar,
   .paper-stage,
   .home-frontispiece,
   .paper-sheet,
@@ -3175,6 +3321,7 @@ html:not(.dark)[data-rem-active-scene="sakura"] .rem-gallery-media {
     opacity: 1 !important;
   }
 
+  html[data-rem-style="frontispiece"][data-rem-gallery="on"] .site-header,
   html[data-rem-style="frontispiece"][data-rem-gallery="on"] .paper-sheet,
   #rem-showcase-hud,
   .rem-popover,

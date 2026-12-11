@@ -2,14 +2,9 @@
 import { NAV_ITEMS, SERIES_MAP } from '../config/site';
 import { REM_THEME, DAY_SCENES, NIGHT_SCENES, getDayScene } from '../config/theme-bg';
 
-interface Props {
-  wide?: boolean;
-}
-
-const { wide: _wide = false } = Astro.props;
 const pathname = Astro.url.pathname;
 const seriesIds = Object.keys(SERIES_MAP);
-const year = new Date().getFullYear();
+const seriesMatchAttr = ['/series/', ...seriesIds.map((id) => `/${id}/`)].join(',');
 const defaultDay = getDayScene(REM_THEME.defaults.dayScene);
 
 function isActive(href: string): boolean {
@@ -24,28 +19,36 @@ function isActive(href: string): boolean {
 }
 ---
 
-<header class="paper-header relative z-30 w-full">
-  {/* Primary Masthead Row (2px Bookbinding Rule) */}
-  <div class="relative flex flex-wrap items-baseline justify-between gap-x-5 gap-y-3 pb-3.5 border-b-2 border-[var(--rule-strong)]">
+<header id="site-header" class="site-header sticky top-0 z-45 w-full">
+  <div class="site-header-inner relative mx-auto w-full h-14 sm:h-[60px] px-3 sm:px-6 md:px-8 flex items-center justify-between gap-2 sm:gap-5">
+    {/* 书志风单行刊头：品牌名 */}
     <a
       href="/"
-      class="font-serif text-[22px] sm:text-[26px] font-semibold tracking-[-0.015em] text-[var(--ink)] hover:text-[var(--accent)] transition-colors leading-none"
+      class="site-brand shrink-0 font-serif text-[16px] sm:text-[21px] font-semibold tracking-[-0.015em] text-[var(--ink)] hover:text-[var(--accent)] transition-colors leading-none whitespace-nowrap"
     >
       Geng Haoqi
     </a>
 
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-5">
-      <nav class="flex items-center gap-3.5 sm:gap-5 text-[13px] tracking-[0.06em]" aria-label="主导航">
-        {NAV_ITEMS.map((item) => {
+    {/* 右侧：四平级导航 + 书志工具控件组 */}
+    <div class="flex items-center gap-2 sm:gap-5 min-w-0">
+      <nav
+        id="site-nav"
+        class="site-nav relative flex items-center gap-2.5 sm:gap-5 text-[12px] sm:text-[13.5px] tracking-[0.04em] sm:tracking-[0.06em]"
+        aria-label="主导航"
+      >
+        {NAV_ITEMS.map((item, idx) => {
           const active = isActive(item.href);
           return (
             <a
               href={item.href}
+              data-nav-href={item.href}
+              data-nav-index={idx}
+              data-nav-match={item.href === '/series/' ? seriesMatchAttr : item.href}
               aria-current={active ? 'page' : undefined}
               class:list={[
-                'pb-0.5 transition-colors whitespace-nowrap',
+                'site-nav-link relative py-1.5 transition-colors whitespace-nowrap leading-none',
                 active
-                  ? 'text-[var(--ink)] font-semibold border-b-[1.5px] border-[var(--accent)]'
+                  ? 'is-active text-[var(--ink)] font-semibold'
                   : 'text-[var(--muted)] hover:text-[var(--ink)]',
               ]}
             >
@@ -53,15 +56,16 @@ function isActive(href: string): boolean {
             </a>
           );
         })}
+        <span id="site-nav-indicator" class="site-nav-indicator" aria-hidden="true"></span>
       </nav>
 
-      <div class="flex items-center gap-2.5 sm:gap-3 pl-2.5 sm:pl-3 border-l border-[var(--rule)] text-xs text-[var(--muted)]">
+      <div class="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 border-l border-[var(--rule)] text-xs text-[var(--muted)] shrink-0">
         <button
           type="button"
           data-open-search
           aria-label="搜索笔记"
           title="搜索笔记 (⌘K)"
-          class="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0"
+          class="inline-flex items-center justify-center gap-1.5 font-mono text-xs text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0.5 sm:p-0"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
@@ -76,7 +80,7 @@ function isActive(href: string): boolean {
           data-rem-toggle-theme
           aria-label="切换昼间宣纸 / 夜间墨岩模式"
           title="切换昼间画册 / 夜间画册"
-          class="inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0"
+          class="inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0.5 sm:p-0"
         >
           <svg class="w-3.5 h-3.5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
@@ -97,10 +101,11 @@ function isActive(href: string): boolean {
             aria-controls="rem-control-popover"
             aria-label="打开昼夜画册与藏书票控制面板"
             title="切换展示形态 / 昼夜画册 / 静动模式"
-            class="rem-nav-trigger inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] border border-[var(--rule)] text-[11px] leading-none text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer bg-transparent whitespace-nowrap"
+            class="rem-nav-trigger inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-1 rounded-[2px] border border-[var(--rule)] text-[10.5px] sm:text-[11px] leading-none text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer bg-transparent whitespace-nowrap"
           >
             <span class="rem-trigger-dot" aria-hidden="true"></span>
-            <span class="font-sans" data-rem-nav-status>画境 · {defaultDay.label}</span>
+            <span class="font-sans sm:hidden" data-rem-nav-short>画境</span>
+            <span class="font-sans hidden sm:inline" data-rem-nav-status>画境 · {defaultDay.label}</span>
             <svg class="w-2.5 h-2.5 opacity-60 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
               <path d="M4 6l4 4 4-4"></path>
             </svg>
@@ -224,7 +229,7 @@ function isActive(href: string): boolean {
           data-rem-open-gallery
           aria-label="全屏赏图"
           title="全屏赏图 (Esc 返回)"
-          class="rem-header-gallery-btn inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0"
+          class="rem-header-gallery-btn inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer bg-transparent border-0 p-0.5 sm:p-0"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="15 3 21 3 21 9"></polyline>
@@ -235,11 +240,5 @@ function isActive(href: string): boolean {
         </button>
       </div>
     </div>
-  </div>
-
-  {/* Archival Sub-Rule */}
-  <div class="flex items-center justify-between gap-3 py-2 border-b border-[var(--rule)] font-mono text-[11px] tracking-[0.08em] uppercase text-[var(--muted)]">
-    <span>NOTEBOOK ARCHIVE · VOL. {year}</span>
-    <span class="hidden sm:inline">OS · DATABASE · SYSTEMS</span>
   </div>
 </header>

@@ -189,7 +189,7 @@
     // 2. 阅读进度条：现代浏览器全交由 CSS Scroll-Driven Animations（零 JS / 零回流）；
     //    仅对不支持 animation-timeline 的降级浏览器启用 rAF + 缓存高度 + 纯 GPU scaleX()
     const progressBar = document.getElementById('reading-progress');
-    if (progressBar && !supportsScrollTimeline) {
+    if (progressBar && progressBar.dataset.readingProgress === 'true' && !supportsScrollTimeline) {
       let maxScroll = 0;
       let rafId = 0;
 
