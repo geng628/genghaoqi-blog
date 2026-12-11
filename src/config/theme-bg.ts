@@ -45,8 +45,10 @@ export interface RemAlbumScene {
   particleTone: 'petal' | 'sakura' | 'frost' | 'rose' | 'moon' | 'snow';
   /** 静态高清图路径（相对于 public/） */
   staticSrc: string;
-  /** 可选循环静音动态视频路径（.webm / .mp4） */
+  /** 可选循环静音动态视频路径（WebM，优先供给 Chromium / Firefox） */
   liveVideoSrc?: string;
+  /** 可选 Safari / WebKit VideoToolbox 硬件低功耗直通 H.264 MP4 源 */
+  liveVideoMp4Src?: string;
   /** 动态视频首帧占位封面图 */
   livePosterSrc?: string;
   /** 开屏画窗与赏图署名（静态） */
@@ -118,6 +120,7 @@ export const DAY_SCENES: RemAlbumScene[] = [
     particleTone: 'petal',
     staticSrc: '/images/bg/day-05-cathedral.webp',
     liveVideoSrc: '/images/bg/day-05-cathedral-live.webm',
+    liveVideoMp4Src: '/images/bg/day-05-cathedral-live.mp4',
     livePosterSrc: '/images/bg/day-05-cathedral-live-poster.webp',
     caption: '圣堂柔光 · 雷姆',
     liveCaption: '圣堂飘瓣 · 动态',
@@ -268,6 +271,7 @@ export const NIGHT_SCENES: RemAlbumScene[] = [
     particleTone: 'snow',
     staticSrc: '/images/bg/night-04-winter-dusk.webp',
     liveVideoSrc: '/images/bg/night-dyn-snow.webm',
+    liveVideoMp4Src: '/images/bg/night-dyn-snow.mp4',
     livePosterSrc: '/images/bg/night-dyn-snow-poster.webp',
     caption: '冬夜暮雪 · 雷姆',
     liveCaption: '冬夜飘雪 · 动态',
