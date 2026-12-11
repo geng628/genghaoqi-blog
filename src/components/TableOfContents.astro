@@ -10,8 +10,8 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 ---
 
 {tocItems.length > 0 && (
-  <aside class="hidden xl:block">
-    <div class="sticky top-10 pl-4 border-l border-[var(--rule)] max-h-[calc(100vh-5rem)] overflow-y-auto opacity-75 hover:opacity-100 transition-opacity duration-200">
+  <aside class="hidden xl:block self-stretch">
+    <div class="sticky top-20 pl-4 border-l border-[var(--rule)] max-h-[calc(100vh-6.5rem)] overflow-y-auto">
       <p class="m-0 mb-3 font-mono text-[11px] tracking-[0.1em] uppercase text-[var(--muted)]">
         § 大纲
       </p>
@@ -34,10 +34,13 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 )}
 
 <script>
+  import { prefersReducedMotion } from '../lib/dom-utils';
+
   const TOC_GLOBAL_KEY = '__tocControllerState';
 
   interface TocControllerState {
     globalBound: boolean;
+    boundNav: HTMLElement | null;
     cleanupPage: () => void;
   }
 
@@ -46,25 +49,112 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     win[TOC_GLOBAL_KEY] ??
     (win[TOC_GLOBAL_KEY] = {
       globalBound: false,
+      boundNav: null,
       cleanupPage: () => {},
     });
 
-  function prefersReducedMotion(): boolean {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function createHeadingObservers(
+    headingEls: HTMLElement[],
+    setActive: (slug: string) => void,
+    isLocked: () => boolean
+  ): Array<() => void> {
+    const cleanups: Array<() => void> = [];
+    if (!('IntersectionObserver' in window)) return cleanups;
+
+    const visibleIds = new Set<string>();
+    const passedIds = new Set<string>();
+    let footerInView = false;
+    let firstHeadingPassedTop = false;
+    const firstId = headingEls[0].id;
+
+    function resolveActiveHeading() {
+      if (isLocked()) return;
+      if (footerInView && firstHeadingPassedTop && headingEls.length > 1) {
+        setActive(headingEls[headingEls.length - 1].id);
+        return;
+      }
+      if (visibleIds.size > 0) {
+        for (const el of headingEls) {
+          if (visibleIds.has(el.id)) {
+            setActive(el.id);
+            return;
+          }
+        }
+      }
+      for (let i = headingEls.length - 1; i >= 0; i -= 1) {
+        if (passedIds.has(headingEls[i].id)) {
+          setActive(headingEls[i].id);
+          return;
+        }
+      }
+      setActive(headingEls[0].id);
+    }
+
+    const headingObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).id;
+          const zoneBottom = entry.rootBounds?.bottom ?? window.innerHeight * 0.24;
+          const zoneTop = entry.rootBounds?.top ?? window.innerHeight * 0.1;
+          if (entry.isIntersecting) {
+            visibleIds.add(id);
+            passedIds.add(id);
+            if (id === firstId) firstHeadingPassedTop = false;
+          } else {
+            visibleIds.delete(id);
+            if (entry.boundingClientRect.top < zoneBottom) {
+              passedIds.add(id);
+              if (id === firstId && entry.boundingClientRect.bottom <= zoneTop) {
+                firstHeadingPassedTop = true;
+              }
+            } else {
+              passedIds.delete(id);
+              if (id === firstId) firstHeadingPassedTop = false;
+            }
+          }
+        }
+        resolveActiveHeading();
+      },
+      { rootMargin: '-10% 0px -76% 0px', threshold: 0 }
+    );
+    for (const el of headingEls) headingObserver.observe(el);
+    cleanups.push(() => headingObserver.disconnect());
+
+    const bottomTarget =
+      document.querySelector('footer.paper-footer') || document.querySelector('footer');
+    if (bottomTarget) {
+      const bottomObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          footerInView = entry.isIntersecting;
+          resolveActiveHeading();
+        },
+        { rootMargin: '0px 0px 24px 0px', threshold: 0 }
+      );
+      bottomObserver.observe(bottomTarget);
+      cleanups.push(() => bottomObserver.disconnect());
+    }
+
+    return cleanups;
   }
 
   function setupToc() {
+    const tocNav = document.getElementById('toc-nav');
+    if (tocNav && state.boundNav === tocNav) return;
+
     state.cleanupPage();
 
-    const tocNav = document.getElementById('toc-nav');
     const tocLinks = tocNav
       ? Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('.toc-item'))
       : [];
 
     if (!tocNav || tocLinks.length === 0) {
+      state.boundNav = null;
       state.cleanupPage = () => {};
       return;
     }
+    state.boundNav = tocNav;
 
     const linkBySlug = new Map<string, HTMLAnchorElement>();
     const headingEls: HTMLElement[] = [];
@@ -83,6 +173,7 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     }
 
     let currentActiveSlug = '';
+    let manualLockUntil = 0;
 
     function setActive(slug: string) {
       if (!slug || slug === currentActiveSlug) return;
@@ -92,113 +183,21 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
         link.classList.toggle('text-[var(--accent)]', active);
         link.classList.toggle('font-medium', active);
         link.classList.toggle('text-[var(--muted)]', !active);
-        if (active) {
-          link.setAttribute('aria-current', 'location');
-        } else {
-          link.removeAttribute('aria-current');
-        }
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
       }
     }
 
-    const visibleIds = new Set<string>();
-    const passedIds = new Set<string>();
-    let footerInView = false;
-    let firstHeadingPassedTop = false;
-    let manualLockUntil = 0;
-
-    function resolveActiveHeading() {
-      if (Date.now() < manualLockUntil) return;
-
-      if (footerInView && firstHeadingPassedTop && headingEls.length > 1) {
-        setActive(headingEls[headingEls.length - 1].id);
-        return;
-      }
-
-      if (visibleIds.size > 0) {
-        for (const el of headingEls) {
-          if (visibleIds.has(el.id)) {
-            setActive(el.id);
-            return;
-          }
-        }
-      }
-
-      // 处于长小节中段（活跃带内无标题）时，回溯最后一个已越过活跃带顶部的标题
-      for (let i = headingEls.length - 1; i >= 0; i -= 1) {
-        if (passedIds.has(headingEls[i].id)) {
-          setActive(headingEls[i].id);
-          return;
-        }
-      }
-
-      setActive(headingEls[0].id);
-    }
-
-    const cleanups: Array<() => void> = [];
-
-    if ('IntersectionObserver' in window) {
-      const firstId = headingEls[0].id;
-
-      // 顶部活跃阅读区间：避开页头（-8%），聚焦视口上方 8% ~ 22% 阅读焦点带
-      const headingObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            const id = (entry.target as HTMLElement).id;
-            const zoneBottom = entry.rootBounds?.bottom ?? window.innerHeight * 0.22;
-            const zoneTop = entry.rootBounds?.top ?? window.innerHeight * 0.08;
-
-            if (entry.isIntersecting) {
-              visibleIds.add(id);
-              passedIds.add(id);
-              if (id === firstId) firstHeadingPassedTop = false;
-            } else {
-              visibleIds.delete(id);
-              if (entry.boundingClientRect.top < zoneBottom) {
-                passedIds.add(id);
-                if (id === firstId && entry.boundingClientRect.bottom <= zoneTop) {
-                  firstHeadingPassedTop = true;
-                }
-              } else {
-                passedIds.delete(id);
-                if (id === firstId) firstHeadingPassedTop = false;
-              }
-            }
-          }
-          resolveActiveHeading();
-        },
-        {
-          rootMargin: '-8% 0px -78% 0px',
-          threshold: 0,
-        }
-      );
-
-      for (const el of headingEls) {
-        headingObserver.observe(el);
-      }
-      cleanups.push(() => headingObserver.disconnect());
-
-      // 触底哨兵：观测页脚进入视口，避免滚动时读取 scrollHeight 触发回流
-      const bottomTarget = document.querySelector('footer.paper-footer') || document.querySelector('footer');
-      if (bottomTarget) {
-        const bottomObserver = new IntersectionObserver(
-          (entries) => {
-            const entry = entries[0];
-            if (!entry) return;
-            footerInView = entry.isIntersecting;
-            resolveActiveHeading();
-          },
-          { rootMargin: '0px 0px 24px 0px', threshold: 0 }
-        );
-        bottomObserver.observe(bottomTarget);
-        cleanups.push(() => bottomObserver.disconnect());
-      }
-    }
+    const cleanups = createHeadingObservers(
+      headingEls,
+      setActive,
+      () => Date.now() < manualLockUntil
+    );
 
     const onTocClick = (e: Event) => {
       const target = e.target as Element | null;
       const link = target?.closest<HTMLAnchorElement>('.toc-item');
-      if (!link) return;
-      const slug = link.dataset.tocSlug;
+      const slug = link?.dataset.tocSlug;
       if (!slug) return;
       const headingEl = document.getElementById(slug);
       if (!headingEl) return;
@@ -210,14 +209,12 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
         block: 'start',
       });
-      history.replaceState(null, '', `#${encodeURIComponent(slug)}`);
+      history.replaceState(history.state, '', `#${encodeURIComponent(slug)}`);
     };
 
     const onHashChange = () => {
       const hashSlug = decodeURIComponent(window.location.hash.replace(/^#/, ''));
-      if (hashSlug && linkBySlug.has(hashSlug)) {
-        setActive(hashSlug);
-      }
+      if (hashSlug && linkBySlug.has(hashSlug)) setActive(hashSlug);
     };
 
     tocNav.addEventListener('click', onTocClick);
@@ -227,19 +224,13 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       window.removeEventListener('hashchange', onHashChange);
     });
 
-    // 初始高亮：优先 URL hash，否则高亮首节
     const initHash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
-    if (initHash && linkBySlug.has(initHash)) {
-      setActive(initHash);
-    } else {
-      setActive(headingEls[0].id);
-    }
+    if (initHash && linkBySlug.has(initHash)) setActive(initHash);
+    else setActive(headingEls[0].id);
 
     state.cleanupPage = () => {
-      while (cleanups.length > 0) {
-        const fn = cleanups.pop();
-        fn?.();
-      }
+      state.boundNav = null;
+      while (cleanups.length > 0) cleanups.pop()?.();
     };
   }
 

@@ -1,11 +1,15 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import NoteCard from '../../components/NoteCard.astro';
-import { SERIES_MAP } from '../../config/site';
-import { getNotesBySection } from '../../lib/notes';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NoteCard from './NoteCard.astro';
+import type { SeriesMeta } from '../config/site';
+import type { NoteItem } from '../lib/notes';
 
-const series = SERIES_MAP.rcore;
-const latestNotes = await getNotesBySection('rcore');
+interface Props {
+  series: SeriesMeta;
+  notes: NoteItem[];
+}
+
+const { series, notes } = Astro.props;
 ---
 
 <BaseLayout title={series.title} description={series.description}>
@@ -17,7 +21,7 @@ const latestNotes = await getNotesBySection('rcore');
     <header class="pb-6 border-b border-[var(--rule-strong)] space-y-3">
       <div class="flex flex-wrap items-baseline justify-between gap-3 font-mono text-xs tabular-nums">
         <span class="uppercase tracking-[0.1em] text-[var(--accent)]">§ {series.badge}</span>
-        <span class="text-[var(--muted)]">共 {latestNotes.length} 篇 · 按最新倒序</span>
+        <span class="text-[var(--muted)]">共 {notes.length} 篇 · 按最新倒序</span>
       </div>
       <h1 class="m-0 font-serif text-[28px] sm:text-[32px] font-semibold text-[var(--ink)] leading-snug">
         {series.title}
@@ -28,8 +32,8 @@ const latestNotes = await getNotesBySection('rcore');
     </header>
 
     <div>
-      {latestNotes.map((note, idx) => (
-        <NoteCard note={note} indexNo={latestNotes.length - idx} showSectionBadge={false} />
+      {notes.map((note, idx) => (
+        <NoteCard note={note} indexNo={notes.length - idx} showSectionBadge={false} />
       ))}
     </div>
   </div>

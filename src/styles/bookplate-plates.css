@@ -1,0 +1,399 @@
+/* =====================================================
+   Mode 2 (Part A): Tipped-in Home ExLibris Plate & Mobile Colophon
+   （零硬编码场景 ID，由 data-rem-bookplate-render / data-rem-bookplate-tone 驱动）
+   ===================================================== */
+/* 仅 bookplate 形态显现首页左栏插页与页脚 EX LIBRIS 印记 */
+.rem-bookplate-plate-slot,
+.rem-exlibris-footer-wrap {
+  display: none;
+}
+
+html[data-rem-style="bookplate"] .rem-bookplate-plate-slot {
+  display: block;
+}
+
+@media (min-width: 1024px) {
+  html[data-rem-style="bookplate"] .rem-exlibris-footer-wrap {
+    display: inline-flex;
+  }
+}
+
+.rem-frontispiece-frame {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  padding: 0;
+  text-align: left;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background-color: var(--paper-raised);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.72),
+    0 2px 8px -4px rgba(26, 24, 22, 0.08);
+  cursor: zoom-in;
+  transition: border-color 0.22s ease, box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rem-frontispiece-frame:hover {
+  border-color: var(--rem-aqua);
+  transform: translateY(-1.5px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+    0 12px 24px -12px rgba(26, 24, 22, 0.16),
+    0 2px 6px -2px rgba(85, 137, 163, 0.14);
+}
+
+:root.dark .rem-frontispiece-frame {
+  border-color: rgba(226, 232, 246, 0.16);
+  background-color: #181b22;
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 232, 246, 0.05),
+    0 8px 24px rgba(4, 7, 14, 0.36);
+}
+
+:root.dark .rem-frontispiece-frame:hover {
+  border-color: var(--rem-aqua);
+  transform: translateY(-1.5px);
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 232, 246, 0.08),
+    0 14px 32px rgba(4, 7, 14, 0.58);
+}
+
+.rem-frontispiece-mat {
+  padding: 6px 6px 0;
+}
+
+.rem-frontispiece-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10.6;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+  border-radius: 1px;
+  background-color: var(--bg);
+}
+
+/* 深色 NOCTURNE 暗卡纸内嵌第二道冷银细线装裱 */
+:root.dark .rem-frontispiece-viewport {
+  border-color: rgba(226, 232, 246, 0.22);
+}
+
+html:not(.dark)[data-rem-bookplate-render="cutout-stand"] .rem-frontispiece-viewport {
+  background: radial-gradient(circle at 50% 42%, var(--rem-aqua-soft), var(--bg) 82%);
+}
+
+.rem-frontispiece-img,
+.rem-frontispiece-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.36s var(--ease-crisp), opacity 0.28s ease;
+}
+
+.rem-frontispiece-frame:hover .rem-frontispiece-img,
+.rem-frontispiece-frame:hover .rem-frontispiece-video {
+  transform: scale(1.028);
+}
+
+html:not(.dark)[data-rem-bookplate-render="multiply-paper"] .rem-frontispiece-img {
+  mix-blend-mode: multiply;
+  filter: contrast(1.01) saturate(0.98);
+}
+
+html.dark .rem-frontispiece-img {
+  filter: brightness(0.94) contrast(1.03);
+}
+
+html.dark[data-rem-bookplate-tone="dusk"] .rem-frontispiece-img,
+html.dark[data-rem-bookplate-tone="dusk"] .rem-bookplate-media {
+  filter: brightness(0.88) contrast(1.04) saturate(1.02);
+}
+
+.rem-frontispiece-video {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rem-frontispiece-video.is-active {
+  opacity: 1;
+}
+
+.rem-frontispiece-live-pill {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  gap: 0.26rem;
+  padding: 0.1rem 0.36rem;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background-color: rgba(20, 19, 17, 0.62);
+  color: #edf4f8;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  backdrop-filter: blur(4px);
+}
+
+html[data-rem-style="bookplate"][data-rem-live-active="true"] .rem-frontispiece-live-pill {
+  display: inline-flex;
+}
+
+.rem-live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: #7cd4ff;
+  box-shadow: 0 0 6px #7cd4ff;
+}
+
+.rem-frontispiece-zoom-hint {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.14rem 0.4rem;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: rgba(20, 19, 17, 0.66);
+  color: #f4f1ea;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.25;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.rem-frontispiece-frame:hover .rem-frontispiece-zoom-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.rem-frontispiece-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.42rem 0.56rem 0.46rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.rem-frontispiece-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  color: var(--rem-aqua);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rem-kicker-exlibris {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* 深色 NOCTURNE I~III 自身已具完整夜曲图版号，省略冗余 EX LIBRIS 后缀以杜绝窄左栏截断 */
+:root.dark .rem-kicker-exlibris {
+  display: none;
+}
+
+.rem-kicker-mark {
+  font-size: 9px;
+}
+
+.rem-frontispiece-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rem-frontispiece-expand {
+  font-size: 9.5px;
+  color: var(--rem-aqua);
+  opacity: 0.78;
+}
+
+/* 移动端卷末尾花藏书印（仅 bookplate 且 < 1024px 显现） */
+.rem-colophon-wrap {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  html[data-rem-style="bookplate"] .rem-colophon-wrap {
+    display: block;
+  }
+}
+
+.rem-colophon-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  max-width: 332px;
+  margin: 0.5rem auto 0;
+  padding: 0.62rem 0.82rem;
+  text-align: left;
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--rem-aqua);
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--paper-raised) 78%, transparent);
+  cursor: pointer;
+  transition: border-color 0.18s ease;
+}
+
+.rem-colophon-card:hover {
+  border-color: var(--rem-aqua);
+}
+
+.rem-colophon-thumb {
+  position: relative;
+  width: 64px;
+  height: 52px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background-color: var(--bg);
+}
+
+.rem-colophon-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html:not(.dark)[data-rem-bookplate-render="multiply-paper"] .rem-colophon-thumb img {
+  mix-blend-mode: multiply;
+}
+
+html.dark .rem-colophon-thumb img {
+  filter: brightness(0.92) contrast(1.03);
+}
+
+.rem-colophon-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.rem-colophon-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--rem-aqua);
+}
+
+.rem-colophon-diamond {
+  font-size: 9px;
+}
+
+.rem-colophon-title {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rem-colophon-note {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* 右下角微缩落款控件组（严格右对齐 #back-to-top，两者纵向恒定 10px 间距） */
+.rem-stamp-dock {
+  position: fixed;
+  right: 20px;
+  bottom: 14px;
+  z-index: var(--z-dock);
+  display: none;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.rem-density-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  height: 24px;
+  padding: 0 0.46rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background-color: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.74;
+  transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.rem-stamp-zoom {
+  width: 24px;
+  padding: 0;
+}
+
+@media (min-width: 1024px) {
+  html[data-rem-style="bookplate"] .rem-stamp-dock {
+    display: inline-flex;
+  }
+
+  /* 藏书票形态下抬升文章页回到顶部按钮至 48px（与落款顶边 38px 恒定间隔 10px），其余形态自然回归 24px */
+  html[data-rem-style="bookplate"] #back-to-top {
+    bottom: 48px;
+  }
+}
+
+.rem-density-stamp:hover,
+.rem-density-stamp:focus-visible {
+  opacity: 1;
+  border-color: var(--rem-aqua);
+  color: var(--ink);
+  outline: none;
+}
+
+.rem-density-icon {
+  width: 11px;
+  height: 11px;
+  color: var(--rem-aqua);
+  flex-shrink: 0;
+}
+
+html[data-rem-density="subtle"] .rem-density-core {
+  opacity: 0.28;
+}

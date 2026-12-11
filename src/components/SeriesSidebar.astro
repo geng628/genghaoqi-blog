@@ -13,8 +13,8 @@ const { series, notes, currentSlug } = Astro.props;
 const latestOrder = [...notes].sort((a, b) => b.date.getTime() - a.date.getTime());
 ---
 
-<aside class="hidden lg:block">
-  <div class="sticky top-10 pr-4 border-r border-[var(--rule)] max-h-[calc(100vh-5rem)] overflow-y-auto space-y-3 opacity-80 hover:opacity-100 transition-opacity duration-200">
+<aside class="hidden lg:block self-stretch">
+  <div class="sticky top-20 pr-4 border-r border-[var(--rule)] max-h-[calc(100vh-6.5rem)] overflow-y-auto space-y-3">
     <div class="pb-2 border-b border-[var(--rule)] flex items-baseline justify-between gap-2">
       <a href={`/${series.id}/`} class="font-serif text-[13.5px] font-semibold text-[var(--ink)] hover:text-[var(--accent)] transition-colors">
         {series.title}
@@ -38,7 +38,7 @@ const latestOrder = [...notes].sort((a, b) => b.date.getTime() - a.date.getTime(
               ]}
             >
               <span class="truncate">{item.plainTitle}</span>
-              <span class="font-mono text-[11px] shrink-0 opacity-70 tabular-nums">{formatMonthDay(item.date)}</span>
+              <span class="font-mono text-[11px] shrink-0 text-[var(--muted-soft)] tabular-nums">{formatMonthDay(item.date)}</span>
             </a>
           </li>
         );

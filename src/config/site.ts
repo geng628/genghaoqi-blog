@@ -9,9 +9,7 @@ export interface SeriesMeta {
 
 export const SITE = {
   title: 'genghaoqi',
-  notebookTitle: 'genghaoqi 的笔记书桌',
   description: '记录每天学到的东西——操作系统、数据库内核、源码阅读与折腾随想。',
-  tagline: '给自己看的私人技术笔记本，方便随时翻阅与持续输出。',
   url: 'https://genghaoqi.com',
   author: 'genghaoqi',
   githubUrl: 'https://github.com/geng628',

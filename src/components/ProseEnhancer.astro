@@ -1,3 +1,11 @@
+---
+interface Props {
+  showBackToTop?: boolean;
+}
+
+const { showBackToTop = false } = Astro.props;
+---
+
 <div id="back-to-top-sentinel" aria-hidden="true"></div>
 
 <div id="image-lightbox" role="dialog" aria-modal="true" aria-label="查看大图" aria-hidden="true">
@@ -7,9 +15,11 @@
 <button
   type="button"
   id="back-to-top"
+  data-enabled={showBackToTop ? 'true' : 'false'}
+  data-visible="false"
   aria-label="回到顶部"
   title="回到顶部"
-  class="fixed right-5 bottom-6 z-40 w-8 h-8 rounded-[2px] border border-[var(--rule)] bg-[var(--paper-raised)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--ink)] inline-flex items-center justify-center opacity-0 pointer-events-none transition-[opacity,transform,color,border-color] duration-200 cursor-pointer"
+  class="fixed right-5 bottom-6 z-40 w-8 h-8 rounded-[2px] border border-[var(--rule)] bg-[var(--paper-raised)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--ink)] inline-flex items-center justify-center cursor-pointer"
 >
   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="m18 15-6-6-6 6"></path>
@@ -17,11 +27,14 @@
 </button>
 
 <script>
+  import { prefersReducedMotion } from '../lib/dom-utils';
+  import { registerOverlay } from '../lib/overlay-stack';
+
   const GLOBAL_KEY = '__proseEnhancerState';
 
   interface ProseEnhancerState {
     globalBound: boolean;
-    cleanupPage: () => void;
+    cleanupProgress: () => void;
     copyTimers: WeakMap<HTMLButtonElement, number>;
   }
 
@@ -30,7 +43,7 @@
     win[GLOBAL_KEY] ??
     (win[GLOBAL_KEY] = {
       globalBound: false,
-      cleanupPage: () => {},
+      cleanupProgress: () => {},
       copyTimers: new WeakMap(),
     });
 
@@ -39,8 +52,9 @@
     typeof CSS.supports === 'function' &&
     CSS.supports('animation-timeline', 'scroll()');
 
-  function prefersReducedMotion(): boolean {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function isLightboxOpen(): boolean {
+    const lightbox = document.getElementById('image-lightbox');
+    return Boolean(lightbox && lightbox.classList.contains('open'));
   }
 
   function closeImageLightbox() {
@@ -58,6 +72,23 @@
     lightboxImg.alt = img.alt || '';
     lightbox.classList.add('open');
     lightbox.setAttribute('aria-hidden', 'false');
+  }
+
+  function syncBackToTopEnabled(knownScrollY?: number) {
+    const backBtn = document.getElementById('back-to-top');
+    const progressBar = document.getElementById('reading-progress');
+    if (!backBtn) return;
+    const enabled = progressBar?.dataset.readingProgress === 'true';
+    const nextEnabled = enabled ? 'true' : 'false';
+    if (backBtn.dataset.enabled !== nextEnabled) {
+      backBtn.dataset.enabled = nextEnabled;
+    }
+    if (!enabled) {
+      if (backBtn.dataset.visible !== 'false') backBtn.dataset.visible = 'false';
+    } else if (typeof knownScrollY === 'number') {
+      const nextVisible = knownScrollY > 520 ? 'true' : 'false';
+      if (backBtn.dataset.visible !== nextVisible) backBtn.dataset.visible = nextVisible;
+    }
   }
 
   async function handleCopyClick(btn: HTMLButtonElement) {
@@ -89,6 +120,14 @@
   function bindGlobalListenersOnce() {
     if (state.globalBound) return;
     state.globalBound = true;
+
+    registerOverlay({
+      id: 'image-lightbox',
+      priority: 90,
+      isOpen: isLightboxOpen,
+      close: closeImageLightbox,
+      closeOnSearchOpen: true,
+    });
 
     // 单一事件委托：统一接管代码复制、图片灯箱放大、回到顶部与小节锚点平滑跳转
     document.addEventListener('click', (e) => {
@@ -134,113 +173,101 @@
               behavior: prefersReducedMotion() ? 'auto' : 'smooth',
               block: 'start',
             });
-            history.replaceState(null, '', hash);
+            history.replaceState(history.state, '', hash);
           }
         }
       }
     });
 
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        const lightbox = document.getElementById('image-lightbox');
-        if (lightbox && lightbox.classList.contains('open')) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          closeImageLightbox();
-        }
+    document.addEventListener('router:scrolled', (event) => {
+      const detail = (event as CustomEvent<{ scrollY?: number }>).detail;
+      if (typeof detail?.scrollY === 'number') {
+        syncBackToTopEnabled(detail.scrollY);
       }
     });
 
     document.addEventListener('astro:before-swap', () => {
-      state.cleanupPage();
+      state.cleanupProgress();
+    });
+
+    document.addEventListener('astro:after-swap', () => {
+      syncBackToTopEnabled();
     });
 
     document.addEventListener('astro:page-load', () => {
-      setupPage();
+      syncBackToTopEnabled();
+      setupProgressFallback();
     });
-  }
 
-  function setupPage() {
-    state.cleanupPage();
-
-    const cleanups: Array<() => void> = [];
-
-    // 1. 回到顶部按钮：采用纯 IntersectionObserver 监听顶部哨兵，滚动期间 0 回流
-    const backBtn = document.getElementById('back-to-top');
+    // 常驻壳层回到顶部哨兵：全生命周期仅绑定 1 次 IntersectionObserver，零重建、滚动 0 回流
     const sentinel = document.getElementById('back-to-top-sentinel');
+    const backBtn = document.getElementById('back-to-top');
     if (backBtn && sentinel && 'IntersectionObserver' in window) {
-      const toggleBackBtn = (show: boolean) => {
-        backBtn.classList.toggle('opacity-0', !show);
-        backBtn.classList.toggle('pointer-events-none', !show);
-      };
-
       const io = new IntersectionObserver(
         (entries) => {
           const entry = entries[0];
           if (!entry) return;
-          toggleBackBtn(!entry.isIntersecting);
+          const nextVisible = !entry.isIntersecting ? 'true' : 'false';
+          if (backBtn.dataset.visible !== nextVisible) {
+            backBtn.dataset.visible = nextVisible;
+          }
         },
         { threshold: 0 }
       );
       io.observe(sentinel);
-      cleanups.push(() => io.disconnect());
     }
+  }
 
-    // 2. 阅读进度条：现代浏览器全交由 CSS Scroll-Driven Animations（零 JS / 零回流）；
-    //    仅对不支持 animation-timeline 的降级浏览器启用 rAF + 缓存高度 + 纯 GPU scaleX()
+  function setupProgressFallback() {
+    state.cleanupProgress();
+
     const progressBar = document.getElementById('reading-progress');
-    if (progressBar && !supportsScrollTimeline) {
-      let maxScroll = 0;
-      let rafId = 0;
-
-      const measureMaxScroll = () => {
-        maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      };
-
-      const renderProgress = () => {
-        rafId = 0;
-        const ratio =
-          maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
-        progressBar.style.transform = `scaleX(${ratio})`;
-      };
-
-      const scheduleRender = () => {
-        if (!rafId) {
-          rafId = requestAnimationFrame(renderProgress);
-        }
-      };
-
-      let resizeTimer = 0;
-      const onResize = () => {
-        window.clearTimeout(resizeTimer);
-        resizeTimer = window.setTimeout(() => {
-          measureMaxScroll();
-          scheduleRender();
-        }, 120);
-      };
-
-      measureMaxScroll();
-      renderProgress();
-
-      window.addEventListener('scroll', scheduleRender, { passive: true });
-      window.addEventListener('resize', onResize, { passive: true });
-
-      cleanups.push(() => {
-        window.removeEventListener('scroll', scheduleRender);
-        window.removeEventListener('resize', onResize);
-        window.clearTimeout(resizeTimer);
-        if (rafId) cancelAnimationFrame(rafId);
-      });
+    if (!progressBar || progressBar.dataset.readingProgress !== 'true' || supportsScrollTimeline) {
+      state.cleanupProgress = () => {};
+      return;
     }
 
-    state.cleanupPage = () => {
-      while (cleanups.length > 0) {
-        const fn = cleanups.pop();
-        fn?.();
-      }
+    let maxScroll = 0;
+    let rafId = 0;
+
+    const measureMaxScroll = () => {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    };
+
+    const renderProgress = () => {
+      rafId = 0;
+      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      progressBar.style.transform = `scaleX(${ratio})`;
+    };
+
+    const scheduleRender = () => {
+      if (!rafId) rafId = requestAnimationFrame(renderProgress);
+    };
+
+    let resizeTimer = 0;
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        measureMaxScroll();
+        scheduleRender();
+      }, 120);
+    };
+
+    measureMaxScroll();
+    renderProgress();
+
+    window.addEventListener('scroll', scheduleRender, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+
+    state.cleanupProgress = () => {
+      window.removeEventListener('scroll', scheduleRender);
+      window.removeEventListener('resize', onResize);
+      window.clearTimeout(resizeTimer);
+      if (rafId) cancelAnimationFrame(rafId);
     };
   }
 
   bindGlobalListenersOnce();
-  setupPage();
+  syncBackToTopEnabled();
+  setupProgressFallback();
 </script>

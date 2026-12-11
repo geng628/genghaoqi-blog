@@ -12,6 +12,25 @@ const HEADING_RE = /^h([1-6])$/;
 const LANGUAGE_CLASS_RE = /\blanguage-([^\s]+)/;
 const RAW_TAG_RE = /^\n?<.*>\n?$/;
 const NON_SLUG_CHARS_RE = /[^\p{L}\p{N}\p{M}\p{Pc} -]/gu;
+const RAW_INLINE_SCRIPT_OPEN_RE = /^(\s*)<script(\s[^>]*)?>/i;
+const SCRIPT_SRC_ATTR_RE = /\bsrc\s*=/i;
+const SCRIPT_TYPE_ATTR_RE = /\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
+const CLASSIC_SCRIPT_TYPES = new Set(['', 'text/javascript', 'application/javascript']);
+
+function rewriteRawInlineScript(rawValue) {
+  const match = RAW_INLINE_SCRIPT_OPEN_RE.exec(rawValue);
+  if (!match) return rawValue;
+  const attrs = match[2] || '';
+  if (SCRIPT_SRC_ATTR_RE.test(attrs)) return rawValue;
+  const typeMatch = SCRIPT_TYPE_ATTR_RE.exec(attrs);
+  if (typeMatch) {
+    const typeVal = (typeMatch[1] ?? typeMatch[2] ?? typeMatch[3] ?? '').trim().toLowerCase();
+    if (!CLASSIC_SCRIPT_TYPES.has(typeVal)) return rawValue;
+    const replacedAttrs = attrs.replace(SCRIPT_TYPE_ATTR_RE, 'type="application/x-page-script"');
+    return `${match[1]}<script${replacedAttrs}>${rawValue.slice(match[0].length)}`;
+  }
+  return `${match[1]}<script type="application/x-page-script"${attrs}>${rawValue.slice(match[0].length)}`;
+}
 
 function getClassList(node) {
   const props = node?.properties;
@@ -181,9 +200,29 @@ export function rehypeProseEnhance() {
 
       for (let i = 0; i < parent.children.length; i += 1) {
         const node = parent.children[i];
-        if (!node || node.type !== 'element') continue;
+        if (!node) continue;
+
+        // 将文章内联经典 <script> 标记为页面级受管脚本，确保首屏直达与 SPA 切页均走统一生命周期与自动清理
+        if (node.type === 'raw' && typeof node.value === 'string') {
+          const rewritten = rewriteRawInlineScript(node.value);
+          if (rewritten !== node.value) {
+            node.value = rewritten;
+          }
+          continue;
+        }
+
+        if (node.type !== 'element') continue;
 
         const tag = node.tagName;
+        if (tag === 'script') {
+          const props = node.properties || {};
+          const hasSrc = Boolean(props.src);
+          const rawType = typeof props.type === 'string' ? props.type.trim().toLowerCase() : '';
+          if (!hasSrc && CLASSIC_SCRIPT_TYPES.has(rawType)) {
+            node.properties = { ...props, type: 'application/x-page-script' };
+          }
+          continue;
+        }
         const isDiagram = inDiagram || (tag === 'figure' && hasClass(node, 'diagram'));
         const isCodeFrame = inCodeFrame || hasClass(node, 'code-frame');
 

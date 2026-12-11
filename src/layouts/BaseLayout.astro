@@ -1,5 +1,4 @@
 ---
-import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import { SITE } from '../config/site';
 import { REM_THEME, ALL_SCENES, getDayScene } from '../config/theme-bg';
@@ -8,6 +7,7 @@ import RemColophon from '../components/RemColophon.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SearchModal from '../components/SearchModal.astro';
+import ProseEnhancer from '../components/ProseEnhancer.astro';
 
 interface Props {
   title?: string;
@@ -45,17 +45,16 @@ const bootTable = Object.fromEntries(
       s.bookplateOnly ? 1 : 0,
       s.hasLiveVideo ? 1 : 0,
       Math.max(0, renderStyles.indexOf(s.bookplateStyle)),
+      s.bookplateTone === 'dusk' ? 1 : 0,
     ],
   ])
 );
 
-const bootScript = `(()=>{const K=${JSON.stringify(storageKeys)},D=${JSON.stringify(defaults)},B=${JSON.stringify(bootTable)},S=${JSON.stringify(renderStyles)},r=document.documentElement,g=k=>{try{return localStorage.getItem(k)}catch{return null}},s=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};const sv=g('theme'),dk=sv?sv==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.classList.toggle('dark',dk);const rd=matchMedia('(prefers-reduced-motion:reduce)').matches,sd=Boolean(navigator.connection&&navigator.connection.saveData);let st=D.style,ds=D.dayScene,ns=D.nightScene,mo=D.motion,cl=D.clarity,dn=D.density;const vSt=g(K.style);if(vSt==='frontispiece'||vSt==='bookplate')st=vSt;else if(vSt!==null)s(K.style,st);const vDs=g(K.dayScene);if(vDs&&B[vDs]&&B[vDs][0]===0)ds=vDs;else{const lg=g('rem-scene');if(lg&&B[lg]&&B[lg][0]===0){ds=lg;s(K.dayScene,ds)}else if(vDs!==null)s(K.dayScene,ds)}const vNs=g(K.nightScene);if(vNs&&B[vNs]&&B[vNs][0]===1)ns=vNs;else if(vNs!==null)s(K.nightScene,ns);const vMo=g(K.motion);if(rd)mo='still';else if(vMo==='live'||vMo==='still')mo=vMo;else if(sd)mo='still';const vCl=g(K.clarity);if(vCl==='airy'||vCl==='comfort')cl=vCl;else if(vCl!==null)s(K.clarity,cl);const vDn=g(K.density);if(vDn==='clear'||vDn==='subtle')dn=vDn;const ac=dk?ns:ds,am=B[ac]||B[dk?D.nightScene:D.dayScene],ef=st==='frontispiece'&&am&&am[1]?D.fallbackDayFrontispiece:ac,em=B[ef]||am,lm=st==='frontispiece'?em:am,d=r.dataset;d.remStyle=st;d.remDayScene=ds;d.remNightScene=ns;d.remActiveScene=ac;d.remEffectiveScene=ef;d.remMotion=mo;d.remClarity=cl;d.remDensity=dn;d.remGallery='off';d.remBookplateRender=S[am[3]];d.remLiveActive=mo==='live'&&!rd&&lm&&lm[2]?'true':'false'})();`;
-
-const speculationRules =
-  '{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/index.xml","/search-index.json"]}},{"not":{"selector_matches":"[download],[target=_blank]"}}]},"eagerness":"moderate"}]}';
+const bootScript = `(()=>{const K=${JSON.stringify(storageKeys)},D=${JSON.stringify(defaults)},B=${JSON.stringify(bootTable)},S=${JSON.stringify(renderStyles)},r=document.documentElement,g=k=>{try{return localStorage.getItem(k)}catch{return null}},s=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};const sv=g('theme'),dk=sv?sv==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.classList.toggle('dark',dk);const rd=matchMedia('(prefers-reduced-motion:reduce)').matches,sd=Boolean(navigator.connection&&navigator.connection.saveData);let st=D.style,ds=D.dayScene,ns=D.nightScene,mo=D.motion,cl=D.clarity,dn=D.density;const vSt=g(K.style);if(vSt==='frontispiece'||vSt==='bookplate')st=vSt;else if(vSt!==null)s(K.style,st);const vDs=g(K.dayScene);if(vDs&&B[vDs]&&B[vDs][0]===0)ds=vDs;else{const lg=g('rem-scene');if(lg&&B[lg]&&B[lg][0]===0){ds=lg;s(K.dayScene,ds)}else if(vDs!==null)s(K.dayScene,ds)}const vNs=g(K.nightScene);if(vNs&&B[vNs]&&B[vNs][0]===1)ns=vNs;else if(vNs!==null)s(K.nightScene,ns);const vMo=g(K.motion);if(rd)mo='still';else if(vMo==='live'||vMo==='still')mo=vMo;else if(sd)mo='still';const vCl=g(K.clarity);if(vCl==='airy'||vCl==='comfort')cl=vCl;else if(vCl!==null)s(K.clarity,cl);const vDn=g(K.density);if(vDn==='clear'||vDn==='subtle')dn=vDn;const ac=dk?ns:ds,am=B[ac]||B[dk?D.nightScene:D.dayScene],ef=st==='frontispiece'&&am&&am[1]?D.fallbackDayFrontispiece:ac,em=B[ef]||am,lm=st==='frontispiece'?em:am,d=r.dataset;d.remStyle=st;d.remDayScene=ds;d.remNightScene=ns;d.remActiveScene=ac;d.remEffectiveScene=ef;d.remMotion=mo;d.remClarity=cl;d.remDensity=dn;d.remGallery='off';d.remBookplateRender=S[am[3]];d.remBookplateTone=am[4]?'dusk':'default';d.remLiveActive=mo==='live'&&!rd&&lm&&lm[2]?'true':'false'})();`;
 
 const pageTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · ${SITE.description}`;
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
+const year = new Date().getFullYear();
 ---
 
 <!doctype html>
@@ -72,8 +71,8 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
   data-rem-density={defaults.density}
   data-rem-gallery="off"
   data-rem-bookplate-render={initDayScene.bookplateStyle}
+  data-rem-bookplate-tone={initDayScene.bookplateTone ?? 'default'}
   data-rem-live-active={initDayScene.hasLiveVideo && defaults.motion === 'live' ? 'true' : 'false'}
-  transition:animate="none"
 >
   <head>
     <meta charset="UTF-8" />
@@ -91,43 +90,54 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:type" content="website" />
 
-    <ClientRouter />
-    <script is:inline type="speculationrules" set:html={speculationRules} />
     <script is:inline set:html={bootScript} />
   </head>
   <body class="min-h-screen flex flex-col">
     <RemDualBackdrop bookplateLayout={resolvedBookplateLayout} />
-    {showReadingProgress && <div id="reading-progress" aria-hidden="true"></div>}
+
+    {/* 常驻阅读进度条与冷门路由加载微光条（位于固定顶栏最顶缘之上） */}
+    <div
+      id="reading-progress"
+      data-reading-progress={showReadingProgress ? 'true' : 'false'}
+      aria-hidden="true"
+    ></div>
+    <div id="route-loading-bar" data-state="idle" aria-hidden="true"></div>
+    <div id="header-scroll-sentinel" aria-hidden="true"></div>
+
+    {/* 方向 3 融合版：全站顶部双态固定顶栏（永远驻留 y = 0，页顶透明柔雾、下滚顺滑薄纱吸顶） */}
+    <Header />
 
     <div
       class:list={[
-        'paper-stage flex-1 flex flex-col w-full',
+        'paper-stage relative z-1 flex-1 flex flex-col w-full',
         wide ? 'paper-stage--wide' : 'paper-stage--standard',
         isHome && 'paper-stage--home',
       ]}
     >
-      {isHome && (
-        <section class="home-frontispiece w-full max-w-[860px] mx-auto" aria-label="首页开屏画窗">
-          <div class="frontispiece-bar flex items-center justify-between gap-3">
-            <span class="frontispiece-chip font-mono">
-              <span class="frontispiece-dot" aria-hidden="true"></span>
-              <span class="uppercase tracking-[0.1em] opacity-75">FRONTISPIECE</span>
-              <span class="opacity-40">·</span>
-              <span class="font-serif tracking-normal" data-frontispiece-caption>圣堂飘瓣 · 动态</span>
-            </span>
+      {/* 全站统一开屏画窗（常驻 DOM 零销毁，frontispiece 全站展示、bookplate 彻底隐藏） */}
+      <section
+        class="page-frontispiece home-frontispiece w-full mx-auto"
+        aria-label="开屏画窗"
+      >
+        <div class="frontispiece-bar flex items-center justify-between gap-3">
+          <span class="frontispiece-chip font-mono">
+            <span class="frontispiece-dot" aria-hidden="true"></span>
+            <span class="uppercase tracking-[0.1em] text-[var(--muted)]">FRONTISPIECE</span>
+            <span class="text-[var(--muted-faint)]">·</span>
+            <span class="font-serif tracking-normal" data-frontispiece-caption>圣堂飘瓣 · 动态</span>
+          </span>
 
-            <button
-              type="button"
-              data-rem-open-gallery
-              class="frontispiece-chip frontispiece-action font-mono cursor-pointer"
-              title="淡出书页，全屏欣赏完整原画（Esc 恢复）"
-            >
-              <span>全屏赏图</span>
-              <span aria-hidden="true">↗</span>
-            </button>
-          </div>
-        </section>
-      )}
+          <button
+            type="button"
+            data-rem-open-gallery
+            class="frontispiece-chip frontispiece-action font-mono cursor-pointer"
+            title="淡出书页，全屏欣赏完整原画（Esc 恢复）"
+          >
+            <span>全屏赏图</span>
+            <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </section>
 
       <div
         class:list={[
@@ -135,7 +145,13 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
           wide ? 'paper-sheet--wide' : 'paper-sheet--standard',
         ]}
       >
-        <Header wide={wide} />
+        {/* 古典装帧书志副眉线（常驻壳层，不重复顶栏主品牌名，切页 0 重建） */}
+        <div class="paper-folio relative w-full" aria-label="刊物卷号">
+          <div class="paper-folio-inner flex items-center justify-between gap-3 border-b border-[var(--rule)] font-mono text-[10.5px] sm:text-[11px] tracking-[0.09em] uppercase text-[var(--muted)]">
+            <span>NOTEBOOK ARCHIVE · VOL. {year}</span>
+            <span class="hidden sm:inline">OS · DATABASE · SYSTEMS</span>
+          </div>
+        </div>
 
         <main class="paper-main relative flex-1 w-full">
           <slot />
@@ -143,10 +159,16 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
 
         <RemColophon />
 
-        <Footer wide={wide} />
+        <Footer />
       </div>
     </div>
 
     <SearchModal />
+    <ProseEnhancer showBackToTop={showReadingProgress} />
+
+    <script>
+      import { initInstantRouter } from '../lib/instant-router';
+      initInstantRouter();
+    </script>
   </body>
 </html>

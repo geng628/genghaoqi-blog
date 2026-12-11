@@ -3,7 +3,6 @@ import { render } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import TableOfContents from '../components/TableOfContents.astro';
 import SeriesSidebar from '../components/SeriesSidebar.astro';
-import ProseEnhancer from '../components/ProseEnhancer.astro';
 import type { NoteItem } from '../lib/notes';
 import { getSeriesMeta } from '../config/site';
 import { formatDate, formatDotDate, renderInlineTitle } from '../lib/markdown';
@@ -51,7 +50,7 @@ const hasToc = tocItems.length > 0;
           <a href={`/${note.section}/`} class="hover:underline underline-offset-4">
             {series ? series.title : '随记'}
           </a>
-          <span class="opacity-50">·</span>
+          <span class="text-[var(--muted-faint)]">·</span>
           <time datetime={formatDate(note.date)}>{formatDotDate(note.date)}</time>
         </div>
 
@@ -64,7 +63,7 @@ const hasToc = tocItems.length > 0;
           <span class="font-mono tabular-nums">全文约 {note.wordCount.toLocaleString('zh-CN')} 字 · 阅读约 {note.readingMinutes} 分钟</span>
           {note.tags.length > 0 && (
             <>
-              <span class="opacity-45">·</span>
+              <span class="text-[var(--muted-faint)]">·</span>
               <span class="space-x-2">
                 {note.tags.map((tag) => (
                   <a
@@ -162,6 +161,4 @@ const hasToc = tocItems.length > 0;
 
     <TableOfContents headings={headings} />
   </div>
-
-  <ProseEnhancer />
 </BaseLayout>

@@ -16,7 +16,7 @@ const titleHtml = renderInlineTitle(note.title);
 ---
 
 <article
-  class="note-card editorial-row py-5 border-b border-[var(--rule)] last:border-b-0 space-y-1.5"
+  class="note-card editorial-row group py-5 border-b border-[var(--rule)] last:border-b-0 space-y-1.5"
   data-tags={note.tags.join('|')}
   data-section={note.section}
   data-search={`${note.plainTitle} ${note.tags.join(' ')} ${note.excerpt}`.toLowerCase()}
@@ -28,7 +28,7 @@ const titleHtml = renderInlineTitle(note.title);
       )}
       {showSectionBadge && (
         <>
-          {indexNo !== undefined && <span class="opacity-45">·</span>}
+          {indexNo !== undefined && <span class="text-[var(--muted-faint)]">·</span>}
           <a href={`/${note.section}/`} class="hover:text-[var(--ink)] transition-colors">
             {sectionLabel}
           </a>
@@ -36,7 +36,7 @@ const titleHtml = renderInlineTitle(note.title);
       )}
       {note.tags.length > 0 && (
         <>
-          <span class="opacity-45">·</span>
+          <span class="text-[var(--muted-faint)]">·</span>
           <span class="font-sans text-[11.5px] space-x-2">
             {note.tags.slice(0, 3).map((tag) => (
               <a
@@ -53,7 +53,7 @@ const titleHtml = renderInlineTitle(note.title);
 
     <div class="flex items-center gap-2 shrink-0">
       <time datetime={formatDate(note.date)}>{formatDotDate(note.date)}</time>
-      <span class="hidden sm:inline opacity-45">·</span>
+      <span class="hidden sm:inline text-[var(--muted-faint)]">·</span>
       <span class="hidden sm:inline">{note.readingMinutes} min</span>
     </div>
   </div>
@@ -61,7 +61,7 @@ const titleHtml = renderInlineTitle(note.title);
   <h3 class="m-0 font-serif text-[18px] sm:text-[19px] font-semibold leading-snug text-[var(--ink)]">
     <a
       href={encodeURI(note.url)}
-      class="hover:text-[var(--accent)] transition-colors block"
+      class="group-hover:text-[var(--accent)] hover:text-[var(--accent)] transition-colors block"
       set:html={titleHtml}
     />
   </h3>

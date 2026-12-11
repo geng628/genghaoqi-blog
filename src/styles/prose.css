@@ -1,0 +1,291 @@
+/* =====================================================
+   Editorial Book Prose Typography, Code Frames & Booktabs Tables
+   ===================================================== */
+.prose {
+  font-family: var(--font-serif);
+  color: var(--body);
+  font-size: 1.06rem;
+  line-height: 1.98;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  font-family: var(--font-serif);
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  scroll-margin-top: 5.25rem;
+  position: relative;
+}
+
+.prose h2 {
+  font-size: 1.38rem;
+  margin: 2.7rem 0 1rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.prose h3 {
+  font-size: 1.15rem;
+  margin: 2rem 0 0.75rem;
+}
+
+.prose h4 {
+  font-size: 1.04rem;
+  margin: 1.55rem 0 0.5rem;
+}
+
+.prose .heading-anchor {
+  margin-left: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  font-weight: 400;
+  color: transparent;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.prose h2:hover .heading-anchor,
+.prose h3:hover .heading-anchor,
+.prose h4:hover .heading-anchor,
+.prose .heading-anchor:focus {
+  color: var(--muted);
+}
+
+.prose .heading-anchor:hover {
+  color: var(--accent);
+}
+
+.prose p {
+  margin: 0 0 1.35rem;
+}
+
+.prose a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--accent);
+  transition: color 0.15s ease;
+}
+
+.prose a:hover {
+  color: var(--accent);
+}
+
+.prose strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.prose ul,
+.prose ol {
+  margin: 0 0 1.4rem;
+  padding-left: 1.55rem;
+}
+
+.prose ul {
+  list-style-type: disc;
+}
+
+.prose ol {
+  list-style-type: decimal;
+}
+
+.prose li {
+  margin: 0.45rem 0;
+}
+
+.prose li::marker {
+  color: var(--muted);
+}
+
+.prose blockquote {
+  margin: 1.85rem 0;
+  padding: 0.9rem 1.25rem;
+  border-left: 2px solid var(--accent);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background-color: color-mix(in srgb, var(--code-bg) 55%, transparent);
+  color: var(--ink);
+  font-style: normal;
+}
+
+.prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 2.6rem 0;
+}
+
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.9rem auto;
+  border: 1px solid var(--rule);
+  background-color: var(--paper-raised);
+  cursor: zoom-in;
+  transition: opacity 0.18s ease;
+}
+
+.prose img:hover {
+  opacity: 0.94;
+}
+
+/* Inline code in prose */
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  padding: 0.1em 0.36em;
+  border-radius: 2px;
+  background-color: var(--code-bg);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+
+/* Sharp Archival Parchment Code Blocks */
+.prose .code-frame {
+  margin: 1.65rem 0;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background-color: var(--code-bg);
+  overflow: hidden;
+  font-family: var(--font-sans);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+.prose blockquote .code-frame {
+  background-color: var(--paper-raised);
+}
+
+.prose .code-frame-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.42rem 0.9rem;
+  background-color: var(--paper-raised);
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.prose .code-copy-btn {
+  padding: 0.12rem 0.55rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background-color: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.prose .code-copy-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.prose .code-copy-btn[data-copied="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.prose pre {
+  margin: 1.65rem 0;
+  padding: 1.05rem 1.2rem;
+  overflow-x: auto;
+  border-radius: 2px;
+  background-color: var(--code-bg) !important;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  font-size: 0.84rem;
+  line-height: 1.68;
+}
+
+.prose .code-frame pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent !important;
+}
+
+.prose pre code {
+  display: block;
+  min-width: max-content;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* Booktabs Print Tables (top/bottom strong rules, crisp horizontal hairlines, no noisy vertical grid) */
+.prose .table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.85rem 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  border-top: 2px solid var(--rule-strong);
+  border-bottom: 1.5px solid var(--rule-strong);
+}
+
+.prose th,
+.prose td {
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose thead th {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom: 1.5px solid var(--rule-strong);
+  background-color: transparent;
+}
+
+.prose tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.prose tbody tr:hover {
+  background-color: rgba(85, 137, 163, 0.05);
+}
+
+:root.dark .prose tbody tr:hover {
+  background-color: rgba(122, 167, 212, 0.065);
+}
+
+.prose tbody tr:last-child td {
+  border-bottom: 0;
+}

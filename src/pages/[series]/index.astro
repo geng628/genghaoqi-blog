@@ -1,0 +1,26 @@
+---
+import SeriesIndexView from '../../components/SeriesIndexView.astro';
+import { SERIES_MAP, type SeriesMeta } from '../../config/site';
+import { getNotesBySection, type NoteItem } from '../../lib/notes';
+
+export async function getStaticPaths() {
+  return Promise.all(
+    Object.values(SERIES_MAP).map(async (series) => ({
+      params: { series: series.id },
+      props: {
+        series,
+        notes: await getNotesBySection(series.id),
+      },
+    }))
+  );
+}
+
+interface Props {
+  series: SeriesMeta;
+  notes: NoteItem[];
+}
+
+const { series, notes } = Astro.props;
+---
+
+<SeriesIndexView series={series} notes={notes} />

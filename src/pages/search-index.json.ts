@@ -2,10 +2,11 @@ import type { APIRoute } from 'astro';
 import { getAllNotes } from '../lib/notes';
 import { getSeriesMeta } from '../config/site';
 import { formatDate } from '../lib/markdown';
+import type { SearchDoc } from '../types/search';
 
 export const GET: APIRoute = async () => {
   const notes = await getAllNotes();
-  const payload = notes.map((note) => {
+  const payload: SearchDoc[] = notes.map((note) => {
     const series = getSeriesMeta(note.section);
     return {
       title: note.plainTitle,
