@@ -1,0 +1,150 @@
+/* =====================================================
+   Tactile Press Feedback, Keyframes & Reduced Motion Guard
+   ===================================================== */
+/* 克制的顶栏与面板按钮按下微反馈（0-2px 锐角书志手感） */
+.rem-nav-trigger,
+#theme-toggle,
+[data-open-search],
+#rem-header-gallery-btn,
+.rem-seg-btn,
+.rem-art-chip,
+.rem-gallery-trigger,
+.showcase-hud-chip,
+.showcase-hud-btn,
+.rem-gallery-btn,
+.rem-density-stamp,
+.prose .code-copy-btn,
+#search-close {
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: 0.15s;
+  transition-timing-function: var(--ease-crisp);
+}
+
+.rem-nav-trigger:active,
+#theme-toggle:active,
+[data-open-search]:active,
+#rem-header-gallery-btn:active,
+.rem-seg-btn:active,
+.rem-art-chip:active,
+.rem-gallery-trigger:active,
+.showcase-hud-chip:active,
+.showcase-hud-btn:active,
+.rem-gallery-btn:active,
+.rem-density-stamp:active,
+.prose .code-copy-btn:active,
+#back-to-top:active,
+#search-close:active {
+  transform: scale(0.975);
+}
+
+.frontispiece-action:active {
+  transform: translateY(0) scale(0.975);
+}
+
+@keyframes rem-gentle-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.022);
+  }
+}
+
+@keyframes rem-gentle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) scale(1.006);
+  }
+}
+
+@keyframes rem-ice-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.75) rotate(45deg);
+  }
+  28% {
+    opacity: 0.62;
+  }
+  72% {
+    opacity: 0.38;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-7px, -20px, 0) scale(1.05) rotate(65deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #rem-fullscreen-backdrop,
+  .backdrop-album,
+  .backdrop-scene,
+  .backdrop-layer,
+  .backdrop-media,
+  .backdrop-veil,
+  .site-header,
+  .site-header::before,
+  .site-header::after,
+  .site-nav-indicator,
+  #route-loading-bar,
+  #back-to-top,
+  .paper-stage,
+  .home-frontispiece,
+  .paper-sheet,
+  .paper-sheet::before,
+  .paper-sheet::after,
+  #rem-showcase-hud,
+  .rem-popover,
+  .rem-gallery-lightbox,
+  .rem-gallery-shell,
+  .search-modal,
+  .search-modal-panel,
+  #image-lightbox,
+  #image-lightbox img,
+  .editorial-row,
+  .rem-bookplate-stage,
+  .rem-bookplate-artwork,
+  .rem-bookplate-media,
+  .rem-bookplate-video,
+  .rem-frontispiece-img,
+  .rem-frontispiece-video,
+  .rem-stamp-dock {
+    transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+
+  .rem-bookplate-float {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .rem-ice-field {
+    display: none !important;
+  }
+
+  .backdrop-media--video,
+  .rem-bookplate-video,
+  .rem-frontispiece-video,
+  .rem-gallery-video {
+    opacity: 0 !important;
+  }
+
+  .backdrop-layer--has-video .backdrop-media--static,
+  #rem-gallery-img.is-hidden,
+  .rem-gallery-stage.is-video-active #rem-gallery-img {
+    opacity: 1 !important;
+  }
+
+  html[data-rem-style="frontispiece"][data-rem-gallery="on"] .site-header,
+  html[data-rem-style="frontispiece"][data-rem-gallery="on"] .paper-sheet,
+  #rem-showcase-hud,
+  .rem-popover,
+  .rem-gallery-shell,
+  .search-modal-panel,
+  #image-lightbox img {
+    transform: none !important;
+  }
+}

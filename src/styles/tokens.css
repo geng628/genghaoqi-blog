@@ -1,0 +1,216 @@
+/* =====================================================
+   Font Faces & Design Tokens (Light / Dark / Clarity / Z-Index)
+   ===================================================== */
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/source-serif-4-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/source-serif-4-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/source-serif-4-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ease-crisp: cubic-bezier(0.2, 0.85, 0.25, 1);
+  --ease-spring: linear(0, 0.011, 0.044, 0.098, 0.172, 0.264, 0.371, 0.487, 0.606, 0.722, 0.827, 0.916, 0.985, 1.028, 1.045, 1.041, 1.028, 1.013, 1.002, 0.996, 0.996, 0.998, 1);
+  --site-header-h: 56px;
+
+  /* Unified Z-Index Layers */
+  --z-backdrop: 0;
+  --z-stage: 1;
+  --z-dock: 25;
+  --z-floating: 40;
+  --z-header: 45;
+  --z-showcase-dismiss: 50;
+  --z-showcase-hud: 60;
+  --z-popover: 65;
+  --z-progress: 70;
+  --z-loading-bar: 72;
+  --z-grain: 80;
+  --z-lightbox: 90;
+  --z-gallery: 95;
+  --z-search: 100;
+
+  /* Archival Cotton Paper (Light) */
+  --bg: #f8f5ef;
+  --paper-raised: #fdfbf7;
+  --code-bg: #efeae0;
+  --ink: #1a1816;
+  --body: #322e29;
+  --muted: #756e65;
+  --muted-soft: rgba(117, 110, 101, 0.68);
+  --muted-faint: rgba(117, 110, 101, 0.48);
+  --rule: #dcd5c9;
+  --rule-strong: #1a1816;
+  --accent: #a83c24;
+  --accent-hover: #872d19;
+  --accent-soft: rgba(168, 60, 36, 0.09);
+  --rem-aqua: #5589a3;
+  --rem-aqua-soft: rgba(85, 137, 163, 0.14);
+  --rem-aqua-wash: rgba(85, 137, 163, 0.055);
+  --rem-aqua-line: rgba(85, 137, 163, 0.34);
+  --rem-ice-glow: rgba(142, 194, 224, 0.75);
+  --grain-opacity: 0.038;
+
+  /* Translucent Archival Vellum Sheet (Frontispiece Mode - Light, Default: Airy 清透) */
+  --paper-sheet-bg: rgba(248, 245, 239, 0.56);
+  --paper-sheet-bg-wide: rgba(248, 245, 239, 0.64);
+  --paper-sheet-bg-mobile: rgba(248, 245, 239, 0.68);
+  --paper-sheet-border: rgba(26, 24, 22, 0.13);
+  --paper-sheet-inner: rgba(255, 253, 248, 0.56);
+  --paper-sheet-top-glint: rgba(255, 254, 250, 0.86);
+  --paper-sheet-shadow: 0 18px 46px -24px rgba(26, 24, 22, 0.16), 0 1px 8px -2px rgba(26, 24, 22, 0.05);
+  --paper-blur: 7px;
+  --backdrop-veil: linear-gradient(
+    180deg,
+    rgba(248, 245, 239, 0) 0%,
+    rgba(248, 245, 239, 0) 54%,
+    rgba(248, 245, 239, 0.04) 78%,
+    rgba(248, 245, 239, 0.08) 100%
+  );
+  --hud-bg: rgba(248, 245, 239, 0.86);
+  --hud-border: rgba(26, 24, 22, 0.16);
+  --frontispiece-chip-bg: rgba(248, 245, 239, 0.76);
+  --frontispiece-chip-border: rgba(26, 24, 22, 0.13);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --site-header-h: 60px;
+  }
+}
+
+/* 昼间「护眼」档（data-rem-clarity="comfort"）：略稳重不透字，适合长时间深度精读源码 */
+html:not(.dark)[data-rem-clarity="comfort"] {
+  --paper-sheet-bg: rgba(248, 245, 239, 0.72);
+  --paper-sheet-bg-wide: rgba(248, 245, 239, 0.78);
+  --paper-sheet-bg-mobile: rgba(248, 245, 239, 0.82);
+  --paper-blur: 10px;
+  --backdrop-veil: linear-gradient(
+    180deg,
+    rgba(248, 245, 239, 0) 0%,
+    rgba(248, 245, 239, 0) 46%,
+    rgba(248, 245, 239, 0.08) 72%,
+    rgba(248, 245, 239, 0.15) 100%
+  );
+}
+
+/* 昼间开屏画境高通透态加深字色与微透扎实代码块底色，确保晚霞 0.56 薄纱上文字与代码依然锋利 */
+html:not(.dark)[data-rem-style="frontispiece"] {
+  --ink: #141210;
+  --body: #221f1b;
+  --muted: #4f4941;
+  --muted-soft: rgba(79, 73, 65, 0.68);
+  --muted-faint: rgba(79, 73, 65, 0.48);
+  --rule: rgba(20, 18, 16, 0.18);
+  --code-bg: rgba(244, 239, 229, 0.84);
+  --paper-raised: rgba(253, 251, 247, 0.88);
+}
+
+:root.dark {
+  /* Midnight Obsidian Slate (Dark — Neutral-Cool Archival Ink) */
+  --bg: #111318;
+  --paper-raised: #181b22;
+  --code-bg: rgba(24, 27, 34, 0.92);
+  --ink: #ece9e2;
+  --body: #d3d1cc;
+  --muted: #9498a3;
+  --muted-soft: rgba(148, 152, 163, 0.68);
+  --muted-faint: rgba(148, 152, 163, 0.48);
+  --rule: #272b36;
+  --rule-strong: #d7d4cc;
+  --accent: #d8835b;
+  --accent-hover: #ea9a74;
+  --accent-soft: rgba(216, 131, 91, 0.15);
+  --rem-aqua: #7aa7d4;
+  --rem-aqua-soft: rgba(122, 167, 212, 0.17);
+  --rem-aqua-wash: rgba(122, 167, 212, 0.08);
+  --rem-aqua-line: rgba(122, 167, 212, 0.36);
+  --rem-ice-glow: rgba(176, 214, 248, 0.86);
+  --grain-opacity: 0.024;
+
+  /* Translucent Obsidian Sheet (Frontispiece Mode - Dark, Default: Airy 清透) */
+  --paper-sheet-bg: rgba(17, 19, 24, 0.62);
+  --paper-sheet-bg-wide: rgba(17, 19, 24, 0.78);
+  --paper-sheet-bg-mobile: rgba(17, 19, 24, 0.74);
+  --paper-sheet-border: rgba(226, 232, 246, 0.14);
+  --paper-sheet-inner: rgba(226, 232, 246, 0.05);
+  --paper-sheet-top-glint: rgba(226, 232, 246, 0.20);
+  --paper-sheet-shadow: 0 24px 58px -22px rgba(0, 0, 0, 0.64), 0 2px 12px -2px rgba(0, 0, 0, 0.36);
+  --paper-blur: 8px;
+  --backdrop-veil: linear-gradient(
+    180deg,
+    rgba(17, 19, 24, 0) 0%,
+    rgba(17, 19, 24, 0) 52%,
+    rgba(17, 19, 24, 0.08) 76%,
+    rgba(17, 19, 24, 0.18) 100%
+  );
+  --hud-bg: rgba(17, 19, 24, 0.86);
+  --hud-border: rgba(226, 232, 246, 0.18);
+  --frontispiece-chip-bg: rgba(17, 19, 24, 0.72);
+  --frontispiece-chip-border: rgba(226, 232, 246, 0.18);
+}
+
+/* 夜间「护眼」档（data-rem-clarity="comfort"）：稳重深月岩防累眼 */
+html.dark[data-rem-clarity="comfort"] {
+  --paper-sheet-bg: rgba(17, 19, 24, 0.78);
+  --paper-sheet-bg-wide: rgba(17, 19, 24, 0.88);
+  --paper-sheet-bg-mobile: rgba(17, 19, 24, 0.86);
+  --paper-blur: 12px;
+  --backdrop-veil: linear-gradient(
+    180deg,
+    rgba(17, 19, 24, 0) 0%,
+    rgba(17, 19, 24, 0) 44%,
+    rgba(17, 19, 24, 0.14) 70%,
+    rgba(17, 19, 24, 0.28) 100%
+  );
+}
+
+/* 夜间开屏画境高通透态提亮清澈字色与扎实代码底色，紫薇/花原/冬雪通透伴读且绝不发脏 */
+html.dark[data-rem-style="frontispiece"] {
+  --ink: #f3f1ec;
+  --body: #dcdad5;
+  --muted: #a3a8b5;
+  --muted-soft: rgba(163, 168, 181, 0.68);
+  --muted-faint: rgba(163, 168, 181, 0.48);
+  --rule: rgba(226, 232, 246, 0.16);
+  --code-bg: rgba(21, 24, 32, 0.86);
+  --paper-raised: rgba(22, 25, 34, 0.90);
+}

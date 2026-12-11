@@ -6,6 +6,7 @@ import {
   DAY_FRONTISPIECE_SCENES,
   NIGHT_FRONTISPIECE_SCENES,
   getDayScene,
+  type RemAlbumScene,
 } from '../config/theme-bg';
 
 export type BookplateLayout = 'standard' | 'article' | 'article-3col';
@@ -37,21 +38,63 @@ const stageStyle = [
   `--rem-op-dark-clear:${bookplateOpacity.dark.clear}`,
 ].join(';');
 
-const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=document.getElementById('rem-fullscreen-backdrop');if(!b||d.remStyle!=='frontispiece')return;var s=b.querySelector('.backdrop-scene[data-fs-scene-id="'+d.remEffectiveScene+'"]');if(!s)return;s.classList.add('is-active');if(d.remLiveActive==='true'){var v=s.querySelector('video[data-fs-video]');if(v&&v.dataset.poster&&!v.getAttribute('poster'))v.poster=v.dataset.poster}else{var i=s.querySelector('img[data-src]');if(i&&!i.getAttribute('src')){i.fetchPriority='high';i.src=i.dataset.src}}})();`;
+function buildLayerStyle(scene: RemAlbumScene): string {
+  const vars = [
+    `--pos-desktop:${scene.frontispiecePos.desktop}`,
+    `--pos-mobile:${scene.frontispiecePos.mobile}`,
+  ];
+  if (scene.frontispieceVideoPos) {
+    vars.push(`--video-pos-desktop:${scene.frontispieceVideoPos.desktop}`);
+    vars.push(`--video-pos-mobile:${scene.frontispieceVideoPos.mobile}`);
+  }
+  const f = scene.frontispieceFrame;
+  if (f) {
+    if (f.staticHeightMobile) vars.push(`--fs-static-h-mobile:${f.staticHeightMobile}`);
+    if (f.staticTopMobile) vars.push(`--fs-static-top-mobile:${f.staticTopMobile}`);
+    if (f.staticFilterMobile) vars.push(`--fs-static-filter-mobile:${f.staticFilterMobile}`);
+    if (f.videoHeightMobile) vars.push(`--fs-video-h-mobile:${f.videoHeightMobile}`);
+    if (f.videoTopMobile) vars.push(`--fs-video-top-mobile:${f.videoTopMobile}`);
+    if (f.staticHeightDesktop) vars.push(`--fs-static-h-desktop:${f.staticHeightDesktop}`);
+    if (f.staticTopDesktop) vars.push(`--fs-static-top-desktop:${f.staticTopDesktop}`);
+    if (f.staticMaskDesktop) vars.push(`--fs-static-mask-desktop:${f.staticMaskDesktop}`);
+    if (f.staticFilterDesktop) vars.push(`--fs-static-filter-desktop:${f.staticFilterDesktop}`);
+    if (f.videoHeightDesktop) vars.push(`--fs-video-h-desktop:${f.videoHeightDesktop}`);
+    if (f.videoTopDesktop) vars.push(`--fs-video-top-desktop:${f.videoTopDesktop}`);
+    if (f.staticFilter) vars.push(`--fs-static-filter:${f.staticFilter}`);
+  }
+  return vars.join(';');
+}
+
+const initVeilFrame = initDayScene.frontispieceFrame;
+const initVeilStyle = [
+  initVeilFrame?.videoVeilMobile ? `--fs-video-veil-mobile:${initVeilFrame.videoVeilMobile}` : '',
+  initVeilFrame?.videoVeilDesktop ? `--fs-video-veil-desktop:${initVeilFrame.videoVeilDesktop}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+const initHasVideoVeil = Boolean(initVeilFrame?.videoVeilMobile || initVeilFrame?.videoVeilDesktop);
+
+const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=document.getElementById('rem-fullscreen-backdrop');if(!b||d.remStyle!=='frontispiece')return;var s=b.querySelector('.backdrop-scene[data-fs-scene-id="'+d.remEffectiveScene+'"]');if(!s)return;s.classList.add('is-active');var veil=b.querySelector('.backdrop-veil');if(veil){var vm=s.dataset.videoVeilMobile||'',vd=s.dataset.videoVeilDesktop||'';veil.dataset.hasVideoVeil=(vm||vd)?'true':'false';if(vm)veil.style.setProperty('--fs-video-veil-mobile',vm);else veil.style.removeProperty('--fs-video-veil-mobile');if(vd)veil.style.setProperty('--fs-video-veil-desktop',vd);else veil.style.removeProperty('--fs-video-veil-desktop')}if(d.remLiveActive==='true'){var v=s.querySelector('video[data-fs-video]');if(v&&v.dataset.poster&&!v.getAttribute('poster'))v.poster=v.dataset.poster}else{var i=s.querySelector('img[data-src]');if(i&&!i.getAttribute('src')){i.fetchPriority='high';i.src=i.dataset.src}}})();`;
 ---
 
 {/* 形态一：开屏画境全屏背景层（常驻 DOM 绝不销毁，视频硬件级零中断，零首屏隐藏图） */}
 <div id="rem-fullscreen-backdrop" aria-hidden="true">
   <div class="backdrop-album backdrop-album--day">
     {DAY_FRONTISPIECE_SCENES.map((scene) => (
-      <div class="backdrop-scene" data-fs-scene-id={scene.id} data-fs-album="day">
+      <div
+        class="backdrop-scene"
+        data-fs-scene-id={scene.id}
+        data-fs-album="day"
+        data-video-veil-mobile={scene.frontispieceFrame?.videoVeilMobile}
+        data-video-veil-desktop={scene.frontispieceFrame?.videoVeilDesktop}
+      >
         <div
           class:list={[
             'backdrop-layer',
             scene.frontispieceBlend === 'multiply' && 'backdrop-layer--multiply',
             Boolean(scene.liveVideoSrc || scene.liveVideoMp4Src) && 'backdrop-layer--has-video',
           ]}
-          style={`--pos-desktop:${scene.frontispiecePos.desktop};--pos-mobile:${scene.frontispiecePos.mobile};${scene.frontispieceVideoPos ? `--video-pos-desktop:${scene.frontispieceVideoPos.desktop};--video-pos-mobile:${scene.frontispieceVideoPos.mobile};` : ''}`}
+          style={buildLayerStyle(scene)}
         >
           <img
             class="backdrop-media backdrop-media--static"
@@ -82,13 +125,19 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
 
   <div class="backdrop-album backdrop-album--night">
     {NIGHT_FRONTISPIECE_SCENES.map((scene) => (
-      <div class="backdrop-scene" data-fs-scene-id={scene.id} data-fs-album="night">
+      <div
+        class="backdrop-scene"
+        data-fs-scene-id={scene.id}
+        data-fs-album="night"
+        data-video-veil-mobile={scene.frontispieceFrame?.videoVeilMobile}
+        data-video-veil-desktop={scene.frontispieceFrame?.videoVeilDesktop}
+      >
         <div
           class:list={[
             'backdrop-layer',
             Boolean(scene.liveVideoSrc || scene.liveVideoMp4Src) && 'backdrop-layer--has-video',
           ]}
-          style={`--pos-desktop:${scene.frontispiecePos.desktop};--pos-mobile:${scene.frontispiecePos.mobile};${scene.frontispieceVideoPos ? `--video-pos-desktop:${scene.frontispieceVideoPos.desktop};--video-pos-mobile:${scene.frontispieceVideoPos.mobile};` : ''}`}
+          style={buildLayerStyle(scene)}
         >
           <img
             class="backdrop-media backdrop-media--static"
@@ -117,7 +166,11 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
     ))}
   </div>
 
-  <div class="backdrop-veil"></div>
+  <div
+    class="backdrop-veil"
+    data-has-video-veil={initHasVideoVeil ? 'true' : 'false'}
+    style={initVeilStyle || undefined}
+  ></div>
   {particles.enabled && <canvas id="rem-particle-canvas" width="0" height="0"></canvas>}
 </div>
 <script is:inline set:html={firstPaintMediaScript} />
@@ -486,6 +539,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
 
     let fsScenes: HTMLElement[] = [];
     let fsVideos: HTMLVideoElement[] = [];
+    let fsVeilEl: HTMLElement | null = null;
     let fsCaptionEls: HTMLElement[] = [];
     let showcaseDismiss: HTMLButtonElement | null = null;
     let showcaseHud: HTMLElement | null = null;
@@ -586,6 +640,7 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
 
       fsScenes = Array.from(document.querySelectorAll<HTMLElement>('.backdrop-scene[data-fs-scene-id]'));
       fsVideos = Array.from(document.querySelectorAll<HTMLVideoElement>('[data-fs-video]'));
+      fsVeilEl = document.querySelector<HTMLElement>('#rem-fullscreen-backdrop .backdrop-veil');
       for (const v of fsVideos) bindVideoGuards(v);
 
       fsCaptionEls = Array.from(
@@ -1065,9 +1120,26 @@ const firstPaintMediaScript = `(()=>{var d=document.documentElement.dataset,b=do
         if (root.dataset.remBookplateRender !== bpScene.bookplateStyle) {
           root.dataset.remBookplateRender = bpScene.bookplateStyle;
         }
+        const nextTone = bpScene.bookplateTone ?? 'default';
+        if (root.dataset.remBookplateTone !== nextTone) {
+          root.dataset.remBookplateTone = nextTone;
+        }
         const nextLiveAttr = liveNow ? 'true' : 'false';
         if (root.dataset.remLiveActive !== nextLiveAttr) {
           root.dataset.remLiveActive = nextLiveAttr;
+        }
+
+        if (fsVeilEl) {
+          const vm = effScene.frontispieceFrame?.videoVeilMobile || '';
+          const vd = effScene.frontispieceFrame?.videoVeilDesktop || '';
+          const nextHasVeil = vm || vd ? 'true' : 'false';
+          if (fsVeilEl.dataset.hasVideoVeil !== nextHasVeil) {
+            fsVeilEl.dataset.hasVideoVeil = nextHasVeil;
+          }
+          if (vm) fsVeilEl.style.setProperty('--fs-video-veil-mobile', vm);
+          else fsVeilEl.style.removeProperty('--fs-video-veil-mobile');
+          if (vd) fsVeilEl.style.setProperty('--fs-video-veil-desktop', vd);
+          else fsVeilEl.style.removeProperty('--fs-video-veil-desktop');
         }
 
         // 2. 开屏画境激活态标记、按需静态图赋值与全屏视频严格互斥调度

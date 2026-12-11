@@ -1,0 +1,217 @@
+/* =====================================================
+   Unified Fixed Dual-State Archival Header & Nav Indicator
+   ===================================================== */
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-header);
+  width: 100%;
+  background-color: transparent;
+  border-bottom: 0;
+  transition:
+    opacity 0.28s var(--ease-crisp),
+    transform 0.28s var(--ease-crisp),
+    background-color 0.2s var(--ease-crisp);
+}
+
+.site-header-inner {
+  max-width: 1140px;
+}
+
+html[data-rem-style="frontispiece"] .site-header-inner {
+  max-width: 1100px;
+}
+
+/* 双态背板伪元素：::after 为页顶无硬边柔雾，::before 为预置吸顶薄纱（仅动画 opacity，绝不对 backdrop-filter 做过渡） */
+.site-header::before,
+.site-header::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.2s var(--ease-crisp);
+}
+
+.site-header::after {
+  inset: 0 0 -14px 0;
+}
+
+.site-header::before {
+  inset: 0;
+  border-bottom: 1px solid transparent;
+}
+
+/* 昼间开屏画境：页顶未滚动态 —— 无硬边透明单向柔雾 */
+html:not(.dark)[data-rem-style="frontispiece"] .site-header::after {
+  background: linear-gradient(
+    180deg,
+    rgba(248, 245, 239, 0.58) 0%,
+    rgba(248, 245, 239, 0.22) 68%,
+    rgba(248, 245, 239, 0) 100%
+  );
+}
+
+html:not(.dark)[data-rem-style="frontispiece"] .site-header:not([data-header-scrolled="true"])::after {
+  opacity: 1;
+}
+
+/* 昼间开屏画境：下滚吸顶态 —— 暖宣纸薄纱 + 1px 细装帧线 */
+html:not(.dark)[data-rem-style="frontispiece"] .site-header::before {
+  background-color: rgba(248, 245, 239, 0.78);
+  border-bottom-color: rgba(26, 24, 22, 0.12);
+  -webkit-backdrop-filter: blur(10px) saturate(1.06);
+  backdrop-filter: blur(10px) saturate(1.06);
+}
+
+html:not(.dark)[data-rem-style="frontispiece"][data-rem-clarity="comfort"] .site-header::before {
+  background-color: rgba(248, 245, 239, 0.86);
+}
+
+/* 夜间开屏画境：页顶未滚动态 —— 无硬边深月岩单向柔雾 */
+html.dark[data-rem-style="frontispiece"] .site-header::after {
+  background: linear-gradient(
+    180deg,
+    rgba(17, 19, 24, 0.56) 0%,
+    rgba(17, 19, 24, 0.22) 68%,
+    rgba(17, 19, 24, 0) 100%
+  );
+}
+
+html.dark[data-rem-style="frontispiece"] .site-header:not([data-header-scrolled="true"])::after {
+  opacity: 1;
+}
+
+/* 夜间开屏画境：下滚吸顶态 —— 深月岩薄纱 + 1px 冷银细底线 */
+html.dark[data-rem-style="frontispiece"] .site-header::before {
+  background-color: rgba(17, 19, 24, 0.82);
+  border-bottom-color: rgba(226, 232, 246, 0.13);
+  -webkit-backdrop-filter: blur(10px) saturate(1.06);
+  backdrop-filter: blur(10px) saturate(1.06);
+}
+
+html.dark[data-rem-style="frontispiece"][data-rem-clarity="comfort"] .site-header::before {
+  background-color: rgba(17, 19, 24, 0.90);
+}
+
+/* 下滚越过顶部哨兵后，仅动画 opacity 浮现薄纱顶栏（data-header-scrolled 下沉至 #site-header，避免根级重匹配） */
+html[data-rem-style="frontispiece"] .site-header[data-header-scrolled="true"]::before {
+  opacity: 1;
+}
+
+/* 页顶透明柔雾态文字对比度精调，确保全部昼/夜原画上文字与图标清晰锐利 */
+html:not(.dark)[data-rem-style="frontispiece"] .site-header:not([data-header-scrolled="true"]) {
+  --muted: #35302a;
+  --rule: rgba(20, 18, 16, 0.24);
+  text-shadow:
+    0 1px 0 rgba(255, 253, 248, 0.72),
+    0 0 10px rgba(248, 245, 239, 0.68);
+}
+
+html.dark[data-rem-style="frontispiece"] .site-header:not([data-header-scrolled="true"]) {
+  --ink: #f6f4ef;
+  --muted: #cfd4e0;
+  --rule: rgba(226, 232, 246, 0.26);
+  text-shadow:
+    0 1px 2px rgba(6, 8, 12, 0.85),
+    0 0 10px rgba(10, 12, 18, 0.62);
+}
+
+html:not(.dark)[data-rem-style="frontispiece"] .site-header:not([data-header-scrolled="true"]) .rem-nav-trigger {
+  background-color: rgba(248, 245, 239, 0.36);
+}
+
+html.dark[data-rem-style="frontispiece"] .site-header:not([data-header-scrolled="true"]) .rem-nav-trigger {
+  background-color: rgba(17, 19, 24, 0.38);
+}
+
+/* 藏书票形态：100% 干净不透明宣纸/月岩，零毛玻璃负担，双伪元素彻底隐藏 */
+html[data-rem-style="bookplate"] .site-header {
+  background-color: var(--bg);
+  box-shadow: inset 0 -1px 0 var(--rule);
+}
+
+html[data-rem-style="bookplate"] .site-header::before,
+html[data-rem-style="bookplate"] .site-header::after {
+  display: none;
+}
+
+/* 开屏画境全屏赏图模式：平滑淡出顶栏，完整让出整张原画 */
+html[data-rem-style="frontispiece"][data-rem-gallery="on"] .site-header {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 顶栏主导航与纯 GPU 朱砂红滑动指示条 */
+.site-nav-link {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.site-nav-link:hover,
+.site-nav-link.is-active {
+  color: var(--ink);
+}
+
+.site-nav-link.is-active {
+  font-weight: 600;
+}
+
+/* 首屏 JS 测量完成前由伪元素零闪烁承接静态下划线 */
+.site-nav:not([data-indicator-ready="true"]) .site-nav-link.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--accent);
+}
+
+.site-nav-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 2px;
+  background-color: var(--accent);
+  transform-origin: left center;
+  transform: translate3d(0, 0, 0) scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition:
+    transform 220ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 160ms ease;
+}
+
+.rem-trigger-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background-color: var(--muted);
+  opacity: 0.65;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+html[data-rem-style="frontispiece"] .rem-trigger-dot {
+  background-color: var(--accent);
+  opacity: 0.9;
+}
+
+html[data-rem-style="bookplate"] .rem-trigger-dot {
+  background-color: var(--rem-aqua);
+  opacity: 0.95;
+}
+
+html[data-rem-live-active="true"] .rem-trigger-dot {
+  border-radius: 9999px;
+  background-color: #6bc6f5;
+  box-shadow: 0 0 6px rgba(107, 198, 245, 0.85);
+  opacity: 1;
+}

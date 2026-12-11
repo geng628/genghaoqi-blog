@@ -24,6 +24,24 @@ export type RemClarityMode = 'airy' | 'comfort';
 export type RemDensityMode = 'clear' | 'subtle';
 export type RemGalleryMode = 'off' | 'on';
 export type BookplateRenderStyle = 'multiply-paper' | 'feathered-plate' | 'cutout-stand';
+export type BookplateTone = 'default' | 'dusk';
+
+export interface RemFrontispieceFrame {
+  staticHeightMobile?: string;
+  staticTopMobile?: string;
+  staticFilterMobile?: string;
+  videoHeightMobile?: string;
+  videoTopMobile?: string;
+  staticHeightDesktop?: string;
+  staticTopDesktop?: string;
+  staticMaskDesktop?: string;
+  staticFilterDesktop?: string;
+  videoHeightDesktop?: string;
+  videoTopDesktop?: string;
+  staticFilter?: string;
+  videoVeilMobile?: string;
+  videoVeilDesktop?: string;
+}
 
 export interface RemAlbumScene {
   id: RemSceneId;
@@ -73,8 +91,12 @@ export interface RemAlbumScene {
   videoPos?: string;
   /** 开屏画境融合模式（昼间纯白樱枝采用 multiply 融纸） */
   frontispieceBlend?: 'normal' | 'multiply';
+  /** 开屏画境构图框、遮罩与视频底缘羽化参数（单一真源驱动 CSS 变量，零硬编码场景 ID） */
+  frontispieceFrame?: RemFrontispieceFrame;
   /** 藏书票渲染风格 */
   bookplateStyle: BookplateRenderStyle;
+  /** 藏书票明暗微调档位（默认 / 暮色压暗） */
+  bookplateTone?: BookplateTone;
 }
 
 export interface RemThemeConfig {
@@ -113,6 +135,12 @@ export interface RemThemeConfig {
   nightScenes: RemAlbumScene[];
 }
 
+const FULL_BLEED_FEATHERED_FRAME: RemFrontispieceFrame = {
+  staticHeightDesktop: '100vh',
+  staticTopDesktop: '0',
+  staticMaskDesktop: 'linear-gradient(180deg, #000 0%, #000 84%, transparent 100%)',
+};
+
 export const DAY_SCENES: RemAlbumScene[] = [
   {
     id: 'cathedral',
@@ -135,6 +163,19 @@ export const DAY_SCENES: RemAlbumScene[] = [
     cornerPos: '56% 26%',
     videoPos: '55% 28%',
     frontispieceBlend: 'normal',
+    frontispieceFrame: {
+      staticHeightDesktop: '83vh',
+      staticTopDesktop: '-2.5vh',
+      staticMaskDesktop: 'linear-gradient(180deg, #000 0%, #000 80%, transparent 100%)',
+      videoHeightMobile: 'min(50vh, 410px)',
+      videoTopMobile: '-28px',
+      videoHeightDesktop: '86vh',
+      videoTopDesktop: '-6vh',
+      videoVeilMobile:
+        'linear-gradient(180deg, rgba(248, 245, 239, 0) 0%, rgba(248, 245, 239, 0) calc(min(50vh, 410px) * 0.7 - 28px), #f8f5ef calc(min(50vh, 410px) - 28px), #f8f5ef 100%)',
+      videoVeilDesktop:
+        'linear-gradient(180deg, rgba(248, 245, 239, 0) 0%, rgba(248, 245, 239, 0) 64vh, #f8f5ef 80vh, #f8f5ef 100%)',
+    },
     bookplateStyle: 'feathered-plate',
   },
   {
@@ -189,6 +230,7 @@ export const DAY_SCENES: RemAlbumScene[] = [
     platePos: '68% 18%',
     cornerPos: '78% 18%',
     frontispieceBlend: 'normal',
+    frontispieceFrame: FULL_BLEED_FEATHERED_FRAME,
     bookplateStyle: 'feathered-plate',
   },
   {
@@ -207,6 +249,7 @@ export const DAY_SCENES: RemAlbumScene[] = [
     platePos: '50% 22%',
     cornerPos: '50% 24%',
     frontispieceBlend: 'normal',
+    frontispieceFrame: FULL_BLEED_FEATHERED_FRAME,
     bookplateStyle: 'feathered-plate',
   },
   {
@@ -246,6 +289,7 @@ export const NIGHT_SCENES: RemAlbumScene[] = [
     platePos: '62% 18%',
     cornerPos: '76% 24%',
     frontispieceBlend: 'normal',
+    frontispieceFrame: FULL_BLEED_FEATHERED_FRAME,
     bookplateStyle: 'feathered-plate',
   },
   {
@@ -264,6 +308,7 @@ export const NIGHT_SCENES: RemAlbumScene[] = [
     platePos: '68% 34%',
     cornerPos: '70% 32%',
     frontispieceBlend: 'normal',
+    frontispieceFrame: FULL_BLEED_FEATHERED_FRAME,
     bookplateStyle: 'feathered-plate',
   },
   {
@@ -287,6 +332,24 @@ export const NIGHT_SCENES: RemAlbumScene[] = [
     cornerPos: '30% 26%',
     videoPos: '34% 26%',
     frontispieceBlend: 'normal',
+    frontispieceFrame: {
+      staticHeightMobile: 'min(49vh, 405px)',
+      staticTopMobile: '-16px',
+      staticFilterMobile: 'brightness(0.92) contrast(1.02)',
+      videoHeightMobile: 'min(49vh, 405px)',
+      videoTopMobile: '-10px',
+      staticHeightDesktop: '85vh',
+      staticTopDesktop: '-1vh',
+      staticFilterDesktop: 'brightness(0.93) contrast(1.02)',
+      staticMaskDesktop:
+        'linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, #000 10%, #000 76%, transparent 100%)',
+      videoHeightDesktop: '84vh',
+      videoTopDesktop: '-1vh',
+      videoVeilMobile:
+        'linear-gradient(180deg, rgba(17, 19, 24, 0.12) 0%, rgba(17, 19, 24, 0.08) calc(min(49vh, 405px) * 0.7 - 10px), #111318 calc(min(49vh, 405px) - 10px), #111318 100%)',
+      videoVeilDesktop:
+        'linear-gradient(180deg, rgba(17, 19, 24, 0.14) 0%, rgba(17, 19, 24, 0.07) 9vh, rgba(17, 19, 24, 0.07) 61vh, #111318 83vh, #111318 100%)',
+    },
     bookplateStyle: 'feathered-plate',
   },
   {
@@ -305,7 +368,12 @@ export const NIGHT_SCENES: RemAlbumScene[] = [
     platePos: '50% 22%',
     cornerPos: '50% 24%',
     frontispieceBlend: 'normal',
+    frontispieceFrame: {
+      ...FULL_BLEED_FEATHERED_FRAME,
+      staticFilter: 'brightness(0.86) contrast(1.04) saturate(1.02)',
+    },
     bookplateStyle: 'feathered-plate',
+    bookplateTone: 'dusk',
   },
 ];
 
