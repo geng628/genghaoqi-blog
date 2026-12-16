@@ -9,6 +9,10 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
 
+# 禁止默认 Cloudflare Pages 域名被搜索引擎收录，仅保留主域名 genghaoqi.com
+https://notes-site-4x9k.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
 /_astro/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable

@@ -16,18 +16,20 @@
 genghaoqi-blog/
 ├── astro.config.mjs                # Astro 5 + Tailwind v4 + Shiki 双主题 + rehypeProseEnhance + 热监听
 ├── ops/
-│   ├── nginx-genghaoqi.conf        # 线上 Nginx HTTP/2 + Gzip + 分级缓存配置
-│   └── apply-nginx-perf.sh         # Nginx 安全备份、重载与 10 项响应头自动复验脚本
+│   ├── nginx-genghaoqi.conf        # 归档：原自建 VPS Nginx HTTP/2 + Gzip + 分级缓存配置
+│   └── apply-nginx-perf.sh         # 归档：原 Nginx 备份、重载与响应头复验脚本
+├── public/
+│   ├── _headers                    # Cloudflare Pages 分级缓存头与 *.pages.dev 防收录规则
+│   └── ...                         # 本地 WebFont、纸纹底图与昼夜双画册媒体资产
 ├── scripts/
 │   ├── sync-content.mjs            # 从 ~/blog-content 同步笔记与图片到 src/content/notes/
 │   ├── new-note.mjs                # 一键新建带标准 Frontmatter 的笔记
 │   ├── check-file-sizes.mjs        # 源码单文件 <= 450 行体量门禁
 │   ├── verify-regression.mjs       # 基于 ego-browser 的 9 项浏览器回归与性能门禁
-│   └── deploy.sh                   # 分支防呆检查 -> 静态构建 -> 发布 /var/www/blog 并备份
+│   └── deploy.sh                   # 分支防呆检查 -> 静态构建 -> 发布 Cloudflare Pages 并推送私有内容备份
 ├── tests/
 │   ├── unit/                       # Node 原生 node:test 零依赖核心单测套件
 │   └── e2e/                        # 浏览器回归与性能子套件
-├── public/                         # 本地 WebFont、纸纹底图与昼夜双画册媒体资产
 └── src/
     ├── config/
     │   ├── site.ts                 # 站点元信息、导航与专栏配置（新增专栏仅改此处）
@@ -65,7 +67,7 @@ npm run test:unit       # Node 原生零依赖单测套件
 npm run check:sizes     # 源码单文件 <= 450 行体量守卫
 npm run test:e2e        # ego-browser 9 项回归与性能门禁（默认 http://127.0.0.1:4323/）
 
-# 4. 合并到 main 后安全部署上线（支持先 --dry-run 预演）
+# 4. 合并到 main 后安全部署上线到 Cloudflare Pages（支持先 --dry-run 预演）
 npm run deploy -- --dry-run
 npm run deploy
 ```
