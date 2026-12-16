@@ -1,0 +1,38 @@
+# Cloudflare Pages 静态缓存与基础安全响应头配置
+# 与原 ops/nginx-genghaoqi.conf 的两级缓存策略保持一致：
+#   - 默认（HTML 页面、search-index.json 等）：60s 短强缓存 + 24h 后台保鲜
+#   - 不可变静态资产（_astro / fonts / images/bg / paper-grain.webp）：1 年 immutable
+#   - 索引与元文件（index.xml / robots.txt / 404.html）：no-cache
+
+/*
+  Cache-Control: public, max-age=60, stale-while-revalidate=86400
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/_astro/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/images/bg/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/images/paper-grain.webp
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/index.xml
+  ! Cache-Control
+  Cache-Control: public, no-cache
+
+/robots.txt
+  ! Cache-Control
+  Cache-Control: public, no-cache
+
+/404.html
+  ! Cache-Control
+  Cache-Control: public, no-cache
