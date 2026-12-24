@@ -20,6 +20,7 @@ export const NAV_ITEMS = [
   { label: '首页', href: '/' },
   { label: '笔记', href: '/posts/' },
   { label: '专栏', href: '/series/' },
+  { label: '作品', href: '/works/' },
   { label: '标签', href: '/tags/' },
 ];
 

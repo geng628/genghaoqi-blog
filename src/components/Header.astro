@@ -20,20 +20,22 @@ function isActive(href: string): boolean {
 ---
 
 <header id="site-header" data-header-scrolled="false" class="site-header fixed top-0 left-0 right-0 z-45 w-full">
-  <div class="site-header-inner relative z-[1] mx-auto w-full h-14 sm:h-[60px] px-3 sm:px-6 md:px-8 flex items-center justify-between gap-1.5 sm:gap-5">
+  <div class="site-header-inner relative z-[1] mx-auto w-full h-14 sm:h-[60px] px-1.5 min-[410px]:px-3 sm:px-6 md:px-8 flex items-center justify-between gap-1.5 sm:gap-5">
     {/* 书志风单行刊头：品牌名 */}
     <a
       href="/"
+      aria-label="Geng Haoqi"
       class="site-brand shrink-0 font-serif text-[15px] sm:text-[21px] font-semibold tracking-[-0.015em] text-[var(--ink)] hover:text-[var(--accent)] transition-colors leading-none whitespace-nowrap"
     >
-      Geng Haoqi
+      <span class="max-[390px]:hidden">Geng Haoqi</span>
+      <span class="min-[390px]:hidden">GH</span>
     </a>
 
-    {/* 右侧：四平级导航 + 书志工具控件组 */}
+    {/* 右侧：主导航 + 书志工具控件组 */}
     <div class="flex items-center gap-1.5 sm:gap-5 min-w-0">
       <nav
         id="site-nav"
-        class="site-nav relative flex items-center gap-2 sm:gap-5 text-[12px] sm:text-[13.5px] tracking-[0.01em] sm:tracking-[0.06em]"
+        class="site-nav relative flex items-center gap-1 min-[360px]:gap-1.5 min-[410px]:gap-2 sm:gap-5 text-[12px] sm:text-[13.5px] tracking-[0.01em] sm:tracking-[0.06em]"
         aria-label="主导航"
       >
         {NAV_ITEMS.map((item) => {

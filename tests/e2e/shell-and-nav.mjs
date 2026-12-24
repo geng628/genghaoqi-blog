@@ -44,8 +44,8 @@ export async function runShellAndNavSuite(page, record) {
     };
   });
 
-  // 顶栏 4 入口实点互切：/ -> /posts/ -> /series/ -> /tags/ -> /
-  const navTargets = ['/posts/', '/series/', '/tags/', '/'];
+  // 顶栏 5 入口实点互切：/ -> /posts/ -> /series/ -> /works/ -> /tags/ -> /
+  const navTargets = ['/posts/', '/series/', '/works/', '/tags/', '/'];
   const navStepSnapshots = [];
 
   for (const href of navTargets) {
@@ -109,7 +109,7 @@ export async function runShellAndNavSuite(page, record) {
       '#rem-fullscreen-backdrop .backdrop-scene.is-active video[data-fs-video]'
     );
     const canvas = document.getElementById('rem-particle-canvas');
-    const navPathSet = new Set(['/', '/posts/', '/series/', '/tags/']);
+    const navPathSet = new Set(['/', '/posts/', '/series/', '/works/', '/tags/']);
     const targetPageFetches = window.__regProbe.fetchLog.filter((item) =>
       navPathSet.has(item.pathname)
     );
@@ -134,7 +134,7 @@ export async function runShellAndNavSuite(page, record) {
   );
   record(
     2,
-    '顶栏 4 入口互切 0 fetch / 0 startViewTransition / 0 Long Task / 壳层常驻 / 0→0px 零跳动',
+    '顶栏 5 入口互切 0 fetch / 0 startViewTransition / 0 Long Task / 壳层常驻 / 0→0px 零跳动',
     navEndProbe.targetPageFetches.length === 0 &&
       navEndProbe.startViewTransitionCalls === 0 &&
       navEndProbe.longTasks.length === 0 &&

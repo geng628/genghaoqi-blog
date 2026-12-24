@@ -1,0 +1,49 @@
+---
+import type { Work } from '../config/works';
+
+interface Props {
+  kind?: Work['illustration'];
+}
+const { kind = 'book' } = Astro.props;
+---
+
+<svg viewBox="0 0 144 116" aria-hidden="true" class="w-full text-[var(--body)]" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+  <g stroke="var(--muted-faint)" stroke-width="1">
+    <path d="M6 13h8m-4-4v8m120-4h8m-4-4v8M6 103h8m-4-4v8m120-4h8m-4-4v8"/>
+    <path stroke-dasharray="1 5" d="M10 58h124M72 7v102"/>
+  </g>
+  {kind === 'storage' && (
+    <>
+      {[36, 18, 0].map((y) => (
+        <g transform={`translate(0 ${y})`}>
+          <path fill="var(--bg)" d="M25 34 72 14l47 20v10L72 65 25 44Z"/>
+          <path fill="var(--accent-soft)" d="m25 34 47 21 47-21v10L72 65 25 44Z"/>
+          <path d="M72 55v10m-40-23 9 4"/>
+          <circle cx="111" cy="43" r="1.6" stroke="none" fill="var(--accent)"/>
+        </g>
+      ))}
+      <path stroke-width="1" d="m41 27 47 21M56 21l47 20M41 41l47-20M56 48l47-21"/>
+      <path fill="var(--accent)" stroke="var(--accent)" d="m56 34 16-7 16 7-16 7Z"/>
+    </>
+  )}
+  {kind === 'notes' && (
+    <g fill="var(--bg)">
+      <path d="m29 36 67-18 16 64-67 17Z"/>
+      <path d="M37 27h73v66H37Z"/>
+      <path transform="rotate(9 72 60)" d="M32 30h79v58H65L49 100V88H32Z"/>
+      <path stroke="var(--accent)" fill="var(--accent-soft)" d="M104 9q2 18 18 20-16 2-18 20-2-18-18-20 16-2 18-20Z"/>
+      <g transform="rotate(9 72 60)">
+        <path stroke="var(--accent)" d="m45 46 4 4 7-9m-11 18 4 4 7-9"/>
+        <path d="M64 47h20M64 60h32M45 74h38"/>
+      </g>
+    </g>
+  )}
+  {kind === 'book' && (
+    <g fill="var(--bg)">
+      <path fill="var(--accent-soft)" d="M18 31q27-9 54 5 27-14 54-5v61q-27-8-54 5-27-13-54-5Z"/>
+      <path d="M23 26q25-8 49 7 24-15 49-7v60q-25-7-49 7-24-14-49-7Z"/>
+      <path d="M72 33v60M32 39q15-2 31 5M32 49q15-2 31 5M32 59q10-2 22 2M81 66q17-8 31-5M81 76q17-8 31-5" stroke-width="1.1"/>
+      <path fill="var(--accent)" stroke="var(--accent)" d="m93 24 10-1v30l-5-5-5 7Z"/>
+    </g>
+  )}
+</svg>

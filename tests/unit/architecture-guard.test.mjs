@@ -37,6 +37,7 @@ describe('架构反回归与产物体量守卫', () => {
       'index.html',
       'posts/index.html',
       'series/index.html',
+      'works/index.html',
       'tags/index.html',
       'search-index.json',
       '404.html',
@@ -44,6 +45,21 @@ describe('架构反回归与产物体量守卫', () => {
     for (const rel of required) {
       const full = path.join(DIST_DIR, rel);
       assert.ok(fs.existsSync(full), `缺少核心构建产物：dist/${rel}`);
+    }
+  });
+
+  it('首页作品入口能定位到作品集，作品的站内链接都有对应页面', () => {
+    const home = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
+    const works = fs.readFileSync(path.join(DIST_DIR, 'works/index.html'), 'utf8');
+    const anchors = [...home.matchAll(/href="\/works\/#([^"]+)"/g)];
+    assert.ok(anchors.length > 0);
+    for (const [, id] of anchors) {
+      assert.ok(works.includes(`id="${id}"`), `作品锚点缺失：${id}`);
+    }
+    for (const [, article] of works.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)) {
+      for (const [, url] of article.matchAll(/href="(\/[^"]*)"/g)) {
+        assert.ok(fs.existsSync(path.join(DIST_DIR, decodeURI(url), 'index.html')), `缺少站内页面：${url}`);
+      }
     }
   });
 

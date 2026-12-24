@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import WorkPlate from '../../components/WorkPlate.astro';
+import { WORKS } from '../../config/works';
+---
+
+<BaseLayout title="作品集" description="自己动手写的程序、日常使用的工具，以及背后的开发笔记。">
+  <header class="pb-5 border-b border-[var(--rule-strong)] flex items-end justify-between gap-3">
+    <div class="grid gap-1">
+      <div class="font-mono text-[11px] tracking-[0.12em] text-[var(--accent)]">§ PROJECTS</div>
+      <h1 class="m-0 font-serif text-[26px] sm:text-[30px] font-semibold text-[var(--ink)]">作品集</h1>
+    </div>
+    <span class="pb-1 font-mono text-xs text-[var(--muted)]">共 {WORKS.length} 件</span>
+  </header>
+
+  {WORKS.map((work, index) => (
+    <article
+      id={work.id}
+      class="group scroll-mt-20 py-7 last:pb-0 border-b last:border-b-0 border-[var(--rule)] grid grid-cols-[1fr_72px] sm:grid-cols-[22%_1fr] items-center gap-x-4 sm:gap-x-9 gap-y-3"
+    >
+      <div class="row-start-1 col-start-2 sm:col-start-1 sm:row-span-2">
+        <WorkPlate kind={work.illustration} />
+      </div>
+      <div class="grid gap-1.5 min-w-0">
+        <div class="font-mono text-[11.5px] text-[var(--muted)]">
+          <span class="text-[var(--accent)] mr-2">No.{String(index + 1).padStart(2, '0')}</span>
+          {work.category}
+        </div>
+        <h2 class="m-0 font-serif font-semibold text-[23px] sm:text-[25px] leading-tight text-[var(--ink)] group-target:text-[var(--accent)]">
+          {work.title}
+        </h2>
+      </div>
+      <div class="col-span-full sm:col-start-2 sm:col-end-3 grid gap-2">
+        <p class="m-0 font-serif text-[15px] leading-[1.85] text-[var(--body)]">{work.description}</p>
+        <p class="m-0 font-mono text-[11.5px] text-[var(--muted)]">{work.stack.join(' · ')}</p>
+        <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-[13px]">
+          {work.links.map(({ label, href }) => {
+            const external = href.startsWith('https://');
+            return (
+              <a
+                href={href}
+                target={external ? '_blank' : undefined}
+                rel={external ? 'noopener noreferrer' : undefined}
+                aria-label={`${work.title} · ${label}`}
+                class="text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
+              >
+                <span class="underline underline-offset-4 decoration-[var(--accent)]">{label}</span>
+                <span aria-hidden="true" class="ml-1 text-[var(--accent)]">{external ? '↗' : '→'}</span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </article>
+  ))}
+</BaseLayout>

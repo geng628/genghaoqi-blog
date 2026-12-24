@@ -47,17 +47,17 @@ function parseScriptCacheControlAssertions(scriptText) {
 }
 
 describe('site.ts 配置与 Nginx 部署校验脚本同步守卫', () => {
-  it('SITE 与 NAV_ITEMS 结构合法且包含全部 4 个核心顶栏入口', () => {
+  it('SITE 与 NAV_ITEMS 结构合法且包含全部 5 个核心顶栏入口', () => {
     assert.ok(SITE.title && SITE.description && SITE.locale);
     assert.match(SITE.url, /^https:\/\/[^/]+$/);
 
-    assert.equal(NAV_ITEMS.length, 4);
+    assert.equal(NAV_ITEMS.length, 5);
     const hrefs = NAV_ITEMS.map((item) => item.href);
     const labels = NAV_ITEMS.map((item) => item.label);
     assert.equal(new Set(hrefs).size, hrefs.length, 'NAV_ITEMS href 不能重复');
     assert.equal(new Set(labels).size, labels.length, 'NAV_ITEMS label 不能重复');
 
-    for (const required of ['/', '/posts/', '/series/', '/tags/']) {
+    for (const required of ['/', '/posts/', '/series/', '/works/', '/tags/']) {
       assert.ok(hrefs.includes(required), `NAV_ITEMS 必须包含入口 ${required}`);
     }
     for (const item of NAV_ITEMS) {

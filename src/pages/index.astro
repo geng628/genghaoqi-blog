@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import NoteCard from '../components/NoteCard.astro';
 import SeriesCard from '../components/SeriesCard.astro';
 import ExLibrisBadge from '../components/ExLibrisBadge.astro';
+import { WORKS } from '../config/works';
 import { SERIES_MAP } from '../config/site';
 import { getAllNotes, getSiteStats } from '../lib/notes';
 
@@ -67,6 +68,24 @@ const wordsDisplay =
         <div>
           {seriesCards.map(({ series, count, latestDate }) => (
             <SeriesCard series={series} count={count} latestDate={latestDate} />
+          ))}
+        </div>
+      </section>
+
+      <section class="pt-6 border-t border-[var(--rule)] space-y-2">
+        <div class="flex items-baseline justify-between font-mono text-[11px] tracking-[0.1em] text-[var(--muted)]">
+          <span>作品选摘</span>
+          <a href="/works/" class="hover:text-[var(--ink)] transition-colors">全部作品 →</a>
+        </div>
+        <div>
+          {WORKS.slice(0, 3).map((work) => (
+            <a
+              href={`/works/#${work.id}`}
+              class="editorial-row group flex flex-wrap items-baseline justify-between gap-x-2 py-3 border-b border-[var(--rule)] last:border-b-0"
+            >
+              <span class="font-serif text-[17px] font-semibold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">{work.title}</span>
+              <span class="text-xs text-[var(--muted)]">{work.category}</span>
+            </a>
           ))}
         </div>
       </section>
