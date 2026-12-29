@@ -1,5 +1,5 @@
 /**
- * 雷姆昼夜双画册运行时状态单一真源（读写 DOM dataset 与持久化 localStorage）
+ * 蕾姆昼夜双画册运行时状态单一真源（读写 DOM dataset 与持久化 localStorage）
  */
 import {
   ALL_SCENES,

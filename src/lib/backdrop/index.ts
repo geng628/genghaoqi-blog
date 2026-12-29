@@ -1,5 +1,5 @@
 /**
- * 雷姆昼夜双画册与双栖背景系统主入口（薄编排层）
+ * 蕾姆昼夜双画册与双栖背景系统主入口（薄编排层）
  */
 import type { RemSceneId } from '../../config/theme-bg.ts';
 import { getReducedMotionMediaQuery } from '../dom-utils.ts';

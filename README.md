@@ -72,7 +72,7 @@ npm run deploy -- --dry-run
 npm run deploy
 ```
 
-## 雷姆昼夜独立双画册与自定义图片 / 动图指南
+## 蕾姆昼夜独立双画册与自定义图片 / 动图指南
 
 配置入口为 `src/config/theme-bg.ts`，视觉资源存放在 `public/images/bg/`，所有偏好自动独立持久化到 `localStorage` 且首屏零闪烁初始化：
 

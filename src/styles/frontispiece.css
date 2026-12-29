@@ -198,7 +198,7 @@ html[data-rem-style="frontispiece"][data-rem-gallery="on"] .backdrop-veil {
   pointer-events: none;
 }
 
-/* 全站统一开屏透窗视野（从 y = 0 顶天立地透出雷姆，宽页随书页同步至 1100px；bookplate 彻底归零隐藏） */
+/* 全站统一开屏透窗视野（从 y = 0 顶天立地透出蕾姆，宽页随书页同步至 1100px；bookplate 彻底归零隐藏） */
 .home-frontispiece {
   display: none;
 }
