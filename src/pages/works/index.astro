@@ -34,18 +34,17 @@ import { WORKS } from '../../config/works';
         <p class="m-0 font-serif text-[15px] leading-[1.85] text-[var(--body)]">{work.description}</p>
         <p class="m-0 font-mono text-[11.5px] text-[var(--muted)]">{work.stack.join(' · ')}</p>
         <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-[13px]">
-          {work.links.map(({ label, href }) => {
-            const external = href.startsWith('https://');
+          {work.links.map(({ label, href, newTab = href.startsWith('https://') }) => {
             return (
               <a
                 href={href}
-                target={external ? '_blank' : undefined}
-                rel={external ? 'noopener noreferrer' : undefined}
+                target={newTab ? '_blank' : undefined}
+                rel={newTab ? 'noopener noreferrer' : undefined}
                 aria-label={`${work.title} · ${label}`}
                 class="text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
               >
                 <span class="underline underline-offset-4 decoration-[var(--accent)]">{label}</span>
-                <span aria-hidden="true" class="ml-1 text-[var(--accent)]">{external ? '↗' : '→'}</span>
+                <span aria-hidden="true" class="ml-1 text-[var(--accent)]">{newTab ? '↗' : '→'}</span>
               </a>
             );
           })}

@@ -4,12 +4,23 @@ export interface Work {
   category: string;
   stack: string[];
   description: string;
-  illustration?: 'storage' | 'notes' | 'book';
-  links: { label: string; href: string }[];
+  illustration?: 'storage' | 'notes' | 'book' | 'discs';
+  links: { label: string; href: string; newTab?: boolean }[];
 }
 
 // 按展示顺序排列，首页取前三项。id 也是 /works/#id 的永久锚点。
 export const WORKS: Work[] = [
+  {
+    id: 'glass-discs',
+    title: '玻璃圆片',
+    category: '交互图形',
+    stack: ['WebGL', 'GLSL', 'Canvas 2D'],
+    illustration: 'discs',
+    description: '用光线追踪复现了 ego lite 新标签页上的三枚玻璃圆片。鼠标划过时，圆片依次翻转。即使隔着一段距离移动鼠标，玻璃边缘的反光也会跟着变。',
+    links: [
+      { label: '在线体验', href: '/works/glass-discs/', newTab: true },
+    ],
+  },
   {
     id: 'myredis',
     title: 'myredis',

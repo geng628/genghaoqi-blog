@@ -12,6 +12,19 @@ const { kind = 'book' } = Astro.props;
     <path d="M6 13h8m-4-4v8m120-4h8m-4-4v8M6 103h8m-4-4v8m120-4h8m-4-4v8"/>
     <path stroke-dasharray="1 5" d="M10 58h124M72 7v102"/>
   </g>
+  {kind === 'discs' && (
+    <>
+      <g fill="var(--bg)">
+        <circle cx="50" cy="58" r="32"/>
+        <ellipse cx="82" cy="58" rx="17" ry="32"/>
+        <ellipse cx="116" cy="58" rx="8.5" ry="32"/>
+      </g>
+      <path d="M82 26a17 32 0 0 0 0 64 14 32 0 0 1 0-64Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1"/>
+      <path d="M116 26a8.5 32 0 0 0 0 64 6 32 0 0 1 0-64Z" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+      <path d="M27 51a24 24 0 0 1 17-16m-18 22v3" stroke="var(--accent)"/>
+      <path d="M72 35a32 32 0 0 1 0 46" stroke-dasharray="2 3" stroke-width="1" stroke="var(--muted)"/>
+    </>
+  )}
   {kind === 'storage' && (
     <>
       {[36, 18, 0].map((y) => (
